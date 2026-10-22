@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from "react"
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/router"
 import dayjs from "dayjs"
 import { ImageCard, t } from "@bloom-housing/ui-components"
@@ -17,7 +17,7 @@ import {
   JurisdictionsService,
   FeatureFlagEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import { Heading, Button, LoadingState, Alert } from "@bloom-housing/ui-seeds"
+import { Heading, Button, LoadingState } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import ApplicationFormLayout from "../../../layouts/application-form"
 import FormsLayout from "../../../layouts/forms"
@@ -90,6 +90,7 @@ const ApplicationChooseLanguage = () => {
   const { conductor } = context
 
   const listingId = router.query.listingId
+  const loadingListingId = useRef<typeof listingId>(undefined)
   const isPreview = router.query.preview === "true"
 
   useEffect(() => {
@@ -118,6 +119,8 @@ const ApplicationChooseLanguage = () => {
       }
     }
     if (!context.listing || context.listing.id !== listingId) {
+      if (loadingListingId.current === listingId) return
+      loadingListingId.current = listingId
       void loadListing(
         listingId,
         setListing,
