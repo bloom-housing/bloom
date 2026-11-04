@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
+  workflow_dispatch: # manual trigger
 
 permissions:
   contents: read
@@ -92,3 +92,20 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             bloom.git.built-from-branch=${{ github.ref_name }}
             bloom.git.built-from-sha=${{ github.sha }}
+      
+      - name:
+        if: github.event_name == 'push'
+        run: |
+          echo "Action was triggered by merge on main."
+          curl -X POST \
+          -H "Accept: application/vnd.github+json" \
+          -H "Authorization Bearer ${{ secrets.DISPATCH_TOKEN }}" \
+          "https://api.github.com/repos/bloom-housing/bloom-exygy/dispatches" \
+          -d "{
+              \"event_type\": \"main-update\",
+              \"client_payload\": 
+              {
+                \"version\": \"${{ github.ref_name }}",
+                \"sha\": \"${{ github.sha }}\"
+              }
+            }"
