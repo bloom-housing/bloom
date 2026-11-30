@@ -1,15 +1,30 @@
 import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Test, TestingModule } from '@nestjs/testing';
+import {
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
+  FlaggedSetStatusEnum,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
+import { User } from '../../../src/dtos/users/user.dto';
+import { permissionActions } from '../../../src/enums/permissions/permission-actions-enum';
 import {
   assignWaitlistPositions,
+  AutomatedWaitlistService,
   selectAffectedApplications,
   WaitlistApplicationRow,
   WaitlistCandidate,
   WaitlistHolder,
 } from '../../../src/services/automated-waitlist.service';
+import { EmailService } from '../../../src/services/email.service';
+import { PermissionService } from '../../../src/services/permission.service';
+import { PrismaService } from '../../../src/services/prisma.service';
+import { SnapshotCreateService } from '../../../src/services/snapshot-create.service';
 
 const candidate = (
   id: string,
@@ -236,5 +251,424 @@ describe('selectAffectedApplications', () => {
       { id: cuwlHolder.id, rank: 5, cuwl: 1, auwl: null },
       { id: auwlHolder.id, rank: 6, cuwl: null, auwl: 1 },
     ]);
+  });
+});
+
+describe('AutomatedWaitlistService', () => {
+  let service: AutomatedWaitlistService;
+  let prisma: PrismaService;
+  const canOrThrowMock = jest.fn();
+  const createApplicationSnapshotMock = jest.fn();
+  const applicationsBulkSuccessMock = jest.fn();
+  const requestingUser = {
+    id: randomUUID(),
+    email: 'partner@example.com',
+  } as User;
+  const listing = {
+    id: randomUUID(),
+    name: 'Example Listing',
+    jurisdictionId: randomUUID(),
+  };
+  const applicationsUrl = `http://partners.example.com/listings/${listing.id}/applications`;
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AutomatedWaitlistService,
+        PrismaService,
+        {
+          provide: PermissionService,
+          useValue: { canOrThrow: canOrThrowMock },
+        },
+        {
+          provide: SnapshotCreateService,
+          useValue: {
+            createApplicationSnapshot: createApplicationSnapshotMock,
+          },
+        },
+        {
+          provide: EmailService,
+          useValue: {
+            applicationsBulkSuccess: applicationsBulkSuccessMock,
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn().mockReturnValue('http://partners.example.com'),
+          },
+        },
+      ],
+    }).compile();
+
+    service = module.get<AutomatedWaitlistService>(AutomatedWaitlistService);
+    prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  describe('waitlistApplications', () => {
+    beforeEach(() => {
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(listing);
+      prisma.applicationLotteryPositions.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: randomUUID() });
+    });
+
+    it('throws 404 for an unknown listing', async () => {
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(null);
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).rejects.toThrow(NotFoundException);
+      expect(canOrThrowMock).not.toHaveBeenCalled();
+    });
+
+    it('throws 403 when the permission check fails', async () => {
+      canOrThrowMock.mockRejectedValue(new ForbiddenException());
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).rejects.toThrow(ForbiddenException);
+      expect(canOrThrowMock).toHaveBeenCalledWith(
+        requestingUser,
+        'application',
+        permissionActions.update,
+        { listingId: listing.id, jurisdictionId: listing.jurisdictionId },
+      );
+    });
+
+    it('throws 400 when the lottery has not been run', async () => {
+      prisma.applicationLotteryPositions.findFirst = jest
+        .fn()
+        .mockResolvedValue(null);
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).rejects.toThrow(
+        new BadRequestException('Lottery has not been run for this listing'),
+      );
+      expect(prisma.applicationLotteryPositions.findFirst).toHaveBeenCalledWith(
+        {
+          select: { id: true },
+          where: { listingId: listing.id, multiselectQuestionId: null },
+        },
+      );
+    });
+
+    it('returns success without waiting for the job to finish', async () => {
+      const jobSpy = jest
+        .spyOn(service, 'runWaitlistJob')
+        .mockReturnValue(new Promise(() => undefined));
+      const applicationIds = [randomUUID()];
+
+      await expect(
+        service.waitlistApplications(
+          { listingId: listing.id, applicationIds },
+          requestingUser,
+        ),
+      ).resolves.toEqual({ success: true });
+      expect(jobSpy).toHaveBeenCalledWith(
+        listing,
+        applicationIds,
+        requestingUser,
+      );
+    });
+  });
+
+  describe('waitlistApplications job crash', () => {
+    it('still returns success and logs when the job rejects', async () => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(listing);
+      prisma.applicationLotteryPositions.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: randomUUID() });
+      jest
+        .spyOn(service, 'runWaitlistJob')
+        .mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).resolves.toEqual({ success: true });
+      await new Promise(setImmediate);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Automated waitlist job crashed'),
+        expect.any(Error),
+      );
+    });
+  });
+
+  describe('runWaitlistJob', () => {
+    let consoleErrorSpy: jest.SpyInstance;
+    const rank20 = row({ rank: 20 });
+    const rank40 = row({
+      rank: 40,
+      accessibility: {
+        mobility: true,
+        vision: false,
+        hearing: false,
+        hearingAndVision: false,
+      },
+    });
+    const rank100 = row({ rank: 100 });
+    const holderRank5 = row({
+      rank: 5,
+      status: ApplicationStatusEnum.waitlist,
+      conventionalUnitWaitlistNumber: 1,
+    });
+
+    beforeEach(() => {
+      consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      // Deliberately out of rank order
+      prisma.applications.findMany = jest
+        .fn()
+        .mockResolvedValue([rank100, holderRank5, rank40, rank20]);
+      prisma.applications.update = jest.fn().mockResolvedValue({});
+      createApplicationSnapshotMock.mockResolvedValue({ success: true });
+    });
+
+    it('loads live applications with the raw rank and only unresolved flagged sets', async () => {
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(prisma.applications.findMany).toHaveBeenCalledWith({
+        select: {
+          id: true,
+          status: true,
+          conventionalUnitWaitlistNumber: true,
+          accessibleUnitWaitlistNumber: true,
+          markedAsDuplicate: true,
+          reviewStatus: true,
+          accessibility: {
+            select: {
+              mobility: true,
+              vision: true,
+              hearing: true,
+              hearingAndVision: true,
+            },
+          },
+          applicationLotteryPositions: {
+            select: { ordinal: true },
+            where: { multiselectQuestionId: null },
+          },
+          applicationFlaggedSet: {
+            select: { id: true },
+            where: { status: { not: FlaggedSetStatusEnum.resolved } },
+          },
+        },
+        where: { listingId: listing.id, deletedAt: null },
+      });
+    });
+
+    it('snapshots each application before updating it', async () => {
+      const calls: string[] = [];
+      createApplicationSnapshotMock.mockImplementation(async (id: string) => {
+        calls.push(`snapshot:${id}`);
+        return { success: true };
+      });
+      prisma.applications.update = jest
+        .fn()
+        .mockImplementation(async (args) => {
+          calls.push(`update:${args.where.id}`);
+          return {};
+        });
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      for (const id of [rank20.id, rank40.id, rank100.id]) {
+        expect(calls.indexOf(`snapshot:${id}`)).toBeGreaterThanOrEqual(0);
+        expect(calls.indexOf(`snapshot:${id}`)).toBeLessThan(
+          calls.indexOf(`update:${id}`),
+        );
+      }
+      expect(createApplicationSnapshotMock).not.toHaveBeenCalledWith(
+        holderRank5.id,
+      );
+    });
+
+    it('updates only status, CUWL and AUWL', async () => {
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(prisma.applications.update).toHaveBeenCalledTimes(3);
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: rank20.id, status: ApplicationStatusEnum.submitted },
+        data: {
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: 2,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: rank40.id, status: ApplicationStatusEnum.submitted },
+        data: {
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: 3,
+          accessibleUnitWaitlistNumber: 1,
+        },
+      });
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: rank100.id, status: ApplicationStatusEnum.submitted },
+        data: {
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: 4,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+    });
+
+    it('processes applications in rank order', async () => {
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(
+        createApplicationSnapshotMock.mock.calls.map(([id]) => id),
+      ).toEqual([rank20.id, rank40.id, rank100.id]);
+    });
+
+    it('processes no more than 100 applications at a time', async () => {
+      const rows = Array.from({ length: 150 }, (_, i) => row({ rank: i + 1 }));
+      prisma.applications.findMany = jest.fn().mockResolvedValue(rows);
+      let inFlight = 0;
+      let maxInFlight = 0;
+      createApplicationSnapshotMock.mockImplementation(async () => {
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((resolve) => setImmediate(resolve));
+        return { success: true };
+      });
+      prisma.applications.update = jest.fn().mockImplementation(async () => {
+        inFlight--;
+        return {};
+      });
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(maxInFlight).toBe(100);
+      expect(prisma.applications.update).toHaveBeenCalledTimes(150);
+    });
+
+    it('emails the requester the moved count on success', async () => {
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(applicationsBulkSuccessMock).toHaveBeenCalledTimes(1);
+      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        applicationsUrl,
+        { updateCount: 3 },
+        listing.name,
+      );
+    });
+
+    it('emails a zero count when nothing is eligible', async () => {
+      prisma.applications.findMany = jest.fn().mockResolvedValue([holderRank5]);
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        applicationsUrl,
+        { updateCount: 0 },
+        listing.name,
+      );
+    });
+
+    it('logs the partial count and sends no email when an update fails', async () => {
+      prisma.applications.update = jest
+        .fn()
+        .mockImplementation(async (args) => {
+          if (args.where.id === rank40.id) {
+            throw new Error('database unavailable');
+          }
+          return {};
+        });
+
+      await expect(
+        service.runWaitlistJob(listing, undefined, requestingUser),
+      ).resolves.toBeUndefined();
+
+      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('after moving 2 applications'),
+        expect.any(Error),
+      );
+    });
+
+    it('logs and sends no email when loading fails', async () => {
+      prisma.applications.findMany = jest
+        .fn()
+        .mockRejectedValue(new Error('database unavailable'));
+
+      await expect(
+        service.runWaitlistJob(listing, undefined, requestingUser),
+      ).resolves.toBeUndefined();
+
+      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('after moving 0 applications'),
+        expect.any(Error),
+      );
+    });
+
+    it('catches and logs an email-send error', async () => {
+      applicationsBulkSuccessMock.mockRejectedValue(new Error('smtp down'));
+
+      await expect(
+        service.runWaitlistJob(listing, undefined, requestingUser),
+      ).resolves.toBeUndefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to send the automated waitlist email'),
+        expect.any(Error),
+      );
+    });
+
+    it('does not update, email or count an application whose snapshot fails', async () => {
+      createApplicationSnapshotMock.mockImplementation(async (id: string) => {
+        if (id === rank40.id) {
+          throw new Error('snapshot failed');
+        }
+        return { success: true };
+      });
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(prisma.applications.update).toHaveBeenCalledTimes(2);
+      expect(prisma.applications.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: rank40.id }),
+        }),
+      );
+      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('after moving 2 applications'),
+        expect.any(Error),
+      );
+    });
+
+    it('moves only the requested applications', async () => {
+      await service.runWaitlistJob(listing, [rank20.id], requestingUser);
+
+      expect(prisma.applications.update).toHaveBeenCalledTimes(1);
+      expect(prisma.applications.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: rank20.id, status: ApplicationStatusEnum.submitted },
+        }),
+      );
+      expect(createApplicationSnapshotMock.mock.calls).toEqual([[rank20.id]]);
+      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        applicationsUrl,
+        { updateCount: 1 },
+        listing.name,
+      );
+    });
   });
 });

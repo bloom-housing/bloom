@@ -1,26 +1,54 @@
 import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
+  FlaggedSetStatusEnum,
+  Prisma,
 } from '@prisma/client';
+import { PrismaService } from './prisma.service';
+import { PermissionService } from './permission.service';
+import { SnapshotCreateService } from './snapshot-create.service';
+import { EmailService } from './email.service';
+import { permissionActions } from '../enums/permissions/permission-actions-enum';
+import { AutomatedWaitlistDTO } from '../dtos/applications/automated-waitlist.dto';
+import { SuccessDTO } from '../dtos/shared/success.dto';
+import { User } from '../dtos/users/user.dto';
 
-export type WaitlistApplicationRow = {
-  id: string;
-  status: ApplicationStatusEnum;
-  conventionalUnitWaitlistNumber: number | null;
-  accessibleUnitWaitlistNumber: number | null;
-  markedAsDuplicate: boolean;
-  reviewStatus: ApplicationReviewStatusEnum;
+export const WAITLIST_CHUNK_SIZE = 100;
+
+export const waitlistApplicationSelect = {
+  id: true,
+  status: true,
+  conventionalUnitWaitlistNumber: true,
+  accessibleUnitWaitlistNumber: true,
+  markedAsDuplicate: true,
+  reviewStatus: true,
   accessibility: {
-    mobility: boolean | null;
-    vision: boolean | null;
-    hearing: boolean | null;
-    hearingAndVision: boolean | null;
-  } | null;
-  // Only the raw (non-preference) lottery position, so at most one entry
-  applicationLotteryPositions: { ordinal: number }[];
-  // Only flagged sets that are not resolved
-  applicationFlaggedSet: { id: string }[];
-};
+    select: {
+      mobility: true,
+      vision: true,
+      hearing: true,
+      hearingAndVision: true,
+    },
+  },
+  applicationLotteryPositions: {
+    select: { ordinal: true },
+    where: { multiselectQuestionId: null },
+  },
+  applicationFlaggedSet: {
+    select: { id: true },
+    where: { status: { not: FlaggedSetStatusEnum.resolved } },
+  },
+} satisfies Prisma.ApplicationsSelect;
+
+export type WaitlistApplicationRow = Prisma.ApplicationsGetPayload<{
+  select: typeof waitlistApplicationSelect;
+}>;
 
 export type WaitlistCandidate = {
   id: string;
@@ -142,3 +170,171 @@ export const assignWaitlistPositions = (
   }
   return positions;
 };
+
+export type WaitlistListing = {
+  id: string;
+  name: string;
+  jurisdictionId: string;
+};
+
+@Injectable()
+export class AutomatedWaitlistService {
+  constructor(
+    private prisma: PrismaService,
+    private permissionService: PermissionService,
+    private snapshotService: SnapshotCreateService,
+    private emailService: EmailService,
+    private configService: ConfigService,
+  ) {}
+
+  /**
+   * Checks the request, starts moving the listing's applications to the waitlist in the
+   * background, and returns without waiting. The requester is emailed when the work ends.
+   */
+  async waitlistApplications(
+    dto: AutomatedWaitlistDTO,
+    requestingUser: User,
+  ): Promise<SuccessDTO> {
+    const listing = await this.prisma.listings.findUnique({
+      select: { id: true, name: true, jurisdictionId: true },
+      where: { id: dto.listingId },
+    });
+    if (!listing) {
+      throw new NotFoundException(
+        `Listing with id: ${dto.listingId} can not be found`,
+      );
+    }
+
+    await this.permissionService.canOrThrow(
+      requestingUser,
+      'application',
+      permissionActions.update,
+      { listingId: listing.id, jurisdictionId: listing.jurisdictionId },
+    );
+
+    const rawLotteryPosition =
+      await this.prisma.applicationLotteryPositions.findFirst({
+        select: { id: true },
+        where: { listingId: listing.id, multiselectQuestionId: null },
+      });
+    if (!rawLotteryPosition) {
+      throw new BadRequestException(
+        'Lottery has not been run for this listing',
+      );
+    }
+
+    this.runWaitlistJob(listing, dto.applicationIds, requestingUser).catch(
+      (e) =>
+        console.error(
+          `Automated waitlist job crashed for listing ${listing.id}:`,
+          e,
+        ),
+    );
+    return { success: true };
+  }
+
+  /**
+   * Moves the affected applications to the waitlist in rank order, then emails the requester the count.
+   * Never rejects: errors are logged, and no email is sent when the job fails.
+   */
+  async runWaitlistJob(
+    listing: WaitlistListing,
+    applicationIds: string[] | undefined,
+    requestingUser: User,
+  ): Promise<void> {
+    const applicationsUrl = `${this.configService.get(
+      'PARTNERS_PORTAL_URL',
+    )}/listings/${listing.id}/applications`;
+    let movedCount = 0;
+
+    try {
+      const applications = await this.prisma.applications.findMany({
+        select: waitlistApplicationSelect,
+        where: { listingId: listing.id, deletedAt: null },
+      });
+
+      const { affected, holders } = selectAffectedApplications(
+        applications,
+        applicationIds,
+      );
+      // Every number is computed before the first write
+      const positions = assignWaitlistPositions(holders, affected);
+      const inRankOrder = [...affected].sort((a, b) => a.rank - b.rank);
+
+      for (
+        let start = 0;
+        start < inRankOrder.length;
+        start += WAITLIST_CHUNK_SIZE
+      ) {
+        const chunk = inRankOrder.slice(start, start + WAITLIST_CHUNK_SIZE);
+        const results = await Promise.allSettled(
+          chunk.map((application) =>
+            this.moveToWaitlist(application.id, positions.get(application.id)),
+          ),
+        );
+        movedCount += results.filter(
+          (result) => result.status === 'fulfilled',
+        ).length;
+        let firstFailure: PromiseRejectedResult | undefined;
+        results.forEach((result, i) => {
+          if (result.status === 'rejected') {
+            console.error(
+              `Automated waitlist failed to move application ${chunk[i].id}:`,
+              result.reason,
+            );
+            firstFailure ??= result;
+          }
+        });
+        if (firstFailure) {
+          throw firstFailure.reason;
+        }
+      }
+    } catch (e) {
+      console.error(
+        `Automated waitlist failed for listing ${listing.id} after moving ${movedCount} applications:`,
+        e,
+      );
+      return;
+    }
+
+    // Reuses the existing generic bulk-update email; no waitlist-specific template.
+    await this.sendEmailSafely(listing.id, () =>
+      this.emailService.applicationsBulkSuccess(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        applicationsUrl,
+        { updateCount: movedCount },
+        listing.name,
+      ),
+    );
+  }
+
+  private async moveToWaitlist(
+    applicationId: string,
+    position: WaitlistPosition,
+  ): Promise<void> {
+    await this.snapshotService.createApplicationSnapshot(applicationId);
+    await this.prisma.applications.update({
+      where: { id: applicationId, status: ApplicationStatusEnum.submitted },
+      data: {
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: position.cuwl,
+        accessibleUnitWaitlistNumber: position.auwl,
+      },
+    });
+  }
+
+  private async sendEmailSafely(
+    listingId: string,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await send();
+    } catch (e) {
+      console.error(
+        `Failed to send the automated waitlist email for listing ${listingId}:`,
+        e,
+      );
+    }
+  }
+}
