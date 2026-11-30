@@ -42,18 +42,23 @@ const loadListing = async (
   listingsService: ListingsService,
   jurisdictionsService: JurisdictionsService,
   isAdvocate: boolean,
-  isPreview: boolean
-) => {
+  isPreview: boolean,
+  isCurrent: () => boolean
+): Promise<boolean> => {
   const listingResponse = await listingsService.retrieve(
     { id: listingId },
     {
       headers: { language },
     }
   )
+  if (!isCurrent()) return false
 
   const jurisdictionResponse = await jurisdictionsService.retrieve({
     jurisdictionId: listingResponse.jurisdictions.id,
   })
+  // The route may have moved to another listing while this request was in flight.
+  if (!isCurrent()) return false
+
   conductor.listing = listingResponse
   const applicationConfig = retrieveApplicationConfig(
     conductor.listing,
@@ -76,6 +81,7 @@ const loadListing = async (
   }
   stateFunction(conductor.listing)
   context.syncListing(conductor.listing)
+  return true
 }
 
 const ApplicationChooseLanguage = () => {
@@ -91,6 +97,7 @@ const ApplicationChooseLanguage = () => {
 
   const listingId = router.query.listingId
   const loadingListingId = useRef<typeof listingId>(undefined)
+  const latestListingId = useRef<typeof listingId>(listingId)
   const isPreview = router.query.preview === "true"
 
   useEffect(() => {
@@ -103,6 +110,7 @@ const ApplicationChooseLanguage = () => {
 
   // Separate from the effect below, which reruns on each _app render and would clear sessionStorage.
   useEffect(() => {
+    latestListingId.current = listingId
     conductor.reset()
     context.syncApplication(conductor.application)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,7 +138,8 @@ const ApplicationChooseLanguage = () => {
         listingsService,
         jurisdictionsService,
         profile?.isAdvocate ?? false,
-        isPreview
+        isPreview,
+        () => latestListingId.current === listingId
       )
     } else {
       conductor.listing = context.listing
@@ -183,8 +192,10 @@ const ApplicationChooseLanguage = () => {
         listingsService,
         jurisdictionsService,
         profile?.isAdvocate ?? false,
-        isPreview
-      ).then(() => {
+        isPreview,
+        () => latestListingId.current === listingId
+      ).then((applied) => {
+        if (!applied) return
         conductor.sync()
         void router.push(conductor.determineNextUrl(), null, { locale: language })
       })
