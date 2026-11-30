@@ -846,3 +846,31 @@ export const createComplexApplication = async (
     },
   });
 };
+
+// Gives a listing a raw lottery position, which the automated waitlist requires
+export const seedRawLotteryPosition = async (
+  prisma: PrismaService,
+  listingId: string,
+): Promise<string> => {
+  const application = await prisma.applications.create({
+    data: await applicationFactory({ listingId }),
+  });
+  await prisma.applicationLotteryPositions.create({
+    data: { listingId, applicationId: application.id, ordinal: 1 },
+  });
+  return application.id;
+};
+
+// Polls until a mock has been called, for work that finishes after the response
+export const waitForMockCall = async (
+  mock: jest.Mock,
+  timeoutMs = 4_000, // below the 5s default jest test timeout
+): Promise<void> => {
+  const startedAt = Date.now();
+  while (mock.mock.calls.length === 0) {
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error(`Mock was not called within ${timeoutMs}ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+};
