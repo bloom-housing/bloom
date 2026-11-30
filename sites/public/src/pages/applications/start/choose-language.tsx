@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from "react"
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/router"
 import dayjs from "dayjs"
 import { ImageCard, t } from "@bloom-housing/ui-components"
@@ -40,18 +40,23 @@ const loadListing = async (
   language,
   listingsService: ListingsService,
   jurisdictionsService: JurisdictionsService,
-  isAdvocate: boolean
-) => {
+  isAdvocate: boolean,
+  isCurrent: () => boolean
+): Promise<boolean> => {
   const listingResponse = await listingsService.retrieve(
     { id: listingId },
     {
       headers: { language },
     }
   )
+  if (!isCurrent()) return false
 
   const jurisdictionResponse = await jurisdictionsService.retrieve({
     jurisdictionId: listingResponse.jurisdictions.id,
   })
+  // The route may have moved to another listing while this request was in flight.
+  if (!isCurrent()) return false
+
   conductor.listing = listingResponse
   const applicationConfig = retrieveApplicationConfig(
     conductor.listing,
@@ -72,6 +77,7 @@ const loadListing = async (
   }
   stateFunction(conductor.listing)
   context.syncListing(conductor.listing)
+  return true
 }
 
 const ApplicationChooseLanguage = () => {
@@ -86,6 +92,8 @@ const ApplicationChooseLanguage = () => {
   const { conductor } = context
 
   const listingId = router.query.listingId
+  const loadingListingId = useRef<typeof listingId>(undefined)
+  const latestListingId = useRef<typeof listingId>(listingId)
 
   useEffect(() => {
     pushGtmEvent<PageView>({
@@ -95,8 +103,15 @@ const ApplicationChooseLanguage = () => {
     })
   }, [profile])
 
+  // Separate from the effect below, which reruns on each _app render and would clear sessionStorage.
   useEffect(() => {
+    latestListingId.current = listingId
     conductor.reset()
+    context.syncApplication(conductor.application)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listingId])
+
+  useEffect(() => {
     if (!router.isReady && !listingId) return
     if (router.isReady) {
       if (!listingId || (process.env.showMandatedAccounts && initialStateLoaded && !profile)) {
@@ -104,6 +119,8 @@ const ApplicationChooseLanguage = () => {
       }
     }
     if (!context.listing || context.listing.id !== listingId) {
+      if (loadingListingId.current === listingId) return
+      loadingListingId.current = listingId
       void loadListing(
         listingId,
         setListing,
@@ -112,7 +129,8 @@ const ApplicationChooseLanguage = () => {
         "en",
         listingsService,
         jurisdictionsService,
-        profile?.isAdvocate ?? false
+        profile?.isAdvocate ?? false,
+        () => latestListingId.current === listingId
       )
     } else {
       conductor.listing = context.listing
@@ -163,8 +181,11 @@ const ApplicationChooseLanguage = () => {
         language,
         listingsService,
         jurisdictionsService,
-        profile?.isAdvocate ?? false
-      ).then(() => {
+        profile?.isAdvocate ?? false,
+        () => latestListingId.current === listingId
+      ).then((applied) => {
+        if (!applied) return
+        conductor.sync()
         void router.push(conductor.determineNextUrl(), null, { locale: language })
       })
     },
