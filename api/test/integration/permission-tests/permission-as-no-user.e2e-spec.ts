@@ -1589,4 +1589,20 @@ describe('Testing Permission-ing of endpoints as logged out user', () => {
         .expect(401);
     });
   });
+
+  describe('Testing automated waitlist endpoints', () => {
+    it('should error as unauthorized for waitlistApplications endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/waitlistApplications')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({ listingId: listing.id })
+        .expect(401);
+    });
+  });
 });
