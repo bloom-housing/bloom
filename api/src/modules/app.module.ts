@@ -30,6 +30,7 @@ import { UserModule } from './user.module';
 import { BackgroundJobsModule } from './background-jobs.module';
 import { TranslationModule } from './translation.module';
 import { JurisdictionContentModule } from './jurisdiction-content.module';
+import { AutomatedWaitlistModule } from './automated-waitlist.module';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { JurisdictionContentModule } from './jurisdiction-content.module';
     ExternalListingModule,
     TranslationModule,
     JurisdictionContentModule,
+    AutomatedWaitlistModule,
     ThrottlerModule.forRoot([
       {
         ttl: Number(process.env.THROTTLE_TTL),
