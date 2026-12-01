@@ -379,6 +379,20 @@ const Lottery = (props: { listing: Listing | undefined }) => {
         </div>
       )
     }
+    if (profile?.userRoles?.isPartner && enablePartnerLotteryRun && listing.lotteryStatus) {
+      return (
+        <div className={styles["actions-container"]}>
+          <Button
+            className={styles["action"]}
+            onClick={() => setReRunModal(true)}
+            variant={"primary-outlined"}
+            id={"lottery-rerun-button"}
+          >
+            {t("listings.lottery.reRun")}
+          </Button>
+        </div>
+      )
+    }
   }
 
   return (

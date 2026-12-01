@@ -1,5 +1,9 @@
 import { HttpService } from '@nestjs/axios';
-import { ForbiddenException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -37,7 +41,6 @@ import { FeatureFlagEnum } from '../../../src/enums/feature-flags/feature-flags-
 import { mockApplicationSet } from './application.service.spec';
 import { mockMultiselectQuestion } from './multiselect-question.service.spec';
 import { permissionActions } from '../../../src/enums/permissions/permission-actions-enum';
-import { FeatureFlagEnum } from '../../../src/enums/feature-flags/feature-flags-enum';
 
 const canOrThrowMock = jest.fn();
 const lotteryReleasedMock = jest.fn();
@@ -691,6 +694,7 @@ describe('Testing lottery service', () => {
           id: true,
           jurisdictions: { select: { featureFlags: true } },
           lotteryStatus: true,
+          status: true,
         },
         where: {
           id: listingId,
@@ -826,6 +830,7 @@ describe('Testing lottery service', () => {
           id: true,
           jurisdictions: { select: { featureFlags: true } },
           lotteryStatus: true,
+          status: true,
         },
         where: {
           id: listingId,
@@ -1015,6 +1020,58 @@ describe('Testing lottery service', () => {
       ).rejects.toThrowError(ForbiddenException);
 
       // the gate now sits after the listing read, so assert nothing was written
+      expect(prisma.applications.findMany).not.toHaveBeenCalled();
+      expect(
+        prisma.applicationLotteryPositions.deleteMany,
+      ).not.toHaveBeenCalled();
+      expect(
+        prisma.applicationLotteryPositions.createMany,
+      ).not.toHaveBeenCalled();
+      expect(prisma.applicationLotteryTotal.create).not.toHaveBeenCalled();
+      expect(prisma.listings.update).not.toHaveBeenCalled();
+    });
+
+    it('should error if an assigned partner runs it on a listing that is not closed', async () => {
+      const listingId = randomUUID();
+      const requestingUser = {
+        firstName: 'requesting fName',
+        lastName: 'requesting lName',
+        email: 'requestingUser@email.com',
+        jurisdictions: [{ id: 'jurisId' }],
+        listings: [{ id: listingId }],
+        userRoles: { isAdmin: false, isPartner: true },
+      } as unknown as User;
+
+      prisma.listings.findUnique = jest.fn().mockResolvedValue({
+        id: listingId,
+        jurisdictionId: 'jurisId',
+        jurisdictions: {
+          featureFlags: [
+            { name: FeatureFlagEnum.enablePartnerLotteryRun, active: true },
+          ],
+        },
+        lotteryLastRunAt: null,
+        lotteryStatus: null,
+        status: ListingsStatusEnum.active,
+        reviewOrderType: ReviewOrderTypeEnum.lottery,
+        lotteryOptIn: true,
+      });
+      prisma.applications.findMany = jest.fn();
+      prisma.applicationLotteryPositions.deleteMany = jest.fn();
+      prisma.applicationLotteryPositions.createMany = jest.fn();
+      prisma.applicationLotteryTotal.deleteMany = jest.fn();
+      prisma.applicationLotteryTotal.create = jest.fn();
+      prisma.listings.update = jest.fn();
+
+      await expect(
+        async () =>
+          await service.lotteryGenerate(
+            { user: requestingUser } as unknown as ExpressRequest,
+            {} as unknown as Response,
+            { id: listingId },
+          ),
+      ).rejects.toThrowError(BadRequestException);
+
       expect(prisma.applications.findMany).not.toHaveBeenCalled();
       expect(
         prisma.applicationLotteryPositions.deleteMany,

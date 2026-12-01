@@ -107,6 +107,7 @@ export class LotteryService {
         id: true,
         jurisdictions: { select: { featureFlags: true } },
         lotteryStatus: true,
+        status: true,
       },
       where: {
         id: listingId,
@@ -131,6 +132,15 @@ export class LotteryService {
       )
     ) {
       throw new ForbiddenException();
+    }
+
+    if (
+      !user?.userRoles?.isAdmin &&
+      listing?.status !== ListingsStatusEnum.closed
+    ) {
+      throw new BadRequestException(
+        'Lottery status cannot be changed until listing is closed.',
+      );
     }
 
     if (listing?.lotteryStatus) {
