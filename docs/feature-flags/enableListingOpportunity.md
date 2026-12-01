@@ -10,6 +10,11 @@ When true, any newly published listing will send a gov delivery email to everyon
 
 ## Additional Information
 
-This is not configured in the Bloom core codebase as of now
+Additional environment variables need to be set in the API for this to work:
+
+- GOVDELIVERY_API_URL
+- GOVDELIVERY_USERNAME
+- GOVDELIVERY_PASSWORD
+- GOVDELIVERY_TOPIC
 
 ## Images
