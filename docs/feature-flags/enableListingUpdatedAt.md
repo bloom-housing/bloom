@@ -1,17 +1,17 @@
 # Listing Updated At Display - enableListingUpdatedAt
 
-### Name
+## Name
 
 `enableListingUpdatedAt`
 
-### Description
+## Description
 
 When true, listings detail will display an updated at date.
 
-### Additional Information
+## Additional Information
 
 The field used is not the listing `updated_at` but rather `content_updated_at`.
 
-### Images
+## Images
 
 ![image.png](./images/image%2032.png)
