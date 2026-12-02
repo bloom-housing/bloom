@@ -8543,6 +8543,9 @@ export interface JurisdictionCreate {
   languages: LanguagesEnum[]
 
   /**  */
+  lotteryAutoPublishDays?: number
+
+  /**  */
   minimumListingPublishImagesRequired?: number
 
   /**  */
@@ -8643,6 +8646,9 @@ export interface JurisdictionUpdate {
 
   /**  */
   languages: LanguagesEnum[]
+
+  /**  */
+  lotteryAutoPublishDays?: number
 
   /**  */
   minimumListingPublishImagesRequired?: number
@@ -8790,6 +8796,9 @@ export interface Jurisdiction {
 
   /**  */
   multiselectQuestions: IdDTO[]
+
+  /**  */
+  lotteryAutoPublishDays?: number
 
   /**  */
   minimumListingPublishImagesRequired?: number
@@ -11987,11 +11996,13 @@ export enum FeatureFlagEnum {
   "enablePetPolicyCheckbox" = "enablePetPolicyCheckbox",
   "enableProfessionalPartnersPage" = "enableProfessionalPartnersPage",
   "enableProperties" = "enableProperties",
+  "enablePublicLotteryExpiration" = "enablePublicLotteryExpiration",
   "enablePublicTermsOfUse" = "enablePublicTermsOfUse",
   "enableReasonableAccommodations" = "enableReasonableAccommodations",
   "enableReceivedAtAndByFields" = "enableReceivedAtAndByFields",
   "enableReferralQuestionUnits" = "enableReferralQuestionUnits",
   "enableRegions" = "enableRegions",
+  "enableRentsOnClosedListings" = "enableRentsOnClosedListings",
   "enableResources" = "enableResources",
   "enableResourcesCard" = "enableResourcesCard",
   "enableSection8Question" = "enableSection8Question",

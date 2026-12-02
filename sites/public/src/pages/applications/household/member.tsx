@@ -1,7 +1,20 @@
 import React, { useContext, useEffect } from "react"
-import { useRouter } from "next/router"
 import { useForm } from "react-hook-form"
-import { Button, FormErrorMessage } from "@bloom-housing/ui-seeds"
+import { useRouter } from "next/router"
+import {
+  OnClientSide,
+  PageView,
+  pushGtmEvent,
+  stateKeys,
+  AuthContext,
+} from "@bloom-housing/shared-helpers"
+import {
+  FeatureFlagEnum,
+  HouseholdMember,
+  HouseholdMemberRelationship,
+  HouseholdMemberUpdate,
+  YesNoEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import {
   DOBField,
   Field,
@@ -11,29 +24,17 @@ import {
   Select,
   t,
 } from "@bloom-housing/ui-components"
+import { Button, FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import {
-  FeatureFlagEnum,
-  HouseholdMember,
-  HouseholdMemberRelationship,
-  HouseholdMemberUpdate,
-  YesNoEnum,
-} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import {
-  OnClientSide,
-  PageView,
-  pushGtmEvent,
-  stateKeys,
-  AuthContext,
-} from "@bloom-housing/shared-helpers"
-import FormsLayout from "../../../layouts/forms"
-import { AppSubmissionContext } from "../../../lib/applications/AppSubmissionContext"
-import { UserStatus } from "../../../lib/constants"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   onFormError,
 } from "../../../layouts/application-form"
 import styles from "../../../layouts/application-form.module.scss"
+import FormsLayout from "../../../layouts/forms"
+import { AppSubmissionContext } from "../../../lib/applications/AppSubmissionContext"
+import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
@@ -105,10 +106,6 @@ const ApplicationMember = () => {
   if (router.query?.memberId) {
     memberId = parseInt(router.query?.memberId.toString())
     member = application.householdMember[memberId]
-    if (disableWorkInRegion) {
-      member.householdMemberWorkAddress = undefined
-      member.workInRegion = undefined
-    }
     if (!enableFullTimeStudentQuestion) {
       member.fullTimeStudent = undefined
     }
@@ -215,6 +212,7 @@ const ApplicationMember = () => {
       )} - ${listing?.name}`}
     >
       <Form onSubmit={handleSubmit(onSubmit, onError)}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.household.member.title")}
@@ -436,7 +434,6 @@ const ApplicationMember = () => {
                       id="householdMemberWorkAddress.street"
                       name="householdMemberWorkAddress.street"
                       label={t("application.contact.streetAddress")}
-                      defaultValue={member.householdMemberWorkAddress.street}
                       validation={{ required: true, maxLength: 64 }}
                       error={errors.householdMemberWorkAddress?.street}
                       errorMessage={
@@ -452,7 +449,6 @@ const ApplicationMember = () => {
                       id="householdMemberWorkAddress.street2"
                       name="householdMemberWorkAddress.street2"
                       label={t("application.contact.apt")}
-                      defaultValue={member.householdMemberWorkAddress.street2}
                       error={errors.householdMemberWorkAddress?.street2}
                       errorMessage={t("errors.maxLength", { length: 64 })}
                       validation={{ maxLength: 64 }}
@@ -465,7 +461,6 @@ const ApplicationMember = () => {
                         id="householdMemberWorkAddress.city"
                         name="householdMemberWorkAddress.city"
                         label={t("application.contact.city")}
-                        defaultValue={member.householdMemberWorkAddress.city}
                         validation={{ required: true, maxLength: 64 }}
                         error={errors.householdMemberWorkAddress?.city}
                         errorMessage={
@@ -481,7 +476,6 @@ const ApplicationMember = () => {
                         id="householdMemberWorkAddress.state"
                         name="householdMemberWorkAddress.state"
                         label={t("application.contact.state")}
-                        defaultValue={member.householdMemberWorkAddress.state}
                         validation={{ required: true, maxLength: 64 }}
                         error={errors.householdMemberWorkAddress?.state}
                         errorMessage={
@@ -501,7 +495,6 @@ const ApplicationMember = () => {
                       id="householdMemberWorkAddress.zipCode"
                       name="householdMemberWorkAddress.zipCode"
                       label={t("application.contact.zip")}
-                      defaultValue={member.householdMemberWorkAddress.zipCode}
                       validation={{ required: true, maxLength: 10 }}
                       error={errors.householdMemberWorkAddress?.zipCode}
                       errorMessage={

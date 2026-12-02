@@ -75,11 +75,13 @@ export enum FeatureFlagEnum {
   enablePetPolicyCheckbox = 'enablePetPolicyCheckbox',
   enableProfessionalPartnersPage = 'enableProfessionalPartnersPage',
   enableProperties = 'enableProperties',
+  enablePublicLotteryExpiration = 'enablePublicLotteryExpiration',
   enablePublicTermsOfUse = 'enablePublicTermsOfUse',
   enableReasonableAccommodations = 'enableReasonableAccommodations',
   enableReceivedAtAndByFields = 'enableReceivedAtAndByFields',
   enableReferralQuestionUnits = 'enableReferralQuestionUnits',
   enableRegions = 'enableRegions',
+  enableRentsOnClosedListings = 'enableRentsOnClosedListings',
   enableResources = 'enableResources',
   enableResourcesCard = 'enableResourcesCard',
   enableSection8Question = 'enableSection8Question',
@@ -459,6 +461,11 @@ export const featureFlagMap: {
     description: 'When true, the properties feature is enabled',
   },
   {
+    name: FeatureFlagEnum.enablePublicLotteryExpiration,
+    description:
+      'When true, public user lottery results will expire after a set amount of time',
+  },
+  {
     name: FeatureFlagEnum.enablePublicTermsOfUse,
     description:
       'When true, creating a user account on the public site will require the user to review and accept terms of use',
@@ -482,6 +489,10 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableRegions,
     description:
       'When true, the region can be defined for the building address',
+  },
+  {
+    name: FeatureFlagEnum.enableRentsOnClosedListings,
+    description: 'When true, rents will appear on closed listings',
   },
   {
     name: FeatureFlagEnum.enableResources,

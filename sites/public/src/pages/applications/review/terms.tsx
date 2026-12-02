@@ -1,9 +1,8 @@
 import React, { useContext, useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/router"
 import { useForm } from "react-hook-form"
+import dayjs from "dayjs"
 import Markdown from "markdown-to-jsx"
-import { t, FieldGroup, AlertBox } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { useRouter } from "next/router"
 import {
   AuthContext,
   Form,
@@ -13,31 +12,35 @@ import {
   pushGtmEvent,
   useToastyRef,
 } from "@bloom-housing/shared-helpers"
+import {
+  ApplicationReviewStatusEnum,
+  FeatureFlagEnum,
+  ListingsStatusEnum,
+  MultiselectQuestionsApplicationSectionEnum,
+  ReviewOrderTypeEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { t, FieldGroup, AlertBox } from "@bloom-housing/ui-components"
+import { Button } from "@bloom-housing/ui-seeds"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import ApplicationFormLayout from "../../../layouts/application-form"
+import styles from "../../../layouts/application-form.module.scss"
 import FormsLayout from "../../../layouts/forms"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { guardFinalSubmit } from "../../../lib/applications/stopLights/guardFinalSubmit"
 import { UserStatus } from "../../../lib/constants"
 import {
   isFeatureFlagOn,
   isUnitGroupAppBase,
   untranslateMultiselectQuestion,
 } from "../../../lib/helpers"
-import {
-  ApplicationReviewStatusEnum,
-  FeatureFlagEnum,
-  MultiselectQuestionsApplicationSectionEnum,
-  ReviewOrderTypeEnum,
-} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import ApplicationFormLayout from "../../../layouts/application-form"
-import styles from "../../../layouts/application-form.module.scss"
-import { Button } from "@bloom-housing/ui-seeds"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
 const ApplicationTerms = () => {
   const router = useRouter()
   const { conductor, application, listing } = useFormConductor("terms")
   const { applicationsService, profile } = useContext(AuthContext)
   const toastyRef = useToastyRef()
-  const [apiError, setApiError] = useState(false)
+  const [apiError, setApiError] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
   let currentPageSection = 4
@@ -49,63 +52,92 @@ const ApplicationTerms = () => {
     currentPageSection += 1
   const applicationDueDate = new Date(listing?.applicationDueDate).toDateString()
 
+  useEffect(() => {
+    const { addToast } = toastyRef.current
+
+    if (listing && router.isReady) {
+      const currentDate = dayjs()
+      if (
+        !(listing.digitalApplication && listing.commonDigitalApplication) ||
+        listing?.status !== ListingsStatusEnum.active ||
+        (listing?.applicationDueDate && currentDate > dayjs(listing.applicationDueDate))
+      ) {
+        addToast(t("listings.applicationsClosedRedirect"), { variant: "alert" })
+        void router.push(`/${router.locale}/listing/${listing?.id}/${listing.urlSlug}`)
+      }
+    }
+  }, [listing, router, toastyRef])
+
+  const disableWorkInRegion = isFeatureFlagOn(conductor.config, FeatureFlagEnum.disableWorkInRegion)
+
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const { register, handleSubmit, errors } = useForm()
   const onSubmit = (data) => {
     // blocks multiple clicks and previously submitted applications
     if (!submitting && !application.confirmationCode) {
-      setSubmitting(true)
-      const acceptedTerms = data.agree === "agree"
-      conductor.currentStep.save({ acceptedTerms })
-      application.acceptedTerms = acceptedTerms
-      application.completedSections = 6
+      guardFinalSubmit(conductor, () => {
+        setSubmitting(true)
+        const acceptedTerms = data.agree === "agree"
+        conductor.currentStep.save({ acceptedTerms })
+        application.acceptedTerms = acceptedTerms
+        application.completedSections = 6
 
-      if (!isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableFullTimeStudentQuestion)) {
-        application.applicant.fullTimeStudent = null
-        application.householdMember.forEach((member) => {
-          member.fullTimeStudent = null
-        })
-      }
+        if (!isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableFullTimeStudentQuestion)) {
+          application.applicant.fullTimeStudent = null
+          application.householdMember.forEach((member) => {
+            member.fullTimeStudent = null
+          })
+        }
 
-      if (application?.programs?.length) {
-        untranslateMultiselectQuestion(application.programs, listing)
-      }
-      if (application?.preferences?.length) {
-        untranslateMultiselectQuestion(application.preferences, listing)
-      }
+        if (application?.programs?.length) {
+          untranslateMultiselectQuestion(application.programs, listing)
+        }
+        if (application?.preferences?.length) {
+          untranslateMultiselectQuestion(application.preferences, listing)
+        }
 
-      applicationsService
-        .submit({
-          body: {
-            ...application,
-            alternateContact:
-              application.alternateContact?.type === "noContact"
-                ? null
-                : application.alternateContact,
-            reviewStatus: ApplicationReviewStatusEnum.pending,
-            listings: {
-              id: listing.id,
-            },
-            appUrl: window.location.origin,
-            ...(profile && {
-              user: {
-                id: profile.id,
+        applicationsService
+          .submit({
+            body: {
+              ...application,
+              alternateContact:
+                application.alternateContact?.type === "noContact"
+                  ? null
+                  : application.alternateContact,
+              appUrl: window.location.origin,
+              householdMember: !disableWorkInRegion
+                ? application.householdMember
+                : application.householdMember?.map((member) => {
+                    return { ...member, householdMemberWorkAddress: undefined, workInRegion: null }
+                  }),
+              listings: {
+                id: listing.id,
               },
-            }),
-            // TODO remove this once this call is changed to the new backend
-          },
-        })
-        .then((result) => {
-          conductor.currentStep.save({ confirmationCode: result.confirmationCode })
-          return router.push("/applications/review/confirmation")
-        })
-        .catch((err) => {
-          setSubmitting(false)
-          setApiError(true)
-          window.scrollTo(0, 0)
-          console.error(`Error creating application: ${err}`)
-          throw err
-        })
+              reviewStatus: ApplicationReviewStatusEnum.pending,
+              ...(profile && {
+                user: {
+                  id: profile.id,
+                },
+              }),
+            },
+          })
+          .then((result) => {
+            conductor.currentStep.save({ confirmationCode: result.confirmationCode })
+            return router.push("/applications/review/confirmation")
+          })
+          .catch((err) => {
+            const status = (err as { response?: { status?: number } })?.response?.status
+            setSubmitting(false)
+            setApiError(
+              status === 401
+                ? t("errors.alert.applicationSubmissionSessionExpired")
+                : t("errors.alert.badRequest")
+            )
+            window.scrollTo(0, 0)
+            console.error(`Error creating application: ${err}`)
+            throw err
+          })
+      })
     }
   }
 
@@ -177,8 +209,8 @@ const ApplicationTerms = () => {
           }}
         >
           {apiError && (
-            <AlertBox type="alert" inverted onClose={() => setApiError(false)}>
-              {t("errors.alert.badRequest")}
+            <AlertBox type="alert" inverted onClose={() => setApiError("")}>
+              {apiError}
             </AlertBox>
           )}
 
@@ -186,7 +218,7 @@ const ApplicationTerms = () => {
             <div className="markdown">
               {listing?.applicationDueDate && (
                 <>
-                  <Markdown options={{ disableParsingRawHTML: true }}>
+                  <Markdown>
                     {t("application.review.terms.textSubmissionDate", {
                       applicationDueDate: applicationDueDate,
                     })}
@@ -198,7 +230,6 @@ const ApplicationTerms = () => {
 
               <Markdown
                 options={{
-                  disableParsingRawHTML: true,
                   overrides: {
                     li: {
                       component: ({ children, ...props }) => (
