@@ -76,7 +76,7 @@ const testCronJobService = {
 };
 
 const testEmailService = {
-  applicationsBulkSuccess: jest.fn(),
+  automatedWaitlistComplete: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -1806,7 +1806,7 @@ describe('Testing Permission-ing of endpoints as Admin User', () => {
         }),
       });
       await seedRawLotteryPosition(prisma, listing.id);
-      testEmailService.applicationsBulkSuccess.mockClear();
+      testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())
         .put('/automatedWaitlist/waitlistApplications')
@@ -1816,7 +1816,7 @@ describe('Testing Permission-ing of endpoints as Admin User', () => {
         .expect(200);
 
       // Let the background job finish before the app closes
-      await waitForMockCall(testEmailService.applicationsBulkSuccess);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
   });
 });

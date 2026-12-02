@@ -30,7 +30,7 @@ describe('Automated Waitlist Controller Tests', () => {
   let adminEmail: string;
 
   const testEmailService = {
-    applicationsBulkSuccess: jest.fn(),
+    automatedWaitlistComplete: jest.fn(),
   };
 
   const accessibilityNeed = {
@@ -148,7 +148,7 @@ describe('Automated Waitlist Controller Tests', () => {
   });
 
   beforeEach(() => {
-    testEmailService.applicationsBulkSuccess.mockClear();
+    testEmailService.automatedWaitlistComplete.mockClear();
   });
 
   afterAll(async () => {
@@ -208,13 +208,12 @@ describe('Automated Waitlist Controller Tests', () => {
     const res = await waitlist({ listingId }).expect(200);
     expect(res.body).toEqual({ success: true });
 
-    await waitForMockCall(testEmailService.applicationsBulkSuccess);
-    expect(testEmailService.applicationsBulkSuccess).toHaveBeenCalledWith(
+    await waitForMockCall(testEmailService.automatedWaitlistComplete);
+    expect(testEmailService.automatedWaitlistComplete).toHaveBeenCalledWith(
       expect.objectContaining({ email: adminEmail }),
       { id: jurisdictionId },
-      expect.stringContaining(`/listings/${listingId}/applications`),
-      { updateCount: 4 },
       expect.any(String),
+      4,
     );
 
     const fields = await loadWaitlistFields(listingId);
@@ -279,7 +278,7 @@ describe('Automated Waitlist Controller Tests', () => {
       listingId,
       applicationIds: [second, randomUUID()],
     }).expect(200);
-    await waitForMockCall(testEmailService.applicationsBulkSuccess);
+    await waitForMockCall(testEmailService.automatedWaitlistComplete);
 
     const fields = await loadWaitlistFields(listingId);
     expect(fields.get(second)).toMatchObject({
@@ -293,9 +292,7 @@ describe('Automated Waitlist Controller Tests', () => {
         conventionalUnitWaitlistNumber: null,
       });
     }
-    expect(testEmailService.applicationsBulkSuccess.mock.calls[0][3]).toEqual({
-      updateCount: 1,
-    });
+    expect(testEmailService.automatedWaitlistComplete.mock.calls[0][3]).toBe(1);
   });
 
   it('returns 400 when the lottery has not been run', async () => {

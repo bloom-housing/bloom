@@ -3,7 +3,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
@@ -184,7 +183,6 @@ export class AutomatedWaitlistService {
     private permissionService: PermissionService,
     private snapshotService: SnapshotCreateService,
     private emailService: EmailService,
-    private configService: ConfigService,
   ) {}
 
   /**
@@ -242,9 +240,6 @@ export class AutomatedWaitlistService {
     applicationIds: string[] | undefined,
     requestingUser: User,
   ): Promise<void> {
-    const applicationsUrl = `${this.configService.get(
-      'PARTNERS_PORTAL_URL',
-    )}/listings/${listing.id}/applications`;
     let movedCount = 0;
 
     try {
@@ -297,14 +292,12 @@ export class AutomatedWaitlistService {
       return;
     }
 
-    // Reuses the existing generic bulk-update email; no waitlist-specific template.
     await this.sendEmailSafely(listing.id, () =>
-      this.emailService.applicationsBulkSuccess(
+      this.emailService.automatedWaitlistComplete(
         requestingUser,
         { id: listing.jurisdictionId },
-        applicationsUrl,
-        { updateCount: movedCount },
         listing.name,
+        movedCount,
       ),
     );
   }

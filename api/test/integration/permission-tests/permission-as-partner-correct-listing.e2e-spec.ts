@@ -78,7 +78,7 @@ const testCronJobService = {
 };
 
 const testEmailService = {
-  applicationsBulkSuccess: jest.fn(),
+  automatedWaitlistComplete: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -1705,7 +1705,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
   describe('Testing automated waitlist endpoints', () => {
     it('should succeed for waitlistApplications endpoint on own listing', async () => {
       await seedRawLotteryPosition(prisma, closedUserListingId);
-      testEmailService.applicationsBulkSuccess.mockClear();
+      testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())
         .put('/automatedWaitlist/waitlistApplications')
@@ -1714,7 +1714,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         .set('Cookie', cookies)
         .expect(200);
 
-      await waitForMockCall(testEmailService.applicationsBulkSuccess);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
 
     it('should succeed for waitlistApplications endpoint with disablePartnerPublicListingEdits on', async () => {
@@ -1736,7 +1736,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         data: { listings: { connect: { id: listing.id } } },
       });
       await seedRawLotteryPosition(prisma, listing.id);
-      testEmailService.applicationsBulkSuccess.mockClear();
+      testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())
         .put('/automatedWaitlist/waitlistApplications')
@@ -1745,7 +1745,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         .set('Cookie', cookies)
         .expect(200);
 
-      await waitForMockCall(testEmailService.applicationsBulkSuccess);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
   });
 });

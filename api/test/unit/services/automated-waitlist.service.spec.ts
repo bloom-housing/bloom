@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ApplicationReviewStatusEnum,
@@ -259,7 +258,7 @@ describe('AutomatedWaitlistService', () => {
   let prisma: PrismaService;
   const canOrThrowMock = jest.fn();
   const createApplicationSnapshotMock = jest.fn();
-  const applicationsBulkSuccessMock = jest.fn();
+  const automatedWaitlistCompleteMock = jest.fn();
   const requestingUser = {
     id: randomUUID(),
     email: 'partner@example.com',
@@ -269,7 +268,6 @@ describe('AutomatedWaitlistService', () => {
     name: 'Example Listing',
     jurisdictionId: randomUUID(),
   };
-  const applicationsUrl = `http://partners.example.com/listings/${listing.id}/applications`;
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -290,13 +288,7 @@ describe('AutomatedWaitlistService', () => {
         {
           provide: EmailService,
           useValue: {
-            applicationsBulkSuccess: applicationsBulkSuccessMock,
-          },
-        },
-        {
-          provide: ConfigService,
-          useValue: {
-            get: jest.fn().mockReturnValue('http://partners.example.com'),
+            automatedWaitlistComplete: automatedWaitlistCompleteMock,
           },
         },
       ],
@@ -556,13 +548,12 @@ describe('AutomatedWaitlistService', () => {
     it('emails the requester the moved count on success', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
-      expect(applicationsBulkSuccessMock).toHaveBeenCalledTimes(1);
-      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledTimes(1);
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledWith(
         requestingUser,
         { id: listing.jurisdictionId },
-        applicationsUrl,
-        { updateCount: 3 },
         listing.name,
+        3,
       );
     });
 
@@ -571,12 +562,11 @@ describe('AutomatedWaitlistService', () => {
 
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
-      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledWith(
         requestingUser,
         { id: listing.jurisdictionId },
-        applicationsUrl,
-        { updateCount: 0 },
         listing.name,
+        0,
       );
     });
 
@@ -594,7 +584,7 @@ describe('AutomatedWaitlistService', () => {
         service.runWaitlistJob(listing, undefined, requestingUser),
       ).resolves.toBeUndefined();
 
-      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 2 applications'),
         expect.any(Error),
@@ -610,7 +600,7 @@ describe('AutomatedWaitlistService', () => {
         service.runWaitlistJob(listing, undefined, requestingUser),
       ).resolves.toBeUndefined();
 
-      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 0 applications'),
         expect.any(Error),
@@ -618,7 +608,7 @@ describe('AutomatedWaitlistService', () => {
     });
 
     it('catches and logs an email-send error', async () => {
-      applicationsBulkSuccessMock.mockRejectedValue(new Error('smtp down'));
+      automatedWaitlistCompleteMock.mockRejectedValue(new Error('smtp down'));
 
       await expect(
         service.runWaitlistJob(listing, undefined, requestingUser),
@@ -645,7 +635,7 @@ describe('AutomatedWaitlistService', () => {
           where: expect.objectContaining({ id: rank40.id }),
         }),
       );
-      expect(applicationsBulkSuccessMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 2 applications'),
         expect.any(Error),
@@ -662,12 +652,11 @@ describe('AutomatedWaitlistService', () => {
         }),
       );
       expect(createApplicationSnapshotMock.mock.calls).toEqual([[rank20.id]]);
-      expect(applicationsBulkSuccessMock).toHaveBeenCalledWith(
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledWith(
         requestingUser,
         { id: listing.jurisdictionId },
-        applicationsUrl,
-        { updateCount: 1 },
         listing.name,
+        1,
       );
     });
   });
