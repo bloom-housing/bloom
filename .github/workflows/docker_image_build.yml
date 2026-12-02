@@ -92,20 +92,12 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             bloom.git.built-from-branch=${{ github.ref_name }}
             bloom.git.built-from-sha=${{ github.sha }}
-      
-      - name:
-        if: github.event_name == 'push'
+
+      - name: Trigger prod image deploy
+        if: github.event_name == 'push' # only run this step on pushes to main
+        env:
+          GH_TOKEN: ${{ secrets.BLOOM_EXYGY_DISPATCH_TOKEN }}
         run: |
-          echo "Action was triggered by merge on main."
-          curl -X POST \
-          -H "Accept: application/vnd.github+json" \
-          -H "Authorization Bearer ${{ secrets.DISPATCH_TOKEN }}" \
-          "https://api.github.com/repos/bloom-housing/bloom-exygy/dispatches" \
-          -d "{
-              \"event_type\": \"main-update\",
-              \"client_payload\": 
-              {
-                \"version\": \"${{ github.ref_name }}",
-                \"sha\": \"${{ github.sha }}\"
-              }
-            }"
+          gh api repos/bloom-housing/bloom-exygy/dispatches \
+            -f event_type=bloom-image-built \
+            -f "client_payload[git_sha]=${{ github.sha }}"
