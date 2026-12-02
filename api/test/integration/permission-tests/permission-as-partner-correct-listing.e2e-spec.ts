@@ -66,7 +66,7 @@ import {
   buildApplicationUpdateMock,
   constructFullListingData,
   createSimpleApplication,
-  seedRawLotteryPosition,
+  seedLotteryRun,
   waitForMockCall,
 } from './helpers';
 import { ApplicationFlaggedSetService } from '../../../src/services/application-flagged-set.service';
@@ -1704,7 +1704,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
 
   describe('Testing automated waitlist endpoints', () => {
     it('should succeed for waitlistApplications endpoint on own listing', async () => {
-      await seedRawLotteryPosition(prisma, closedUserListingId);
+      await seedLotteryRun(prisma, closedUserListingId);
       testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())
@@ -1735,7 +1735,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         where: { id: partnerUserId },
         data: { listings: { connect: { id: listing.id } } },
       });
-      await seedRawLotteryPosition(prisma, listing.id);
+      await seedLotteryRun(prisma, listing.id);
       testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())

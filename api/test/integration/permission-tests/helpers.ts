@@ -9,6 +9,7 @@ import {
   LanguagesEnum,
   ListingEventsTypeEnum,
   ListingsStatusEnum,
+  LotteryStatusEnum,
   MultiselectQuestionsApplicationSectionEnum,
   MultiselectQuestionsStatusEnum,
   Prisma,
@@ -847,11 +848,18 @@ export const createComplexApplication = async (
   });
 };
 
-// Gives a listing a raw lottery position, which the automated waitlist requires
-export const seedRawLotteryPosition = async (
+// Marks a listing's lottery as run and gives it one ranked application, as the automated waitlist requires
+export const seedLotteryRun = async (
   prisma: PrismaService,
   listingId: string,
 ): Promise<string> => {
+  await prisma.listings.update({
+    where: { id: listingId },
+    data: {
+      lotteryStatus: LotteryStatusEnum.ran,
+      lotteryLastRunAt: new Date(),
+    },
+  });
   const application = await prisma.applications.create({
     data: await applicationFactory({ listingId }),
   });

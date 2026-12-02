@@ -7,6 +7,7 @@ import {
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
   FlaggedSetStatusEnum,
+  LotteryStatusEnum,
   Prisma,
 } from '@prisma/client';
 import { PrismaService } from './prisma.service';
@@ -194,7 +195,13 @@ export class AutomatedWaitlistService {
     requestingUser: User,
   ): Promise<SuccessDTO> {
     const listing = await this.prisma.listings.findUnique({
-      select: { id: true, name: true, jurisdictionId: true },
+      select: {
+        id: true,
+        name: true,
+        jurisdictionId: true,
+        lotteryLastRunAt: true,
+        lotteryStatus: true,
+      },
       where: { id: dto.listingId },
     });
     if (!listing) {
@@ -210,23 +217,28 @@ export class AutomatedWaitlistService {
       { listingId: listing.id, jurisdictionId: listing.jurisdictionId },
     );
 
-    const rawLotteryPosition =
-      await this.prisma.applicationLotteryPositions.findFirst({
-        select: { id: true },
-        where: { listingId: listing.id, multiselectQuestionId: null },
-      });
-    if (!rawLotteryPosition) {
+    if (
+      !listing.lotteryLastRunAt ||
+      listing.lotteryStatus === LotteryStatusEnum.errored
+    ) {
       throw new BadRequestException(
         'Lottery has not been run for this listing',
       );
     }
 
-    this.runWaitlistJob(listing, dto.applicationIds, requestingUser).catch(
-      (e) =>
-        console.error(
-          `Automated waitlist job crashed for listing ${listing.id}:`,
-          e,
-        ),
+    this.runWaitlistJob(
+      {
+        id: listing.id,
+        name: listing.name,
+        jurisdictionId: listing.jurisdictionId,
+      },
+      dto.applicationIds,
+      requestingUser,
+    ).catch((e) =>
+      console.error(
+        `Automated waitlist job crashed for listing ${listing.id}:`,
+        e,
+      ),
     );
     return { success: true };
   }
@@ -292,13 +304,11 @@ export class AutomatedWaitlistService {
       return;
     }
 
-    await this.sendEmailSafely(listing.id, () =>
-      this.emailService.automatedWaitlistComplete(
-        requestingUser,
-        { id: listing.jurisdictionId },
-        listing.name,
-        movedCount,
-      ),
+    await this.emailService.automatedWaitlistComplete(
+      requestingUser,
+      { id: listing.jurisdictionId },
+      listing.name,
+      movedCount,
     );
   }
 
@@ -315,19 +325,5 @@ export class AutomatedWaitlistService {
         accessibleUnitWaitlistNumber: position.auwl,
       },
     });
-  }
-
-  private async sendEmailSafely(
-    listingId: string,
-    send: () => Promise<void>,
-  ): Promise<void> {
-    try {
-      await send();
-    } catch (e) {
-      console.error(
-        `Failed to send the automated waitlist email for listing ${listingId}:`,
-        e,
-      );
-    }
   }
 }

@@ -30,7 +30,7 @@ import {
   constructFullListingData,
   createSimpleApplication,
   createSimpleListing,
-  seedRawLotteryPosition,
+  seedLotteryRun,
   waitForMockCall,
 } from './helpers';
 import { addressFactory } from '../../../prisma/seed-helpers/address-factory';
@@ -2008,7 +2008,7 @@ describe('Testing Permission-ing of endpoints as Jurisdictional Admin in the cor
           status: 'closed',
         }),
       });
-      await seedRawLotteryPosition(prisma, listing.id);
+      await seedLotteryRun(prisma, listing.id);
       testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())

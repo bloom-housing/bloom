@@ -5,6 +5,7 @@ import {
   ApplicationStatusEnum,
   FlaggedSetStatusEnum,
   ListingsStatusEnum,
+  LotteryStatusEnum,
   Prisma,
   RuleEnum,
 } from '@prisma/client';
@@ -43,11 +44,17 @@ describe('Automated Waitlist Controller Tests', () => {
     },
   };
 
-  const createListing = async (): Promise<string> => {
+  const createListing = async (
+    lotteryStatus: LotteryStatusEnum | null = LotteryStatusEnum.ran,
+  ): Promise<string> => {
     const listing = await prisma.listings.create({
-      data: await listingFactory(jurisdictionId, prisma, {
-        status: ListingsStatusEnum.closed,
-      }),
+      data: {
+        ...(await listingFactory(jurisdictionId, prisma, {
+          status: ListingsStatusEnum.closed,
+        })),
+        lotteryStatus,
+        lotteryLastRunAt: lotteryStatus ? new Date() : null,
+      },
     });
     return listing.id;
   };
@@ -296,8 +303,18 @@ describe('Automated Waitlist Controller Tests', () => {
   });
 
   it('returns 400 when the lottery has not been run', async () => {
-    const listingId = await createListing();
+    const listingId = await createListing(null);
     await createApplication(listingId);
+
+    const res = await waitlist({ listingId }).expect(400);
+    expect(res.body.message).toEqual(
+      'Lottery has not been run for this listing',
+    );
+  });
+
+  it('returns 400 when the last lottery run errored', async () => {
+    const listingId = await createListing(LotteryStatusEnum.errored);
+    await createApplication(listingId, { rank: 1 });
 
     const res = await waitlist({ listingId }).expect(400);
     expect(res.body.message).toEqual(

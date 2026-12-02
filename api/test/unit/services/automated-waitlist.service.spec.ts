@@ -8,6 +8,7 @@ import {
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
   FlaggedSetStatusEnum,
+  LotteryStatusEnum,
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { User } from '../../../src/dtos/users/user.dto';
@@ -268,6 +269,11 @@ describe('AutomatedWaitlistService', () => {
     name: 'Example Listing',
     jurisdictionId: randomUUID(),
   };
+  const storedListing = {
+    ...listing,
+    lotteryLastRunAt: new Date(),
+    lotteryStatus: LotteryStatusEnum.ran,
+  };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -304,10 +310,7 @@ describe('AutomatedWaitlistService', () => {
 
   describe('waitlistApplications', () => {
     beforeEach(() => {
-      prisma.listings.findUnique = jest.fn().mockResolvedValue(listing);
-      prisma.applicationLotteryPositions.findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: randomUUID() });
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(storedListing);
     });
 
     it('throws 404 for an unknown listing', async () => {
@@ -334,21 +337,44 @@ describe('AutomatedWaitlistService', () => {
     });
 
     it('throws 400 when the lottery has not been run', async () => {
-      prisma.applicationLotteryPositions.findFirst = jest
-        .fn()
-        .mockResolvedValue(null);
+      prisma.listings.findUnique = jest.fn().mockResolvedValue({
+        ...listing,
+        lotteryLastRunAt: null,
+        lotteryStatus: null,
+      });
 
       await expect(
         service.waitlistApplications({ listingId: listing.id }, requestingUser),
       ).rejects.toThrow(
         new BadRequestException('Lottery has not been run for this listing'),
       );
-      expect(prisma.applicationLotteryPositions.findFirst).toHaveBeenCalledWith(
-        {
-          select: { id: true },
-          where: { listingId: listing.id, multiselectQuestionId: null },
-        },
+    });
+
+    it('throws 400 when the last lottery run errored', async () => {
+      prisma.listings.findUnique = jest.fn().mockResolvedValue({
+        ...storedListing,
+        lotteryStatus: LotteryStatusEnum.errored,
+      });
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).rejects.toThrow(
+        new BadRequestException('Lottery has not been run for this listing'),
       );
+    });
+
+    it('accepts a listing whose lottery has expired after running', async () => {
+      jest
+        .spyOn(service, 'runWaitlistJob')
+        .mockReturnValue(new Promise(() => undefined));
+      prisma.listings.findUnique = jest.fn().mockResolvedValue({
+        ...storedListing,
+        lotteryStatus: LotteryStatusEnum.expired,
+      });
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).resolves.toEqual({ success: true });
     });
 
     it('returns success without waiting for the job to finish', async () => {
@@ -376,10 +402,7 @@ describe('AutomatedWaitlistService', () => {
       const consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
-      prisma.listings.findUnique = jest.fn().mockResolvedValue(listing);
-      prisma.applicationLotteryPositions.findFirst = jest
-        .fn()
-        .mockResolvedValue({ id: randomUUID() });
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(storedListing);
       jest
         .spyOn(service, 'runWaitlistJob')
         .mockRejectedValue(new Error('boom'));

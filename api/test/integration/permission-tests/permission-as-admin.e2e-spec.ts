@@ -64,7 +64,7 @@ import {
   constructFullListingData,
   createSimpleApplication,
   createSimpleListing,
-  seedRawLotteryPosition,
+  seedLotteryRun,
   waitForMockCall,
 } from './helpers';
 import { featureFlagFactory } from '../../../prisma/seed-helpers/feature-flag-factory';
@@ -1805,7 +1805,7 @@ describe('Testing Permission-ing of endpoints as Admin User', () => {
           status: 'closed',
         }),
       });
-      await seedRawLotteryPosition(prisma, listing.id);
+      await seedLotteryRun(prisma, listing.id);
       testEmailService.automatedWaitlistComplete.mockClear();
 
       await request(app.getHttpServer())
