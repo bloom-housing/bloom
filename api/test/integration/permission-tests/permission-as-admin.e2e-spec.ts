@@ -1815,7 +1815,6 @@ describe('Testing Permission-ing of endpoints as Admin User', () => {
         .set('Cookie', cookies)
         .expect(200);
 
-      // Let the background job finish before the app closes
       await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
   });

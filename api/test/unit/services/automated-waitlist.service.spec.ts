@@ -57,204 +57,7 @@ const row = (
   };
 };
 
-describe('assignWaitlistPositions', () => {
-  it('gives rank 100 with three lower-ranked holders CUWL 4', () => {
-    const positions = assignWaitlistPositions(
-      [holder('h1', 5, 1), holder('h2', 10, 2), holder('h3', 50, 3)],
-      [candidate('x', 100)],
-    );
-
-    expect(positions.get('x')).toEqual({ cuwl: 4, auwl: null });
-  });
-
-  it('numbers the worked example from the spec', () => {
-    const positions = assignWaitlistPositions(
-      [holder('h', 5, 1)],
-      [candidate('a', 20), candidate('b', 40, true), candidate('c', 100, true)],
-    );
-
-    expect(positions).toEqual(
-      new Map([
-        ['a', { cuwl: 2, auwl: null }],
-        ['b', { cuwl: 3, auwl: 1 }],
-        ['c', { cuwl: 4, auwl: 2 }],
-      ]),
-    );
-  });
-
-  it('counts existing holders but never returns numbers for them', () => {
-    const positions = assignWaitlistPositions(
-      [holder('h', 50, 1)],
-      [candidate('a', 10)],
-    );
-
-    expect(positions.get('a')).toEqual({ cuwl: 1, auwl: null });
-    expect(positions.has('h')).toBe(false);
-  });
-
-  it('gives AUWL only to applications with an accessibility need', () => {
-    const positions = assignWaitlistPositions(
-      [holder('h', 1, 1, 1)],
-      [candidate('noNeed', 10), candidate('need', 20, true)],
-    );
-
-    expect(positions.get('noNeed')).toEqual({ cuwl: 2, auwl: null });
-    expect(positions.get('need')).toEqual({ cuwl: 3, auwl: 2 });
-  });
-
-  it('numbers CUWL and AUWL independently', () => {
-    const positions = assignWaitlistPositions(
-      [
-        holder('c1', 1, 1, null),
-        holder('c2', 2, 2, null),
-        holder('a1', 3, null, 1),
-      ],
-      [candidate('x', 10, true)],
-    );
-
-    expect(positions.get('x')).toEqual({ cuwl: 3, auwl: 2 });
-  });
-
-  it('returns an empty map when nothing is affected', () => {
-    expect(assignWaitlistPositions([holder('h', 1, 1)], []).size).toBe(0);
-  });
-});
-
-describe('selectAffectedApplications', () => {
-  it('only selects submitted applications', () => {
-    const submitted = row({ rank: 1 });
-    const declined = row({ rank: 2, status: ApplicationStatusEnum.declined });
-    const waitlisted = row({ rank: 3, status: ApplicationStatusEnum.waitlist });
-
-    const { affected } = selectAffectedApplications([
-      submitted,
-      declined,
-      waitlisted,
-    ]);
-
-    expect(affected.map((a) => a.id)).toEqual([submitted.id]);
-  });
-
-  it('narrows to applicationIds and ignores ids not on the listing', () => {
-    const first = row({ rank: 1 });
-    const second = row({ rank: 2 });
-
-    const { affected } = selectAffectedApplications(
-      [first, second],
-      [second.id, randomUUID()],
-    );
-
-    expect(affected.map((a) => a.id)).toEqual([second.id]);
-  });
-
-  it('skips applications marked as duplicate or reviewed as duplicate', () => {
-    const marked = row({ rank: 1, markedAsDuplicate: true });
-    const reviewed = row({
-      rank: 2,
-      reviewStatus: ApplicationReviewStatusEnum.duplicate,
-    });
-    const clean = row({ rank: 3 });
-
-    const { affected } = selectAffectedApplications([marked, reviewed, clean]);
-
-    expect(affected.map((a) => a.id)).toEqual([clean.id]);
-  });
-
-  it('skips applications in an unresolved flagged set', () => {
-    const flagged = row({ rank: 1, applicationFlaggedSet: [{ id: 'afs' }] });
-    const clean = row({ rank: 2 });
-
-    const { affected } = selectAffectedApplications([flagged, clean]);
-
-    expect(affected.map((a) => a.id)).toEqual([clean.id]);
-  });
-
-  it('skips unranked applications', () => {
-    const unranked = row({ rank: null });
-    const ranked = row({ rank: 4 });
-
-    const { affected } = selectAffectedApplications([unranked, ranked]);
-
-    expect(affected).toEqual([
-      { id: ranked.id, rank: 4, hasAccessibilityNeed: false },
-    ]);
-  });
-
-  it('detects an accessibility need from mobility, vision, hearing or hearingAndVision', () => {
-    const needs = ['mobility', 'vision', 'hearing', 'hearingAndVision'].map(
-      (field) =>
-        row({
-          accessibility: {
-            mobility: false,
-            vision: false,
-            hearing: false,
-            hearingAndVision: false,
-            [field]: true,
-          },
-        }),
-    );
-    const noNeed = row({
-      accessibility: {
-        mobility: false,
-        vision: null,
-        hearing: false,
-        hearingAndVision: null,
-      },
-    });
-    const noAccessibility = row({ accessibility: null });
-
-    const { affected } = selectAffectedApplications([
-      ...needs,
-      noNeed,
-      noAccessibility,
-    ]);
-
-    expect(affected.map((a) => a.hasAccessibilityNeed)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      false,
-      false,
-    ]);
-  });
-
-  it('returns ranked non-affected applications with a number as holders, and ignores unranked ones', () => {
-    const cuwlHolder = row({
-      rank: 5,
-      status: ApplicationStatusEnum.waitlist,
-      conventionalUnitWaitlistNumber: 1,
-    });
-    const auwlHolder = row({
-      rank: 6,
-      status: ApplicationStatusEnum.waitlist,
-      accessibleUnitWaitlistNumber: 1,
-    });
-    const unrankedHolder = row({
-      rank: null,
-      status: ApplicationStatusEnum.waitlist,
-      conventionalUnitWaitlistNumber: 2,
-    });
-    const declinedWithoutNumber = row({
-      rank: 7,
-      status: ApplicationStatusEnum.declined,
-    });
-
-    const { holders } = selectAffectedApplications([
-      cuwlHolder,
-      auwlHolder,
-      unrankedHolder,
-      declinedWithoutNumber,
-    ]);
-
-    expect(holders).toEqual([
-      { id: cuwlHolder.id, rank: 5, cuwl: 1, auwl: null },
-      { id: auwlHolder.id, rank: 6, cuwl: null, auwl: 1 },
-    ]);
-  });
-});
-
-describe('AutomatedWaitlistService', () => {
+describe('Testing automated waitlist service', () => {
   let service: AutomatedWaitlistService;
   let prisma: PrismaService;
   const canOrThrowMock = jest.fn();
@@ -313,7 +116,7 @@ describe('AutomatedWaitlistService', () => {
       prisma.listings.findUnique = jest.fn().mockResolvedValue(storedListing);
     });
 
-    it('throws 404 for an unknown listing', async () => {
+    it('should throw 404 for an unknown listing', async () => {
       prisma.listings.findUnique = jest.fn().mockResolvedValue(null);
 
       await expect(
@@ -322,7 +125,7 @@ describe('AutomatedWaitlistService', () => {
       expect(canOrThrowMock).not.toHaveBeenCalled();
     });
 
-    it('throws 403 when the permission check fails', async () => {
+    it('should throw 403 when the permission check fails', async () => {
       canOrThrowMock.mockRejectedValue(new ForbiddenException());
 
       await expect(
@@ -336,7 +139,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('throws 400 when the lottery has not been run', async () => {
+    it('should throw 400 when the lottery has not been run', async () => {
       prisma.listings.findUnique = jest.fn().mockResolvedValue({
         ...listing,
         lotteryLastRunAt: null,
@@ -350,7 +153,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('throws 400 when the last lottery run errored', async () => {
+    it('should throw 400 when the last lottery run errored', async () => {
       prisma.listings.findUnique = jest.fn().mockResolvedValue({
         ...storedListing,
         lotteryStatus: LotteryStatusEnum.errored,
@@ -363,7 +166,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('accepts a listing whose lottery has expired after running', async () => {
+    it('should accept a listing whose lottery has expired after running', async () => {
       jest
         .spyOn(service, 'runWaitlistJob')
         .mockReturnValue(new Promise(() => undefined));
@@ -377,7 +180,7 @@ describe('AutomatedWaitlistService', () => {
       ).resolves.toEqual({ success: true });
     });
 
-    it('returns success without waiting for the job to finish', async () => {
+    it('should return success without waiting for the job to finish', async () => {
       const jobSpy = jest
         .spyOn(service, 'runWaitlistJob')
         .mockReturnValue(new Promise(() => undefined));
@@ -395,14 +198,11 @@ describe('AutomatedWaitlistService', () => {
         requestingUser,
       );
     });
-  });
 
-  describe('waitlistApplications job crash', () => {
-    it('still returns success and logs when the job rejects', async () => {
+    it('should still return success and log when the job rejects', async () => {
       const consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
-      prisma.listings.findUnique = jest.fn().mockResolvedValue(storedListing);
       jest
         .spyOn(service, 'runWaitlistJob')
         .mockRejectedValue(new Error('boom'));
@@ -442,7 +242,6 @@ describe('AutomatedWaitlistService', () => {
       consoleErrorSpy = jest
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
-      // Deliberately out of rank order
       prisma.applications.findMany = jest
         .fn()
         .mockResolvedValue([rank100, holderRank5, rank40, rank20]);
@@ -450,7 +249,7 @@ describe('AutomatedWaitlistService', () => {
       createApplicationSnapshotMock.mockResolvedValue({ success: true });
     });
 
-    it('loads live applications with the raw rank and only unresolved flagged sets', async () => {
+    it('should load live applications with the raw rank and only unresolved flagged sets', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
       expect(prisma.applications.findMany).toHaveBeenCalledWith({
@@ -482,7 +281,7 @@ describe('AutomatedWaitlistService', () => {
       });
     });
 
-    it('snapshots each application before updating it', async () => {
+    it('should snapshot each application before updating it', async () => {
       const calls: string[] = [];
       createApplicationSnapshotMock.mockImplementation(async (id: string) => {
         calls.push(`snapshot:${id}`);
@@ -508,7 +307,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('updates only status, CUWL and AUWL', async () => {
+    it('should update only status, CUWL and AUWL', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
       expect(prisma.applications.update).toHaveBeenCalledTimes(3);
@@ -538,7 +337,7 @@ describe('AutomatedWaitlistService', () => {
       });
     });
 
-    it('processes applications in rank order', async () => {
+    it('should process applications in rank order', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
       expect(
@@ -546,7 +345,7 @@ describe('AutomatedWaitlistService', () => {
       ).toEqual([rank20.id, rank40.id, rank100.id]);
     });
 
-    it('processes no more than 100 applications at a time', async () => {
+    it('should process no more than 100 applications at a time', async () => {
       const rows = Array.from({ length: 150 }, (_, i) => row({ rank: i + 1 }));
       prisma.applications.findMany = jest.fn().mockResolvedValue(rows);
       let inFlight = 0;
@@ -568,7 +367,7 @@ describe('AutomatedWaitlistService', () => {
       expect(prisma.applications.update).toHaveBeenCalledTimes(150);
     });
 
-    it('emails the requester the moved count on success', async () => {
+    it('should email the requester the moved count on success', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
       expect(automatedWaitlistCompleteMock).toHaveBeenCalledTimes(1);
@@ -580,7 +379,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('emails a zero count when nothing is eligible', async () => {
+    it('should email a zero count when nothing is eligible', async () => {
       prisma.applications.findMany = jest.fn().mockResolvedValue([holderRank5]);
 
       await service.runWaitlistJob(listing, undefined, requestingUser);
@@ -593,7 +392,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('logs the partial count and sends no email when an update fails', async () => {
+    it('should log the partial count and send no email when an update fails', async () => {
       prisma.applications.update = jest
         .fn()
         .mockImplementation(async (args) => {
@@ -614,7 +413,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('logs and sends no email when loading fails', async () => {
+    it('should log and send no email when loading fails', async () => {
       prisma.applications.findMany = jest
         .fn()
         .mockRejectedValue(new Error('database unavailable'));
@@ -630,7 +429,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('catches and logs an email-send error', async () => {
+    it('should catch and log an email-send error', async () => {
       automatedWaitlistCompleteMock.mockRejectedValue(new Error('smtp down'));
 
       await expect(
@@ -642,7 +441,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('does not update, email or count an application whose snapshot fails', async () => {
+    it('should not update, email or count an application whose snapshot fails', async () => {
       createApplicationSnapshotMock.mockImplementation(async (id: string) => {
         if (id === rank40.id) {
           throw new Error('snapshot failed');
@@ -665,7 +464,7 @@ describe('AutomatedWaitlistService', () => {
       );
     });
 
-    it('moves only the requested applications', async () => {
+    it('should move only the requested applications', async () => {
       await service.runWaitlistJob(listing, [rank20.id], requestingUser);
 
       expect(prisma.applications.update).toHaveBeenCalledTimes(1);
@@ -681,6 +480,214 @@ describe('AutomatedWaitlistService', () => {
         listing.name,
         1,
       );
+    });
+  });
+
+  describe('assignWaitlistPositions', () => {
+    it('should give rank 100 with three lower-ranked holders CUWL 4', () => {
+      const positions = assignWaitlistPositions(
+        [holder('h1', 5, 1), holder('h2', 10, 2), holder('h3', 50, 3)],
+        [candidate('x', 100)],
+      );
+
+      expect(positions.get('x')).toEqual({ cuwl: 4, auwl: null });
+    });
+
+    it('should number the worked example from the spec', () => {
+      const positions = assignWaitlistPositions(
+        [holder('h', 5, 1)],
+        [
+          candidate('a', 20),
+          candidate('b', 40, true),
+          candidate('c', 100, true),
+        ],
+      );
+
+      expect(positions).toEqual(
+        new Map([
+          ['a', { cuwl: 2, auwl: null }],
+          ['b', { cuwl: 3, auwl: 1 }],
+          ['c', { cuwl: 4, auwl: 2 }],
+        ]),
+      );
+    });
+
+    it('should count existing holders but never return numbers for them', () => {
+      const positions = assignWaitlistPositions(
+        [holder('h', 50, 1)],
+        [candidate('a', 10)],
+      );
+
+      expect(positions.get('a')).toEqual({ cuwl: 1, auwl: null });
+      expect(positions.has('h')).toBe(false);
+    });
+
+    it('should give AUWL only to applications with an accessibility need', () => {
+      const positions = assignWaitlistPositions(
+        [holder('h', 1, 1, 1)],
+        [candidate('noNeed', 10), candidate('need', 20, true)],
+      );
+
+      expect(positions.get('noNeed')).toEqual({ cuwl: 2, auwl: null });
+      expect(positions.get('need')).toEqual({ cuwl: 3, auwl: 2 });
+    });
+
+    it('should number CUWL and AUWL independently', () => {
+      const positions = assignWaitlistPositions(
+        [
+          holder('c1', 1, 1, null),
+          holder('c2', 2, 2, null),
+          holder('a1', 3, null, 1),
+        ],
+        [candidate('x', 10, true)],
+      );
+
+      expect(positions.get('x')).toEqual({ cuwl: 3, auwl: 2 });
+    });
+
+    it('should return an empty map when nothing is affected', () => {
+      expect(assignWaitlistPositions([holder('h', 1, 1)], []).size).toBe(0);
+    });
+  });
+
+  describe('selectAffectedApplications', () => {
+    it('should only select submitted applications', () => {
+      const submitted = row({ rank: 1 });
+      const declined = row({ rank: 2, status: ApplicationStatusEnum.declined });
+      const waitlisted = row({
+        rank: 3,
+        status: ApplicationStatusEnum.waitlist,
+      });
+
+      const { affected } = selectAffectedApplications([
+        submitted,
+        declined,
+        waitlisted,
+      ]);
+
+      expect(affected.map((a) => a.id)).toEqual([submitted.id]);
+    });
+
+    it('should narrow to applicationIds and ignore ids not on the listing', () => {
+      const first = row({ rank: 1 });
+      const second = row({ rank: 2 });
+
+      const { affected } = selectAffectedApplications(
+        [first, second],
+        [second.id, randomUUID()],
+      );
+
+      expect(affected.map((a) => a.id)).toEqual([second.id]);
+    });
+
+    it('should skip applications marked as duplicate or reviewed as duplicate', () => {
+      const marked = row({ rank: 1, markedAsDuplicate: true });
+      const reviewed = row({
+        rank: 2,
+        reviewStatus: ApplicationReviewStatusEnum.duplicate,
+      });
+      const clean = row({ rank: 3 });
+
+      const { affected } = selectAffectedApplications([
+        marked,
+        reviewed,
+        clean,
+      ]);
+
+      expect(affected.map((a) => a.id)).toEqual([clean.id]);
+    });
+
+    it('should skip applications in an unresolved flagged set', () => {
+      const flagged = row({ rank: 1, applicationFlaggedSet: [{ id: 'afs' }] });
+      const clean = row({ rank: 2 });
+
+      const { affected } = selectAffectedApplications([flagged, clean]);
+
+      expect(affected.map((a) => a.id)).toEqual([clean.id]);
+    });
+
+    it('should skip unranked applications', () => {
+      const unranked = row({ rank: null });
+      const ranked = row({ rank: 4 });
+
+      const { affected } = selectAffectedApplications([unranked, ranked]);
+
+      expect(affected).toEqual([
+        { id: ranked.id, rank: 4, hasAccessibilityNeed: false },
+      ]);
+    });
+
+    it('should detect an accessibility need from mobility, vision, hearing or hearingAndVision', () => {
+      const needs = ['mobility', 'vision', 'hearing', 'hearingAndVision'].map(
+        (field) =>
+          row({
+            accessibility: {
+              mobility: false,
+              vision: false,
+              hearing: false,
+              hearingAndVision: false,
+              [field]: true,
+            },
+          }),
+      );
+      const noNeed = row({
+        accessibility: {
+          mobility: false,
+          vision: null,
+          hearing: false,
+          hearingAndVision: null,
+        },
+      });
+      const noAccessibility = row({ accessibility: null });
+
+      const { affected } = selectAffectedApplications([
+        ...needs,
+        noNeed,
+        noAccessibility,
+      ]);
+
+      expect(affected.map((a) => a.hasAccessibilityNeed)).toEqual([
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
+    it('should return ranked non-affected applications with a number as holders, and ignore unranked ones', () => {
+      const cuwlHolder = row({
+        rank: 5,
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: 1,
+      });
+      const auwlHolder = row({
+        rank: 6,
+        status: ApplicationStatusEnum.waitlist,
+        accessibleUnitWaitlistNumber: 1,
+      });
+      const unrankedHolder = row({
+        rank: null,
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: 2,
+      });
+      const declinedWithoutNumber = row({
+        rank: 7,
+        status: ApplicationStatusEnum.declined,
+      });
+
+      const { holders } = selectAffectedApplications([
+        cuwlHolder,
+        auwlHolder,
+        unrankedHolder,
+        declinedWithoutNumber,
+      ]);
+
+      expect(holders).toEqual([
+        { id: cuwlHolder.id, rank: 5, cuwl: 1, auwl: null },
+        { id: auwlHolder.id, rank: 6, cuwl: null, auwl: 1 },
+      ]);
     });
   });
 });

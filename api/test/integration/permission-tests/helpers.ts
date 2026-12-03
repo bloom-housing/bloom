@@ -848,7 +848,6 @@ export const createComplexApplication = async (
   });
 };
 
-// Marks a listing's lottery as run and gives it one ranked application, as the automated waitlist requires
 export const seedLotteryRun = async (
   prisma: PrismaService,
   listingId: string,
@@ -869,10 +868,9 @@ export const seedLotteryRun = async (
   return application.id;
 };
 
-// Polls until a mock has been called, for work that finishes after the response
 export const waitForMockCall = async (
   mock: jest.Mock,
-  timeoutMs = 4_000, // below the 5s default jest test timeout
+  timeoutMs = 4_000,
 ): Promise<void> => {
   const startedAt = Date.now();
   while (mock.mock.calls.length === 0) {
