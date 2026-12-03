@@ -9,6 +9,7 @@ import {
   FeatureFlagEnum,
   ListingFilterKeys,
   ListingFilterParams,
+  UnitAccessibilityPriorityTypeEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 
 window.scrollTo = jest.fn()
@@ -260,6 +261,28 @@ describe("ListingsSearchCombined", () => {
 
       expect(screen.getByText("Show matching listings")).toBeInTheDocument()
       expect(screen.getByText("Clear")).toBeInTheDocument()
+    })
+
+    it("shows the accessible units filter when the jurisdiction has visible accessibility priority types", async () => {
+      renderComponent({
+        visibleAccessibilityPriorityTypes: [
+          UnitAccessibilityPriorityTypeEnum.mobility,
+          UnitAccessibilityPriorityTypeEnum.hearing,
+        ],
+      })
+      await openFilterDrawer()
+
+      expect(screen.getByRole("group", { name: "Accessible units" })).toBeInTheDocument()
+      expect(screen.getByRole("checkbox", { name: "Mobility" })).not.toBeChecked()
+      expect(screen.getByRole("checkbox", { name: "Hearing" })).not.toBeChecked()
+      expect(screen.queryByRole("checkbox", { name: "Vision" })).not.toBeInTheDocument()
+    })
+
+    it("does not show the accessible units filter when the jurisdiction has no visible accessibility priority types", async () => {
+      renderComponent()
+      await openFilterDrawer()
+
+      expect(screen.queryByRole("group", { name: "Accessible units" })).not.toBeInTheDocument()
     })
 
     it("navigates to /listings (no query) on filter clear", async () => {
