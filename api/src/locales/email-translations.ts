@@ -2539,6 +2539,12 @@ export const translations = (
             other: 'Other',
           },
         },
+        automatedWaitlist: {
+          subject: 'Automated waitlist for %{listingName} is complete',
+          message:
+            'The automated waitlist for %{listingName} has finished processing.',
+          count: 'Applications moved to the waitlist: %{movedCount}',
+        },
         applicationBulk: {
           viewApplications: 'View Applications',
           success: {

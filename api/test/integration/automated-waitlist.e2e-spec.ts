@@ -1,0 +1,350 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import {
+  ApplicationReviewStatusEnum,
+  ApplicationStatusEnum,
+  FlaggedSetStatusEnum,
+  ListingsStatusEnum,
+  LotteryStatusEnum,
+  Prisma,
+  RuleEnum,
+} from '@prisma/client';
+import request from 'supertest';
+import cookieParser from 'cookie-parser';
+import { randomUUID } from 'crypto';
+import { AppModule } from '../../src/modules/app.module';
+import { PrismaService } from '../../src/services/prisma.service';
+import { EmailService } from '../../src/services/email.service';
+import { applicationFactory } from '../../prisma/seed-helpers/application-factory';
+import { jurisdictionFactory } from '../../prisma/seed-helpers/jurisdiction-factory';
+import { listingFactory } from '../../prisma/seed-helpers/listing-factory';
+import { reservedCommunityTypeFactoryAll } from '../../prisma/seed-helpers/reserved-community-type-factory';
+import { userFactory } from '../../prisma/seed-helpers/user-factory';
+import { Login } from '../../src/dtos/auth/login.dto';
+import { waitForMockCall } from './permission-tests/helpers';
+
+describe('Automated Waitlist Controller Tests', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let cookies = '';
+  let jurisdictionId: string;
+  let adminEmail: string;
+
+  const testEmailService = {
+    automatedWaitlistComplete: jest.fn(),
+  };
+
+  const accessibilityNeed = {
+    create: {
+      mobility: true,
+      vision: false,
+      hearing: false,
+      hearingAndVision: false,
+      other: false,
+    },
+  };
+
+  const createListing = async (
+    lotteryStatus: LotteryStatusEnum | null = LotteryStatusEnum.ran,
+  ): Promise<string> => {
+    const listing = await prisma.listings.create({
+      data: {
+        ...(await listingFactory(jurisdictionId, prisma, {
+          status: ListingsStatusEnum.closed,
+        })),
+        lotteryStatus,
+        lotteryLastRunAt: lotteryStatus ? new Date() : null,
+      },
+    });
+    return listing.id;
+  };
+
+  const createApplication = async (
+    listingId: string,
+    options: {
+      rank?: number;
+      overrides?: Partial<Prisma.ApplicationsCreateInput>;
+    } = {},
+  ): Promise<string> => {
+    const application = await prisma.applications.create({
+      data: {
+        ...(await applicationFactory({ listingId })),
+        ...options.overrides,
+      },
+    });
+    if (options.rank !== undefined) {
+      await prisma.applicationLotteryPositions.create({
+        data: {
+          listingId,
+          applicationId: application.id,
+          ordinal: options.rank,
+        },
+      });
+    }
+    return application.id;
+  };
+
+  const createFlaggedSet = async (
+    listingId: string,
+    applicationId: string,
+    status: FlaggedSetStatusEnum,
+  ) =>
+    prisma.applicationFlaggedSet.create({
+      data: {
+        listings: { connect: { id: listingId } },
+        rule: RuleEnum.nameAndDOB,
+        ruleKey: `automated-waitlist-${randomUUID()}`,
+        status,
+        applications: { connect: [{ id: applicationId }] },
+      },
+    });
+
+  const waitlist = (body: Record<string, unknown>) =>
+    request(app.getHttpServer())
+      .put('/automatedWaitlist/waitlistApplications')
+      .set({ passkey: process.env.API_PASS_KEY || '' })
+      .set('Cookie', cookies)
+      .send(body);
+
+  const loadWaitlistFields = async (listingId: string) => {
+    const applications = await prisma.applications.findMany({
+      select: {
+        id: true,
+        status: true,
+        conventionalUnitWaitlistNumber: true,
+        accessibleUnitWaitlistNumber: true,
+      },
+      where: { listingId },
+    });
+    return new Map(applications.map((a) => [a.id, a]));
+  };
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(EmailService)
+      .useValue(testEmailService)
+      .compile();
+
+    app = moduleFixture.createNestApplication();
+    prisma = moduleFixture.get<PrismaService>(PrismaService);
+    app.use(cookieParser());
+    await app.init();
+
+    const jurisdiction = await prisma.jurisdictions.create({
+      data: jurisdictionFactory(`automated waitlist ${randomUUID()}`),
+    });
+    jurisdictionId = jurisdiction.id;
+    await reservedCommunityTypeFactoryAll(jurisdictionId, prisma);
+
+    const storedUser = await prisma.userAccounts.create({
+      data: await userFactory({
+        roles: { isAdmin: true },
+        mfaEnabled: false,
+        confirmedAt: new Date(),
+      }),
+    });
+    adminEmail = storedUser.email;
+    const resLogIn = await request(app.getHttpServer())
+      .post('/auth/login')
+      .set({ passkey: process.env.API_PASS_KEY || '' })
+      .send({ email: storedUser.email, password: 'Abcdef12345!' } as Login)
+      .expect(201);
+    cookies = resLogIn.headers['set-cookie'];
+  });
+
+  beforeEach(() => {
+    testEmailService.automatedWaitlistComplete.mockClear();
+  });
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+    await app.close();
+  });
+
+  describe('test waitlistApplications endpoint', () => {
+    it('should move eligible submitted applications to the waitlist', async () => {
+      const listingId = await createListing();
+      const holder = await createApplication(listingId, {
+        rank: 5,
+        overrides: {
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: 1,
+          accessibleUnitWaitlistNumber: 1,
+          accessibility: accessibilityNeed,
+        },
+      });
+      const declined = await createApplication(listingId, {
+        rank: 10,
+        overrides: { status: ApplicationStatusEnum.declined },
+      });
+      // One application per duplicate signal, so each check is exercised on its own
+      const markedDuplicate = await createApplication(listingId, {
+        rank: 15,
+        overrides: { markedAsDuplicate: true },
+      });
+      const reviewedDuplicate = await createApplication(listingId, {
+        rank: 16,
+        overrides: { reviewStatus: ApplicationReviewStatusEnum.duplicate },
+      });
+      const noNeed = await createApplication(listingId, { rank: 20 });
+      const flagged = await createApplication(listingId, { rank: 30 });
+      await createFlaggedSet(listingId, flagged, FlaggedSetStatusEnum.flagged);
+      const needA = await createApplication(listingId, {
+        rank: 40,
+        overrides: { accessibility: accessibilityNeed },
+      });
+      const resolvedFlag = await createApplication(listingId, { rank: 50 });
+      await createFlaggedSet(
+        listingId,
+        resolvedFlag,
+        FlaggedSetStatusEnum.resolved,
+      );
+      const needB = await createApplication(listingId, {
+        rank: 100,
+        overrides: { accessibility: accessibilityNeed },
+      });
+      const unranked = await createApplication(listingId);
+
+      const positionsBefore = await prisma.applicationLotteryPositions.findMany(
+        {
+          select: { applicationId: true, ordinal: true },
+          where: { listingId },
+          orderBy: { ordinal: 'asc' },
+        },
+      );
+
+      const res = await waitlist({ listingId }).expect(200);
+      expect(res.body).toEqual({ success: true });
+
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
+      expect(testEmailService.automatedWaitlistComplete).toHaveBeenCalledWith(
+        expect.objectContaining({ email: adminEmail }),
+        { id: jurisdictionId },
+        expect.any(String),
+        4,
+      );
+
+      const fields = await loadWaitlistFields(listingId);
+      const waitlisted = (cuwl: number, auwl: number | null) => ({
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: cuwl,
+        accessibleUnitWaitlistNumber: auwl,
+      });
+      expect(fields.get(noNeed)).toMatchObject(waitlisted(2, null));
+      expect(fields.get(needA)).toMatchObject(waitlisted(3, 2));
+      expect(fields.get(resolvedFlag)).toMatchObject(waitlisted(4, null));
+      expect(fields.get(needB)).toMatchObject(waitlisted(5, 3));
+      expect(fields.get(holder)).toMatchObject(waitlisted(1, 1));
+
+      const untouched = (status: ApplicationStatusEnum) => ({
+        status,
+        conventionalUnitWaitlistNumber: null,
+        accessibleUnitWaitlistNumber: null,
+      });
+      expect(fields.get(declined)).toMatchObject(
+        untouched(ApplicationStatusEnum.declined),
+      );
+      for (const id of [
+        markedDuplicate,
+        reviewedDuplicate,
+        flagged,
+        unranked,
+      ]) {
+        expect(fields.get(id)).toMatchObject(
+          untouched(ApplicationStatusEnum.submitted),
+        );
+      }
+
+      const positionsAfter = await prisma.applicationLotteryPositions.findMany({
+        select: { applicationId: true, ordinal: true },
+        where: { listingId },
+        orderBy: { ordinal: 'asc' },
+      });
+      expect(positionsAfter).toEqual(positionsBefore);
+
+      for (const id of [noNeed, needA, resolvedFlag, needB]) {
+        expect(
+          await prisma.applicationSnapshot.count({ where: { originalId: id } }),
+        ).toBe(1);
+      }
+      for (const id of [
+        holder,
+        declined,
+        markedDuplicate,
+        reviewedDuplicate,
+        flagged,
+        unranked,
+      ]) {
+        expect(
+          await prisma.applicationSnapshot.count({ where: { originalId: id } }),
+        ).toBe(0);
+      }
+    });
+
+    it('should change only the requested applications when applicationIds is given', async () => {
+      const listingId = await createListing();
+      const first = await createApplication(listingId, { rank: 1 });
+      const second = await createApplication(listingId, { rank: 2 });
+      const third = await createApplication(listingId, { rank: 3 });
+
+      await waitlist({
+        listingId,
+        applicationIds: [second, randomUUID()],
+      }).expect(200);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
+
+      const fields = await loadWaitlistFields(listingId);
+      expect(fields.get(second)).toMatchObject({
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: 1,
+        accessibleUnitWaitlistNumber: null,
+      });
+      for (const id of [first, third]) {
+        expect(fields.get(id)).toMatchObject({
+          status: ApplicationStatusEnum.submitted,
+          conventionalUnitWaitlistNumber: null,
+        });
+      }
+      expect(testEmailService.automatedWaitlistComplete.mock.calls[0][3]).toBe(
+        1,
+      );
+    });
+
+    it('should return 400 when the lottery has not been run', async () => {
+      const listingId = await createListing(null);
+      await createApplication(listingId);
+
+      const res = await waitlist({ listingId }).expect(400);
+      expect(res.body.message).toEqual(
+        'Lottery has not been run for this listing',
+      );
+    });
+
+    it('should return 400 when the last lottery run errored', async () => {
+      const listingId = await createListing(LotteryStatusEnum.errored);
+      await createApplication(listingId, { rank: 1 });
+
+      const res = await waitlist({ listingId }).expect(400);
+      expect(res.body.message).toEqual(
+        'Lottery has not been run for this listing',
+      );
+    });
+
+    it('should return 400 for an empty applicationIds array', async () => {
+      const listingId = await createListing();
+      await createApplication(listingId, { rank: 1 });
+
+      await waitlist({ listingId, applicationIds: [] }).expect(400);
+    });
+
+    it('should return 400 when listingId is missing', async () => {
+      await waitlist({}).expect(400);
+    });
+
+    it('should return 404 for an unknown listing', async () => {
+      await waitlist({ listingId: randomUUID() }).expect(404);
+    });
+  });
+});
