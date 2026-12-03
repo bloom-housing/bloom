@@ -24,6 +24,13 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
+
+const buildAccessibility = (data: Record<string, unknown>): Omit<Accessibility, "id"> =>
+  adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
+    acc[feature] = !!data[`app-accessibility-${feature}`]
+    return acc
+  }, {})
 
 const ApplicationAda = () => {
   const { profile } = useContext(AuthContext)
@@ -55,21 +62,18 @@ const ApplicationAda = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "adaHouseholdMembers",
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => ({ accessibility: buildAccessibility(getValues()) } as Partial<Application>)
   )
 
   const onSubmit = async (data) => {
     const validation = await trigger()
     if (!validation) return
-    const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
-      acc[feature] = !!data[`app-accessibility-${feature}`]
-      return acc
-    }, {})
+    const accessibility = buildAccessibility(data)
 
     const pendingSave = { accessibility } as Partial<Application>
     guardSubmit(pendingSave, () => {
@@ -159,7 +163,7 @@ const ApplicationAda = () => {
         >
           <ApplicationAlertBox errors={errors} />
           <CardSection divider={"flush"} className={"border-none"}>
-            <fieldset>
+            <fieldset id="app-accessibility">
               <legend className="sr-only">{t("application.details.adaPriorities")}</legend>
               <FieldGroup
                 type="checkbox"
@@ -185,6 +189,7 @@ const ApplicationAda = () => {
                 {t("errors.selectOption")}
               </FormErrorMessage>
             )}
+            <StopLightBanner rule={banner} />
           </CardSection>
         </ApplicationFormLayout>
       </Form>
