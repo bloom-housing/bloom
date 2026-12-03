@@ -155,13 +155,6 @@ export const translations = (
             other: 'Otro',
           },
         },
-        automatedWaitlist: {
-          subject:
-            'La lista de espera automatizada para %{listingName} se ha completado',
-          message:
-            'La lista de espera automatizada para %{listingName} terminó de procesarse.',
-          count: 'Solicitudes trasladadas a la lista de espera: %{movedCount}',
-        },
         applicationBulk: {
           viewApplications: 'Ver solicitudes',
           success: {
@@ -354,12 +347,6 @@ export const translations = (
           confirmMyAccount: 'Xác nhận tài khoản của tôi',
           toConfirmAccountMessage:
             'Để hoàn tất việc tạo tài khoản của bạn, vui lòng nhấp vào liên kết dưới đây:',
-        },
-        automatedWaitlist: {
-          subject: 'Danh sách chờ tự động cho %{listingName} đã hoàn tất',
-          message:
-            'Danh sách chờ tự động cho %{listingName} đã được xử lý xong.',
-          count: 'Số đơn đăng ký được chuyển vào danh sách chờ: %{movedCount}',
         },
         applicationBulk: {
           viewApplications: 'Xem đơn đăng ký',
@@ -630,11 +617,6 @@ export const translations = (
           confirmMyAccount: '确认我的账户',
           toConfirmAccountMessage: '要完成您的账户创建，请点击下面的链接：',
         },
-        automatedWaitlist: {
-          subject: '%{listingName} 的自动候补名单已完成',
-          message: '%{listingName} 的自动候补名单已处理完毕。',
-          count: '已移入候补名单的申请：%{movedCount}',
-        },
         applicationBulk: {
           viewApplications: '查看申请',
           success: {
@@ -888,12 +870,6 @@ export const translations = (
           confirmMyAccount: 'Kumpirmahin ang aking account',
           toConfirmAccountMessage:
             'Upang makumpleto ang paggawa ng iyong account, mangyaring i-click ang link sa ibaba:',
-        },
-        automatedWaitlist: {
-          subject: 'Tapos na ang awtomatikong waitlist para sa %{listingName}',
-          message:
-            'Natapos nang iproseso ang awtomatikong waitlist para sa %{listingName}.',
-          count: 'Mga aplikasyong inilipat sa waitlist: %{movedCount}',
         },
         applicationBulk: {
           viewApplications: 'Tingnan ang mga Aplikasyon',
@@ -1181,13 +1157,6 @@ export const translations = (
           privacyPolicy: 'প্রাইভেসি পলিসি',
           privacyPolicyUrl: 'localhost:3000/privacy-policy',
         },
-        automatedWaitlist: {
-          subject:
-            '%{listingName}-এর স্বয়ংক্রিয় অপেক্ষমাণ তালিকা সম্পন্ন হয়েছে',
-          message:
-            '%{listingName}-এর স্বয়ংক্রিয় অপেক্ষমাণ তালিকার প্রক্রিয়াকরণ শেষ হয়েছে।',
-          count: 'অপেক্ষমাণ তালিকায় সরানো আবেদন: %{movedCount}',
-        },
         applicationBulk: {
           viewApplications: 'আবেদনগুলো দেখুন',
           success: {
@@ -1461,11 +1430,6 @@ export const translations = (
           privacyPolicy: 'سياسة الخصوصية',
           privacyPolicyUrl: 'localhost:3000/privacy-policy',
         },
-        automatedWaitlist: {
-          subject: 'اكتملت قائمة الانتظار التلقائية لـ %{listingName}',
-          message: 'انتهت معالجة قائمة الانتظار التلقائية لـ %{listingName}.',
-          count: 'الطلبات التي نُقلت إلى قائمة الانتظار: %{movedCount}',
-        },
         applicationBulk: {
           viewApplications: 'عرض الطلبات',
           success: {
@@ -1695,11 +1659,6 @@ export const translations = (
           signIn: 'Bloom Housing에 로그인',
           privacyPolicy: '개인정보 보호정책',
           privacyPolicyUrl: 'localhost:3000/privacy-policy',
-        },
-        automatedWaitlist: {
-          subject: '%{listingName}의 자동 대기자 명단 처리가 완료되었습니다',
-          message: '%{listingName}의 자동 대기자 명단 처리가 끝났습니다.',
-          count: '대기자 명단으로 이동된 신청서: %{movedCount}',
         },
         applicationBulk: {
           viewApplications: '신청서 보기',
@@ -1969,12 +1928,6 @@ export const translations = (
           signIn: 'Մուտք գործել Bloom Housing',
           privacyPolicy: 'Գաղտնիության քաղաքականություն',
           privacyPolicyUrl: 'localhost:3000/privacy-policy',
-        },
-        automatedWaitlist: {
-          subject: '%{listingName}-ի ավտոմատ սպասման ցուցակը ավարտված է',
-          message:
-            '%{listingName}-ի ավտոմատ սպասման ցուցակի մշակումն ավարտվել է։',
-          count: 'Սպասման ցուցակ տեղափոխված դիմումներ՝ %{movedCount}',
         },
         applicationBulk: {
           viewApplications: 'Դիտել դիմումները',
@@ -2248,12 +2201,6 @@ export const translations = (
           signIn: 'ورود به Bloom Housing',
           privacyPolicy: 'سیاست حفظ حریم خصوصی',
           privacyPolicyUrl: 'localhost:3000/privacy-policy',
-        },
-        automatedWaitlist: {
-          subject: 'فهرست انتظار خودکار برای %{listingName} تکمیل شد',
-          message:
-            'پردازش فهرست انتظار خودکار برای %{listingName} به پایان رسید.',
-          count: 'درخواست‌های منتقل‌شده به فهرست انتظار: %{movedCount}',
         },
         applicationBulk: {
           viewApplications: 'مشاهده درخواست‌ها',
