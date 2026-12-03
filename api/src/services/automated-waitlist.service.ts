@@ -122,7 +122,6 @@ export const selectAffectedApplications = (
   return { affected, holders };
 };
 
-// number = 1 + how many entries have a strictly lower rank, so tied ranks share a number
 const numberByRank = (
   entries: { id: string; rank: number }[],
 ): Map<string, number> => {
@@ -159,16 +158,16 @@ export const assignWaitlistPositions = (
     ...affected.filter((application) => application.hasAccessibilityNeed),
   ]);
 
-  const positions = new Map<string, WaitlistPosition>();
+  const affectedPositions = new Map<string, WaitlistPosition>();
   for (const application of affected) {
-    positions.set(application.id, {
+    affectedPositions.set(application.id, {
       cuwl: cuwlNumbers.get(application.id),
       auwl: application.hasAccessibilityNeed
         ? auwlNumbers.get(application.id)
         : null,
     });
   }
-  return positions;
+  return affectedPositions;
 };
 
 export type WaitlistListing = {
@@ -264,8 +263,8 @@ export class AutomatedWaitlistService {
         applications,
         applicationIds,
       );
-      // Every number is computed before the first write
-      const positions = assignWaitlistPositions(holders, affected);
+
+      const affectedPositions = assignWaitlistPositions(holders, affected);
       const inRankOrder = [...affected].sort((a, b) => a.rank - b.rank);
 
       for (
@@ -276,7 +275,10 @@ export class AutomatedWaitlistService {
         const chunk = inRankOrder.slice(start, start + WAITLIST_CHUNK_SIZE);
         const results = await Promise.allSettled(
           chunk.map((application) =>
-            this.moveToWaitlist(application.id, positions.get(application.id)),
+            this.moveToWaitlist(
+              application.id,
+              affectedPositions.get(application.id),
+            ),
           ),
         );
         movedCount += results.filter(
