@@ -21,7 +21,7 @@ export const useStopLightBanners = (
   const [banner, setBanner] = useState<StopLightRule | null>(null)
 
   const onFieldBlur = () => {
-    if (!rule) return
+    if (!rule || !listing) return
     const draftApplication = { ...application, ...getValues() }
     setBanner(rule.evaluate(draftApplication, listing) ? rule : null)
   }
