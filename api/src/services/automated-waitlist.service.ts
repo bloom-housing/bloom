@@ -244,7 +244,6 @@ export class AutomatedWaitlistService {
 
   /**
    * Moves the affected applications to the waitlist in rank order, then emails the requester the count.
-   * Never rejects: errors are logged, and no email is sent when the job fails.
    */
   async runWaitlistJob(
     listing: WaitlistListing,
@@ -306,12 +305,19 @@ export class AutomatedWaitlistService {
       return;
     }
 
-    await this.emailService.automatedWaitlistComplete(
-      requestingUser,
-      { id: listing.jurisdictionId },
-      listing.name,
-      movedCount,
-    );
+    try {
+      await this.emailService.automatedWaitlistComplete(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        movedCount,
+      );
+    } catch (e) {
+      console.error(
+        `Failed to send the automated waitlist email for listing ${listing.id}:`,
+        e,
+      );
+    }
   }
 
   private async moveToWaitlist(

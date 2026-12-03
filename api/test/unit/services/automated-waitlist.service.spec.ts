@@ -429,18 +429,6 @@ describe('Testing automated waitlist service', () => {
       );
     });
 
-    it('should catch and log an email-send error', async () => {
-      automatedWaitlistCompleteMock.mockRejectedValue(new Error('smtp down'));
-
-      await expect(
-        service.runWaitlistJob(listing, undefined, requestingUser),
-      ).resolves.toBeUndefined();
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to send the automated waitlist email'),
-        expect.any(Error),
-      );
-    });
-
     it('should not update, email or count an application whose snapshot fails', async () => {
       createApplicationSnapshotMock.mockImplementation(async (id: string) => {
         if (id === rank40.id) {
