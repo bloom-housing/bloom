@@ -4846,6 +4846,9 @@ export interface AmiChart {
 
   /**  */
   jurisdictions: IdDTO
+
+  /**  */
+  ordinal?: number
 }
 
 /** UnitGroupAmiLevel */
@@ -5716,6 +5719,9 @@ export interface Listing {
 
   /**  */
   waitlistOpenSpots?: number
+
+  /**  */
+  accessibleUnitWaitlistOnly?: boolean
 
   /**  */
   whatToExpect?: string
@@ -6598,6 +6604,9 @@ export interface ListingCreate {
 
   /**  */
   waitlistOpenSpots?: number
+
+  /**  */
+  accessibleUnitWaitlistOnly?: boolean
 
   /**  */
   whatToExpect?: string
@@ -7485,6 +7494,9 @@ export interface ListingUpdate {
   waitlistOpenSpots?: number
 
   /**  */
+  accessibleUnitWaitlistOnly?: boolean
+
+  /**  */
   whatToExpect?: string
 
   /**  */
@@ -8344,6 +8356,9 @@ export interface AmiChartCreate {
 
   /**  */
   jurisdictions: IdDTO
+
+  /**  */
+  ordinal?: number
 }
 
 /** AmiChartUpdate */
@@ -8356,6 +8371,9 @@ export interface AmiChartUpdate {
 
   /**  */
   name: string
+
+  /**  */
+  ordinal?: number
 }
 
 /** ReservedCommunityTypeQueryParams */
@@ -10855,6 +10873,9 @@ export interface AmiChartImportDTO {
 
   /**  */
   jurisdictionId: string
+
+  /**  */
+  ordinal?: number
 }
 
 /** AmiChartUpdateImportDTO */
@@ -10864,6 +10885,9 @@ export interface AmiChartUpdateImportDTO {
 
   /**  */
   amiId: string
+
+  /**  */
+  ordinal?: number
 }
 
 /** CommunityTypeDTO */
@@ -11954,6 +11978,7 @@ export enum FeatureFlagEnum {
   "disableReservedCommunityTypeEdit" = "disableReservedCommunityTypeEdit",
   "disableWorkInRegion" = "disableWorkInRegion",
   "enableAccessibilityFeatures" = "enableAccessibilityFeatures",
+  "enableAccessibleUnitWaitlistOnly" = "enableAccessibleUnitWaitlistOnly",
   "enableAdditionalResources" = "enableAdditionalResources",
   "enableApplicationBulkCSVUpdates" = "enableApplicationBulkCSVUpdates",
   "enableApplicationExpirationNonAdmins" = "enableApplicationExpirationNonAdmins",
@@ -12021,6 +12046,7 @@ export enum FeatureFlagEnum {
   "enableReceivedAtAndByFields" = "enableReceivedAtAndByFields",
   "enableReferralQuestionUnits" = "enableReferralQuestionUnits",
   "enableRegions" = "enableRegions",
+  "enableRentsOnClosedListings" = "enableRentsOnClosedListings",
   "enableResources" = "enableResources",
   "enableResourcesCard" = "enableResourcesCard",
   "enableSection8Question" = "enableSection8Question",
