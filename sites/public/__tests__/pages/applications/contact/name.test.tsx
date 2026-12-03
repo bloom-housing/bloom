@@ -10,6 +10,7 @@ import {
 import ApplicationConductor from "../../../../src/lib/applications/ApplicationConductor"
 import { AuthContext, blankApplication } from "@bloom-housing/shared-helpers"
 import { listing, user } from "@bloom-housing/shared-helpers/__tests__/testHelpers"
+import { ReservedCommunityTypes } from "../../../../src/components/browse/FilterDrawerHelpers"
 
 window.scrollTo = jest.fn()
 
@@ -48,6 +49,37 @@ const renderWithAdvocate = () => {
         <ApplicationName />
       </AppSubmissionContext.Provider>
     </AuthContext.Provider>
+  )
+}
+
+const senior62Listing = {
+  ...listing,
+  reservedCommunityTypes: { id: "senior62-id", name: ReservedCommunityTypes.senior62 },
+}
+
+const renderWithSenior62StopLight = (application = blankApplication) => {
+  const conductor = new ApplicationConductor(application, senior62Listing)
+  const applicationConfig = retrieveApplicationConfig(conductor.listing, [])
+  conductor.config = {
+    ...applicationConfig,
+    languages: [],
+    featureFlags: [],
+    enabledStopLightRuleKeys: ["senior62PrimaryApplicant"],
+    isAdvocate: false,
+  }
+
+  return render(
+    <AppSubmissionContext.Provider
+      value={{
+        conductor,
+        application,
+        listing: senior62Listing,
+        syncApplication: jest.fn(),
+        syncListing: jest.fn(),
+      }}
+    >
+      <ApplicationName />
+    </AppSubmissionContext.Provider>
   )
 }
 
@@ -120,6 +152,46 @@ describe("applications pages", () => {
           "It looks like this email is associated with your account; please enter your client's email instead."
         )
       ).toBeInTheDocument()
+    })
+
+    describe("senior 62 stop light banner", () => {
+      const alertTitle = "Invalid Applicant Age"
+
+      it("shows the banner next to the date of birth once an under 62 date is blurred", async () => {
+        const { getByTestId, findByText, queryByText } = renderWithSenior62StopLight()
+
+        expect(queryByText(alertTitle)).not.toBeInTheDocument()
+
+        fireEvent.change(getByTestId("dob-field-month"), { target: { value: "01" } })
+        fireEvent.blur(getByTestId("dob-field-month"))
+        fireEvent.change(getByTestId("dob-field-day"), { target: { value: "15" } })
+        fireEvent.blur(getByTestId("dob-field-day"))
+        expect(queryByText(alertTitle)).not.toBeInTheDocument()
+
+        fireEvent.change(getByTestId("dob-field-year"), { target: { value: "1990" } })
+        fireEvent.blur(getByTestId("dob-field-year"))
+
+        const banner = await findByText(alertTitle)
+        expect(banner).toBeInTheDocument()
+        expect(getByTestId("dob-field-year").closest("fieldset").parentElement).toContainElement(
+          banner
+        )
+      })
+
+      it("clears the banner once the date of birth is corrected", async () => {
+        const { getByTestId, findByText, queryByText } = renderWithSenior62StopLight()
+
+        fireEvent.change(getByTestId("dob-field-month"), { target: { value: "01" } })
+        fireEvent.change(getByTestId("dob-field-day"), { target: { value: "15" } })
+        fireEvent.change(getByTestId("dob-field-year"), { target: { value: "1990" } })
+        fireEvent.blur(getByTestId("dob-field-year"))
+        expect(await findByText(alertTitle)).toBeInTheDocument()
+
+        fireEvent.change(getByTestId("dob-field-year"), { target: { value: "1950" } })
+        fireEvent.blur(getByTestId("dob-field-year"))
+
+        expect(queryByText(alertTitle)).not.toBeInTheDocument()
+      })
     })
   })
 })
