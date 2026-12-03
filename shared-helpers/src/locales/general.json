@@ -568,7 +568,7 @@
   "application.statuses.submitted": "Submitted",
   "application.stopLight.senior62PrimaryApplicant.alertTitle": "Invalid Applicant Age",
   "application.stopLight.senior62PrimaryApplicant.modalTitle": "Listing for Seniors 62+",
-  "application.stopLight.senior62PrimaryApplicant.body": "The listing is reserved for seniors age 62 or more. Please review you entered date of birth or apply to a diferent listing",
+  "application.stopLight.senior62PrimaryApplicant.body": "This listing is reserved for seniors age 62 or older. Please review the date of birth you entered, or apply to a different listing.",
   "application.timeout.action": "Continue working",
   "application.timeout.afterMessage": "We care about your security. We ended your session due to inactivity. Please start a new application to continue.",
   "application.timeout.text": "To protect your identity, your session will expire in one minute due to inactivity. You will lose any unsaved information if you choose not to respond.",
