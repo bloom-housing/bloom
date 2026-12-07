@@ -551,7 +551,12 @@ export class LotteryService {
 
     const jurisdiction = await this.prisma.jurisdictions.findUnique({
       select: {
-        featureFlags: true,
+        featureFlags: {
+          select: {
+            name: true,
+            active: true,
+          },
+        },
       },
       where: {
         id: storedListing.jurisdictionId,

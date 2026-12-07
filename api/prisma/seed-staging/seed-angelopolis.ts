@@ -126,6 +126,7 @@ export const createAngelopolisJurisdiction = async (
         FeatureFlagEnum.enableParkingFee,
         FeatureFlagEnum.enableParkingType,
         FeatureFlagEnum.enablePartnerLotteryExport,
+        FeatureFlagEnum.enablePartnerLotteryRun,
         FeatureFlagEnum.enablePetPolicyCheckbox,
         FeatureFlagEnum.enableProperties,
         FeatureFlagEnum.enableReasonableAccommodations,

@@ -1406,7 +1406,12 @@ describe('Testing lottery service', () => {
       );
       expect(prisma.jurisdictions.findUnique).toHaveBeenCalledWith({
         select: {
-          featureFlags: true,
+          featureFlags: {
+            select: {
+              name: true,
+              active: true,
+            },
+          },
         },
         where: {
           id: 'jurisId',
