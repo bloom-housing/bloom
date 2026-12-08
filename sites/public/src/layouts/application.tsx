@@ -3,7 +3,6 @@ import dayjs from "dayjs"
 import { NextRouter, useRouter } from "next/router"
 import Markdown from "markdown-to-jsx"
 import Head from "next/head"
-import HomeIcon from "@heroicons/react/24/solid/HomeIcon"
 import { Message, Toast, Icon } from "@bloom-housing/ui-seeds"
 import { MenuLink, t, SiteHeader as UICSiteHeader } from "@bloom-housing/ui-components"
 import { CommonMessageVariant } from "@bloom-housing/ui-seeds/src/blocks/shared/CommonMessage"
@@ -225,8 +224,8 @@ export const headerLogo = (brand: BrandDTO | null) =>
     <img src={brand.logoUrl} alt="" data-testid="brand-header-logo" />
   ) : (
     <div data-testid="fallback-header-logo">
-      <Icon size={"lg"}>
-        <HomeIcon />
+      <Icon size={"lg"} className={styles["jurisdiction-icon"]}>
+        <img src="/images/doorway-logo.png" alt={t("nav.logoAlt")} />
       </Icon>
     </div>
   )
@@ -278,7 +277,6 @@ const Layout = (props: LayoutProps) => {
         <div className="site-content">
           {process.env.showNewSeedsDesigns ? (
             <SiteHeader
-              title={t("nav.siteTitle")}
               languageDropdown={true}
               languages={languages?.map((lang) => {
                 return {
