@@ -25,6 +25,12 @@ import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type AdaFeature = keyof Omit<Accessibility, "id">
+
+type AdaHouseholdMembersFormValues = Partial<
+  Record<`app-accessibility-${AdaFeature | "no-features"}`, string | boolean>
+> & { none?: boolean }
+
 const ApplicationAda = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("adaHouseholdMembers")
@@ -36,16 +42,15 @@ const ApplicationAda = () => {
     return 0
   })
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, setValue, errors, getValues, clearErrors, trigger } = useForm<
-    Record<string, unknown>
-  >({
-    defaultValues: {
-      none:
-        visibleAdaFeatureKeys.length > 0 &&
-        visibleAdaFeatureKeys.every((feature) => application.accessibility?.[feature] === false),
-    },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, setValue, errors, getValues, clearErrors, trigger } =
+    useForm<AdaHouseholdMembersFormValues>({
+      defaultValues: {
+        none:
+          visibleAdaFeatureKeys.length > 0 &&
+          visibleAdaFeatureKeys.every((feature) => application.accessibility?.[feature] === false),
+      },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -60,10 +65,10 @@ const ApplicationAda = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => getValues() as Partial<Application>
   )
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: AdaHouseholdMembersFormValues) => {
     const validation = await trigger()
     if (!validation) return
     const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {

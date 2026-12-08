@@ -23,6 +23,8 @@ import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type LiveAloneFormValues = { householdSize?: "liveAlone" | "withOthers" }
+
 const ApplicationLiveAlone = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("liveAlone")
@@ -30,7 +32,7 @@ const ApplicationLiveAlone = () => {
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { handleSubmit, register, errors, clearErrors, trigger } = useForm()
+  const { handleSubmit, register, errors, clearErrors, trigger } = useForm<LiveAloneFormValues>()
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -147,7 +149,7 @@ const ApplicationLiveAlone = () => {
               <FieldGroup
                 type="radio"
                 name="householdSize"
-                error={errors.householdSize}
+                error={!!errors.householdSize}
                 errorMessage={t("errors.selectOption")}
                 register={register}
                 validation={{ required: true }}

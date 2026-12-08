@@ -10,7 +10,11 @@ import {
 } from "@bloom-housing/shared-helpers"
 import { Field, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import {
+  AlternateContactCreate,
+  Application,
+  FeatureFlagEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -25,6 +29,11 @@ import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type AlternateContactNameFormValues = Pick<
+  AlternateContactCreate,
+  "firstName" | "lastName" | "agency"
+>
+
 const ApplicationAlternateContactName = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("alternateContactName")
@@ -35,9 +44,10 @@ const ApplicationAlternateContactName = () => {
     FeatureFlagEnum.enableHousingAdvocate
   )
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, trigger, getValues } = useForm<Record<string, any>>({
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, trigger, getValues } =
+    useForm<AlternateContactNameFormValues>({
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -52,9 +62,9 @@ const ApplicationAlternateContactName = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => getValues() as Partial<Application>
   )
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: AlternateContactNameFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
@@ -144,7 +154,7 @@ const ApplicationAlternateContactName = () => {
                     ? t("errors.maxLength", { length: 64 })
                     : t("errors.givenNameError")
                 }
-                error={errors.firstName}
+                error={!!errors.firstName}
                 register={register}
                 dataTestId={"app-alternate-first-name"}
               />
@@ -155,7 +165,7 @@ const ApplicationAlternateContactName = () => {
                 defaultValue={application.alternateContact?.lastName}
                 disabled={isAdvocate}
                 validation={isAdvocate ? undefined : { required: true, maxLength: 64 }}
-                error={errors.lastName}
+                error={!!errors.lastName}
                 errorMessage={
                   errors.lastName?.type === "maxLength"
                     ? t("errors.maxLength", { length: 64 })
@@ -181,7 +191,7 @@ const ApplicationAlternateContactName = () => {
                     defaultValue={application.alternateContact?.agency}
                     disabled={isAdvocate}
                     validation={isAdvocate ? undefined : { required: true }}
-                    error={errors.agency}
+                    error={!!errors.agency}
                     errorMessage={t(
                       "application.alternateContact.name.caseManagerAgencyValidationErrorMessage"
                     )}

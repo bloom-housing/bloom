@@ -40,6 +40,10 @@ import { useStopLightGate } from "../../lib/applications/stopLights/useStopLight
 import { useStopLightBanners } from "../../lib/applications/stopLights/useStopLightBanners"
 import { AddressValidationSelection, findValidatedAddress, FoundAddress } from "./ValidateAddress"
 
+type MultiselectQuestionFormValues = {
+  application?: Partial<Record<MultiselectQuestionsApplicationSectionEnum, Record<string, unknown>>>
+}
+
 export interface ApplicationMultiselectQuestionStepProps {
   applicationSection: MultiselectQuestionsApplicationSectionEnum
   applicationStep: string
@@ -106,11 +110,12 @@ const ApplicationMultiselectQuestionStep = ({
     : getInputType(question?.options)
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, setValue, watch, handleSubmit, errors, getValues, reset, trigger } = useForm({
-    defaultValues: enableV2MSQ
-      ? mapApiToMultiselectForm(applicationQuestions, questions, applicationSection)
-      : mapApiToMultiselectFormV1(applicationQuestions, questions, applicationSection),
-  })
+  const { register, setValue, watch, handleSubmit, errors, getValues, reset, trigger } =
+    useForm<MultiselectQuestionFormValues>({
+      defaultValues: enableV2MSQ
+        ? mapApiToMultiselectForm(applicationQuestions, questions, applicationSection)
+        : mapApiToMultiselectFormV1(applicationQuestions, questions, applicationSection),
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -203,7 +208,7 @@ const ApplicationMultiselectQuestionStep = ({
     return { [applicationSection]: [...otherQuestions, body.current] }
   }
 
-  const onSubmit = (data) => {
+  const onSubmit = (data: MultiselectQuestionFormValues) => {
     if (verifyAddressStep === 0) {
       body.current = enableV2MSQ
         ? mapCheckboxesToApi(data, question, applicationSection)

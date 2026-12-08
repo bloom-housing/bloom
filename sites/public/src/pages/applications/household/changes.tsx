@@ -22,16 +22,21 @@ import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type HouseholdChangesFormValues = { householdExpectingChanges?: "true" | "false" }
+
 const ApplicationHouseholdChanges = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("householdChanges")
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, trigger } = useForm<Record<string, any>>({
-    defaultValues: { householdExpectingChanges: application.householdExpectingChanges?.toString() },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, trigger } =
+    useForm<HouseholdChangesFormValues>({
+      defaultValues: {
+        householdExpectingChanges: application.householdExpectingChanges?.toString(),
+      },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -46,9 +51,9 @@ const ApplicationHouseholdChanges = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => ({ householdExpectingChanges: getValues().householdExpectingChanges === "true" })
   )
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: HouseholdChangesFormValues) => {
     const validation = await trigger()
     if (!validation) return
     const { householdExpectingChanges } = data
@@ -121,7 +126,7 @@ const ApplicationHouseholdChanges = () => {
                 type="radio"
                 name="householdExpectingChanges"
                 groupNote={t("t.pleaseSelectOne")}
-                error={errors.householdExpectingChanges}
+                error={!!errors.householdExpectingChanges}
                 errorMessage={t("errors.selectAnOption")}
                 register={register}
                 fields={householdChangesValues}

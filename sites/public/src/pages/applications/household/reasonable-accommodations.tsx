@@ -18,6 +18,9 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { ReasonableAccommodationsSave } from "../../../lib/applications/stepSaveTypes"
+
+type ReasonableAccommodationsFormValues = ReasonableAccommodationsSave
 
 const ApplicationReasonableAccommodations = () => {
   const { profile } = useContext(AuthContext)
@@ -25,7 +28,7 @@ const ApplicationReasonableAccommodations = () => {
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, getValues } = useForm<Record<string, string>>({
+  const { register, handleSubmit, getValues } = useForm<ReasonableAccommodationsFormValues>({
     defaultValues: {
       reasonableAccommodations: application.reasonableAccommodations || "",
     },
@@ -47,7 +50,7 @@ const ApplicationReasonableAccommodations = () => {
     getValues
   )
 
-  const onSubmit = (data) => {
+  const onSubmit = (data: ReasonableAccommodationsFormValues) => {
     const pendingSave = { reasonableAccommodations: data.reasonableAccommodations }
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)

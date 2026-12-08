@@ -12,7 +12,10 @@ import {
 import { Field, t } from "@bloom-housing/ui-components"
 import { FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import {
+  Application,
+  FeatureFlagEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -25,6 +28,9 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AlternateContactTypeSave } from "../../../lib/applications/stepSaveTypes"
+
+type AlternateContactTypeFormValues = AlternateContactTypeSave["alternateContact"]
 
 const ApplicationAlternateContactType = () => {
   const { profile } = useContext(AuthContext)
@@ -36,12 +42,10 @@ const ApplicationAlternateContactType = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, watch, trigger, getValues } = useForm<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    Record<string, any>
-  >({
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, watch, trigger, getValues } =
+    useForm<AlternateContactTypeFormValues>({
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -56,9 +60,9 @@ const ApplicationAlternateContactType = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => getValues() as Partial<Application>
   )
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: AlternateContactTypeFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
@@ -148,7 +152,7 @@ const ApplicationAlternateContactType = () => {
                       label={getOptionLabel(option)}
                       register={register}
                       validation={{ required: true }}
-                      error={errors.type}
+                      error={!!errors.type}
                       inputProps={{
                         value: option,
                         defaultChecked: application.alternateContact?.type === option,
@@ -164,7 +168,7 @@ const ApplicationAlternateContactType = () => {
                         label={t("application.alternateContact.type.otherTypeFormPlaceholder")}
                         defaultValue={application.alternateContact?.otherType}
                         validation={{ required: true, maxLength: 64 }}
-                        error={errors.otherType}
+                        error={!!errors.otherType}
                         errorMessage={
                           errors.otherType?.type === "maxLength"
                             ? t("errors.maxLength", { length: 64 })

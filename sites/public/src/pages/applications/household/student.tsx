@@ -24,6 +24,8 @@ import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type HouseholdStudentFormValues = { householdStudent?: "true" | "false" }
+
 const ApplicationHouseholdStudent = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("householdStudent")
@@ -34,10 +36,11 @@ const ApplicationHouseholdStudent = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, trigger } = useForm<Record<string, any>>({
-    defaultValues: { householdStudent: application.householdStudent?.toString() },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, trigger } =
+    useForm<HouseholdStudentFormValues>({
+      defaultValues: { householdStudent: application.householdStudent?.toString() },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -52,10 +55,10 @@ const ApplicationHouseholdStudent = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => ({ householdStudent: getValues().householdStudent === "true" })
   )
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: HouseholdStudentFormValues) => {
     const validation = await trigger()
     if (!validation) return
     const { householdStudent } = data
@@ -130,7 +133,7 @@ const ApplicationHouseholdStudent = () => {
                 type="radio"
                 name="householdStudent"
                 groupNote={t("t.pleaseSelectOne")}
-                error={errors.householdStudent}
+                error={!!errors.householdStudent}
                 errorMessage={t("errors.selectAnOption")}
                 register={register}
                 fields={householdStudentValues}

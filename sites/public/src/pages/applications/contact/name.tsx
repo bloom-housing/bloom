@@ -11,6 +11,7 @@ import {
 } from "@bloom-housing/shared-helpers"
 import { DOBField, Field, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { Application } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -22,6 +23,9 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { PrimaryApplicantNameForm } from "../../../lib/applications/stepSaveTypes"
+
+type PrimaryApplicantNameFormValues = { applicant: PrimaryApplicantNameForm }
 
 const ApplicationName = () => {
   const { profile } = useContext(AuthContext)
@@ -32,16 +36,16 @@ const ApplicationName = () => {
   const currentPageSection = 1
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, watch, errors, trigger, clearErrors, getValues } = useForm<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    Record<string, any>
-  >({
-    shouldFocusError: false,
-    defaultValues: {
-      "applicant.emailAddress": application.applicant.emailAddress,
-      "applicant.noEmail": application.applicant.noEmail,
-    },
-  })
+  const { register, handleSubmit, watch, errors, trigger, clearErrors, getValues } =
+    useForm<PrimaryApplicantNameFormValues>({
+      shouldFocusError: false,
+      defaultValues: {
+        applicant: {
+          emailAddress: application.applicant.emailAddress,
+          noEmail: application.applicant.noEmail,
+        },
+      },
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -56,10 +60,10 @@ const ApplicationName = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => getValues() as Partial<Application>
   )
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: PrimaryApplicantNameFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
@@ -129,7 +133,7 @@ const ApplicationName = () => {
                   label={t("application.name.firstOrGivenName")}
                   defaultValue={application.applicant.firstName}
                   validation={{ required: true, maxLength: 64 }}
-                  error={errors.applicant?.firstName}
+                  error={!!errors.applicant?.firstName}
                   errorMessage={
                     errors.applicant?.firstName?.type === "maxLength"
                       ? t("errors.maxLength", { length: 64 })
@@ -146,7 +150,7 @@ const ApplicationName = () => {
                   register={register}
                   dataTestId={"app-primary-middle-name"}
                   validation={{ maxLength: 64 }}
-                  error={errors.applicant?.middleName}
+                  error={!!errors.applicant?.middleName}
                   errorMessage={t("errors.maxLength", { length: 64 })}
                 />
 
@@ -155,7 +159,7 @@ const ApplicationName = () => {
                   label={t("application.name.lastOrFamilyName")}
                   defaultValue={application.applicant.lastName}
                   validation={{ required: true, maxLength: 64 }}
-                  error={errors.applicant?.lastName}
+                  error={!!errors.applicant?.lastName}
                   errorMessage={
                     errors.applicant?.lastName?.type === "maxLength"
                       ? t("errors.maxLength", { length: 64 })
@@ -214,7 +218,7 @@ const ApplicationName = () => {
                     },
                   },
                 }}
-                error={errors.applicant?.emailAddress}
+                error={!!errors.applicant?.emailAddress}
                 errorMessage={emailErrorMessage}
                 register={register}
                 onChange={() => clearErrors("applicant.emailAddress")}

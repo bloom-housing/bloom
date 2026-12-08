@@ -30,13 +30,16 @@ import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type PreferredUnitSizeFormValues = { preferredUnit?: string | string[] }
+
 const ApplicationPreferredUnits = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("preferredUnitSize")
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, trigger, getValues } = useForm()
+  const { register, handleSubmit, errors, trigger, getValues } =
+    useForm<PreferredUnitSizeFormValues>()
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -51,12 +54,12 @@ const ApplicationPreferredUnits = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => getValues() as Partial<Application>
   )
 
   const enableUnitGroups = isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableUnitGroups)
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: PreferredUnitSizeFormValues) => {
     const validation = await trigger()
     if (!validation) return
     const { preferredUnit } = data
