@@ -55,6 +55,21 @@ describe("clearCachedApiReads", () => {
     expect(mockedGet).toHaveBeenCalledTimes(2)
   })
 
+  // A jurisdiction read that fails after the clear must not hold back the retry the clear asked for.
+  it("does not hold a failed jurisdiction read from before a clear", async () => {
+    let fail: (reason: unknown) => void = () => undefined
+    mockedGet.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)))
+    mockedGet.mockResolvedValue({ data: { id: "jurisdiction-id" } })
+
+    const inFlight = hooks.fetchJurisdictionByName()
+    hooks.clearCachedApiReads()
+    fail(new Error("unreachable"))
+    await inFlight
+
+    await expect(hooks.fetchJurisdictionByName()).resolves.toEqual({ id: "jurisdiction-id" })
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+  })
+
   it("clears every language, not only the one last read", async () => {
     mockedGet.mockResolvedValue({ data: { en: { "a.key": "First" } } })
     await hooks.fetchPublicOverrides("en")

@@ -16,7 +16,7 @@ locals {
     SMS_PROVIDER               = var.bloom_api_sms_config == null ? "" : "aws"
     AWS_SMS_REGION             = var.bloom_api_sms_config == null ? "" : var.aws_region
     AWS_SMS_ORIGINATION_NUMBER = var.bloom_api_sms_config == null ? "" : aws_pinpointsmsvoicev2_phone_number.api_sms[0].phone_number
-    PUBLIC_SITE_DISCOVERY_NAME  = "${aws_service_discovery_service.site_public.name}.${aws_service_discovery_private_dns_namespace.bloom.name}"
+    PUBLIC_SITE_DISCOVERY_NAME = "${aws_service_discovery_service.site_public.name}.${aws_service_discovery_private_dns_namespace.bloom.name}"
   }
 }
 

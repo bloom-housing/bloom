@@ -373,6 +373,9 @@ const sharedReadHeaders = (req?: any): Record<string, string> => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function fetchJurisdictionByName(req?: any) {
   const phase = process.env.NEXT_PHASE
+  // Captured before the request so a clearCachedApiReads() during it discards this result,
+  // whether the request succeeds or fails.
+  const generation = caches.generation
 
   try {
     if (caches.jurisdictionPhase === phase && caches.jurisdictionUntil > Date.now()) {
@@ -382,7 +385,6 @@ export async function fetchJurisdictionByName(req?: any) {
     const jurisdictionName = process.env.jurisdictionName
 
     const headers = sharedReadHeaders(req)
-    const generation = caches.generation
     const jurisdictionRes = await axios.get(
       `${process.env.backendApiBase}/jurisdictions/byName/${jurisdictionName}`,
       {
@@ -396,8 +398,10 @@ export async function fetchJurisdictionByName(req?: any) {
     caches.jurisdictionPhase = phase
   } catch (error) {
     console.log("error fetching jurisdiction = ", error.message)
-    caches.jurisdictionUntil = Date.now() + JURISDICTION_RETRY_MS
-    caches.jurisdictionPhase = phase
+    if (generation === caches.generation) {
+      caches.jurisdictionUntil = Date.now() + JURISDICTION_RETRY_MS
+      caches.jurisdictionPhase = phase
+    }
   }
 
   return caches.jurisdiction
