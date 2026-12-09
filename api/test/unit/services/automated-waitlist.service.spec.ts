@@ -14,8 +14,10 @@ import { randomUUID } from 'crypto';
 import { User } from '../../../src/dtos/users/user.dto';
 import { permissionActions } from '../../../src/enums/permissions/permission-actions-enum';
 import {
+  applyWaitlistMoves,
   assignWaitlistPositions,
   AutomatedWaitlistService,
+  BulkWaitlistApplication,
   selectAffectedApplications,
   WaitlistApplicationRow,
   WaitlistCandidate,
@@ -56,6 +58,20 @@ const row = (
     ...rest,
   };
 };
+
+const app = (
+  id: string,
+  overrides: Partial<BulkWaitlistApplication> = {},
+): BulkWaitlistApplication => ({
+  id,
+  status: ApplicationStatusEnum.waitlist,
+  rank: null,
+  submissionDate: null,
+  hasAccessibilityNeed: false,
+  cuwl: null,
+  auwl: null,
+  ...overrides,
+});
 
 describe('Testing automated waitlist service', () => {
   let service: AutomatedWaitlistService;
@@ -677,5 +693,298 @@ describe('Testing automated waitlist service', () => {
         { id: auwlHolder.id, rank: 6, cuwl: null, auwl: 1 },
       ]);
     });
+  });
+});
+
+describe('applyWaitlistMoves', () => {
+  const noAuwlOnly = { auwlOnly: false };
+  const jan1 = new Date('2026-01-01T00:00:00Z');
+  const jan2 = new Date('2026-01-02T00:00:00Z');
+
+  // Worked example from the spec: A(1)=1, B(5)=2, C(9)=3, D(unranked)=4
+  const workedExample = () => [
+    app('A', { rank: 1, cuwl: 1 }),
+    app('B', { rank: 5, cuwl: 2 }),
+    app('C', { rank: 9, cuwl: 3 }),
+    app('D', { submissionDate: jan1, cuwl: 4 }),
+  ];
+
+  it('should clear an exiting holder and move up everyone with a greater lottery position', () => {
+    const changed = applyWaitlistMoves(
+      workedExample(),
+      ['B'],
+      ApplicationStatusEnum.waitlistDeclined,
+      noAuwlOnly,
+    );
+
+    expect(changed).toEqual(
+      new Map([
+        ['B', { cuwl: null, auwl: null }],
+        ['C', { cuwl: 2, auwl: null }],
+        ['D', { cuwl: 3, auwl: null }],
+      ]),
+    );
+  });
+
+  it('should reinsert an application returning from waitlistDeclined at its lottery position', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        app('B', { rank: 5, status: ApplicationStatusEnum.waitlistDeclined }),
+        app('C', { rank: 9, cuwl: 2 }),
+        app('D', { submissionDate: jan1, cuwl: 3 }),
+      ],
+      ['B'],
+      ApplicationStatusEnum.waitlist,
+      noAuwlOnly,
+    );
+
+    expect(changed).toEqual(
+      new Map([
+        ['B', { cuwl: 2, auwl: null }],
+        ['C', { cuwl: 3, auwl: null }],
+        ['D', { cuwl: 4, auwl: null }],
+      ]),
+    );
+  });
+
+  it('should treat declined like waitlistDeclined when returning to the waitlist', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        app('B', { rank: 5, status: ApplicationStatusEnum.declined }),
+        app('C', { rank: 9, cuwl: 2 }),
+      ],
+      ['B'],
+      ApplicationStatusEnum.waitlist,
+      noAuwlOnly,
+    );
+
+    expect(changed.get('B')).toEqual({ cuwl: 2, auwl: null });
+    expect(changed.get('C')).toEqual({ cuwl: 3, auwl: null });
+  });
+
+  it('should shift only the lists the exiting application held a number on', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        app('X', { rank: 3, cuwl: 2, auwl: 1 }),
+        app('Y', { rank: 7, cuwl: 3, auwl: 2 }),
+      ],
+      ['A'],
+      ApplicationStatusEnum.receivedUnit,
+      noAuwlOnly,
+    );
+
+    expect(changed).toEqual(
+      new Map([
+        ['A', { cuwl: null, auwl: null }],
+        ['X', { cuwl: 1, auwl: 1 }],
+        ['Y', { cuwl: 2, auwl: 2 }],
+      ]),
+    );
+  });
+
+  it('should shift the AUWL when the exiting application held an AUWL number', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1, auwl: 1 }),
+        app('X', { rank: 3, cuwl: 2, auwl: 2 }),
+      ],
+      ['A'],
+      ApplicationStatusEnum.waitlistDeclined,
+      noAuwlOnly,
+    );
+
+    expect(changed.get('X')).toEqual({ cuwl: 1, auwl: 1 });
+  });
+
+  it('should give a returning application an AUWL only when it has an accessibility need', () => {
+    const holders = () => [
+      app('A', { rank: 1, cuwl: 1, auwl: 1 }),
+      app('C', { rank: 9, cuwl: 2, auwl: 2 }),
+    ];
+
+    const withNeed = applyWaitlistMoves(
+      [
+        ...holders(),
+        app('B', {
+          rank: 5,
+          status: ApplicationStatusEnum.declined,
+          hasAccessibilityNeed: true,
+        }),
+      ],
+      ['B'],
+      ApplicationStatusEnum.waitlist,
+      noAuwlOnly,
+    );
+    expect(withNeed.get('B')).toEqual({ cuwl: 2, auwl: 2 });
+    expect(withNeed.get('C')).toEqual({ cuwl: 3, auwl: 3 });
+
+    const withoutNeed = applyWaitlistMoves(
+      [
+        ...holders(),
+        app('B', { rank: 5, status: ApplicationStatusEnum.declined }),
+      ],
+      ['B'],
+      ApplicationStatusEnum.waitlist,
+      noAuwlOnly,
+    );
+    expect(withoutNeed.get('B')).toEqual({ cuwl: 2, auwl: null });
+    expect(withoutNeed.get('C')).toEqual({ cuwl: 3, auwl: 2 });
+  });
+
+  it('should order unranked applications by submission date', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        // Ids sort opposite to dates, so the test fails if the date tie-break is dropped
+        app('a-late', { submissionDate: jan2, cuwl: 3 }),
+        app('z-early', { submissionDate: jan1, cuwl: 2 }),
+      ],
+      ['z-early'],
+      ApplicationStatusEnum.waitlistDeclined,
+      noAuwlOnly,
+    );
+
+    expect(changed.get('a-late')).toEqual({ cuwl: 2, auwl: null });
+    expect(changed.has('A')).toBe(false);
+  });
+
+  it('should not give an unranked returning application a CUWL on an AUWL-only listing', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1, auwl: 1 }),
+        app('U', {
+          submissionDate: jan1,
+          status: ApplicationStatusEnum.declined,
+          hasAccessibilityNeed: true,
+        }),
+      ],
+      ['U'],
+      ApplicationStatusEnum.waitlist,
+      { auwlOnly: true },
+    );
+
+    expect(changed.get('U')).toEqual({ cuwl: null, auwl: 2 });
+  });
+
+  it('should still give a ranked returning application a CUWL on an AUWL-only listing', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        app('B', { rank: 5, status: ApplicationStatusEnum.declined }),
+      ],
+      ['B'],
+      ApplicationStatusEnum.waitlist,
+      { auwlOnly: true },
+    );
+
+    expect(changed.get('B')).toEqual({ cuwl: 2, auwl: null });
+  });
+
+  it('should number ranked submitted applications with part 1 numbering, without shifting holders', () => {
+    const changed = applyWaitlistMoves(
+      [
+        app('A', { rank: 1, cuwl: 1 }),
+        app('C', { rank: 9, cuwl: 2 }),
+        app('S', { rank: 5, status: ApplicationStatusEnum.submitted }),
+      ],
+      ['S'],
+      ApplicationStatusEnum.waitlist,
+      noAuwlOnly,
+    );
+
+    expect(changed).toEqual(new Map([['S', { cuwl: 2, auwl: null }]]));
+  });
+
+  it('should put unranked submitted applications at the bottom of each list they qualify for', () => {
+    const applications = () => [
+      app('A', { rank: 1, cuwl: 1, auwl: 1 }),
+      app('D', { submissionDate: jan1, cuwl: 2 }),
+      app('N', {
+        submissionDate: jan2,
+        status: ApplicationStatusEnum.submitted,
+        hasAccessibilityNeed: true,
+      }),
+    ];
+
+    expect(
+      applyWaitlistMoves(
+        applications(),
+        ['N'],
+        ApplicationStatusEnum.waitlist,
+        noAuwlOnly,
+      ).get('N'),
+    ).toEqual({ cuwl: 3, auwl: 2 });
+    expect(
+      applyWaitlistMoves(
+        applications(),
+        ['N'],
+        ApplicationStatusEnum.waitlist,
+        { auwlOnly: true },
+      ).get('N'),
+    ).toEqual({ cuwl: null, auwl: 2 });
+  });
+
+  it('should give the same result for several exits regardless of input order', () => {
+    const expected = new Map([
+      ['B', { cuwl: null, auwl: null }],
+      ['C', { cuwl: null, auwl: null }],
+      ['D', { cuwl: 2, auwl: null }],
+    ]);
+
+    expect(
+      applyWaitlistMoves(
+        workedExample(),
+        ['B', 'C'],
+        ApplicationStatusEnum.waitlistDeclined,
+        noAuwlOnly,
+      ),
+    ).toEqual(expected);
+    expect(
+      applyWaitlistMoves(
+        workedExample().reverse(),
+        ['C', 'B'],
+        ApplicationStatusEnum.waitlistDeclined,
+        noAuwlOnly,
+      ),
+    ).toEqual(expected);
+  });
+
+  it('should change no numbers for transitions the ticket does not cover', () => {
+    const applications = [
+      app('A', { rank: 1, cuwl: 1 }),
+      app('S', { rank: 2, status: ApplicationStatusEnum.submitted }),
+      app('R', { rank: 3, status: ApplicationStatusEnum.receivedUnit }),
+    ];
+
+    expect(
+      applyWaitlistMoves(
+        applications,
+        ['S'],
+        ApplicationStatusEnum.declined,
+        noAuwlOnly,
+      ).size,
+    ).toBe(0);
+    expect(
+      applyWaitlistMoves(
+        applications,
+        ['R', 'A'],
+        ApplicationStatusEnum.waitlist,
+        noAuwlOnly,
+      ).size,
+    ).toBe(0);
+  });
+
+  it('should ignore target ids that are not in the list', () => {
+    expect(
+      applyWaitlistMoves(
+        workedExample(),
+        ['missing'],
+        ApplicationStatusEnum.waitlistDeclined,
+        noAuwlOnly,
+      ).size,
+    ).toBe(0);
   });
 });

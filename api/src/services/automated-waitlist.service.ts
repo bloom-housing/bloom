@@ -207,6 +207,208 @@ export const assignWaitlistPositions = (
   return affectedPositions;
 };
 
+export type BulkWaitlistApplication = {
+  id: string;
+  status: ApplicationStatusEnum;
+  rank: number | null;
+  submissionDate: Date | null;
+  hasAccessibilityNeed: boolean;
+  cuwl: number | null;
+  auwl: number | null;
+};
+
+export type WaitlistNumbers = { cuwl: number | null; auwl: number | null };
+
+type WaitlistList = keyof WaitlistNumbers;
+
+const WAITLIST_LISTS: WaitlistList[] = ['cuwl', 'auwl'];
+
+const RETURNING_STATUSES: ApplicationStatusEnum[] = [
+  ApplicationStatusEnum.declined,
+  ApplicationStatusEnum.waitlistDeclined,
+];
+
+/**
+ * Orders applications by lottery position: ranked by rank, then unranked (new) applications by
+ * submission date, then by id so the order is total.
+ */
+export const compareLotteryPosition = (
+  a: BulkWaitlistApplication,
+  b: BulkWaitlistApplication,
+): number => {
+  if ((a.rank === null) !== (b.rank === null)) {
+    return a.rank === null ? 1 : -1;
+  }
+  // Raw lottery ranks are a permutation, so equal ranks should not occur; the tie-breaks below
+  // only keep the order total.
+  if (a.rank !== null && a.rank !== b.rank) {
+    return a.rank - b.rank;
+  }
+  const aTime = a.submissionDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  const bTime = b.submissionDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  if (aTime !== bTime) {
+    return aTime - bTime;
+  }
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+};
+
+/**
+ * Computes the CUWL/AUWL changes caused by moving `targetIds` to `toStatus`:
+ * - leaving the waitlist clears the target's numbers and moves up (-1) every holder with a
+ *   greater lottery position on each list the target held;
+ * - returning from declined / waitlistDeclined inserts the target at its lottery position and
+ *   moves down (+1) every holder after it;
+ * - submitted → waitlist uses part 1 numbering for ranked applications and puts unranked ones
+ *   at the bottom;
+ * - every other transition changes no numbers.
+ * Unranked applications get no CUWL on AUWL-only listings. Returns only the changed applications.
+ */
+export const applyWaitlistMoves = (
+  applications: BulkWaitlistApplication[],
+  targetIds: string[],
+  toStatus: ApplicationStatusEnum,
+  options: { auwlOnly: boolean },
+): Map<string, WaitlistNumbers> => {
+  const numbers = new Map<string, WaitlistNumbers>(
+    applications.map((application) => [
+      application.id,
+      { cuwl: application.cuwl, auwl: application.auwl },
+    ]),
+  );
+  const targetSet = new Set(targetIds);
+  const targets = applications
+    .filter((application) => targetSet.has(application.id))
+    .sort(compareLotteryPosition);
+
+  const shiftAfter = (
+    list: WaitlistList,
+    pivot: BulkWaitlistApplication,
+    delta: 1 | -1,
+  ) => {
+    for (const other of applications) {
+      const current = numbers.get(other.id);
+      if (
+        other.id !== pivot.id &&
+        current[list] !== null &&
+        compareLotteryPosition(other, pivot) > 0
+      ) {
+        current[list] += delta;
+      }
+    }
+  };
+
+  const insertAt = (list: WaitlistList, target: BulkWaitlistApplication) => {
+    let ahead = 0;
+    for (const other of applications) {
+      if (
+        other.id !== target.id &&
+        numbers.get(other.id)[list] !== null &&
+        compareLotteryPosition(other, target) < 0
+      ) {
+        ahead++;
+      }
+    }
+    shiftAfter(list, target, 1);
+    numbers.get(target.id)[list] = ahead + 1;
+  };
+
+  const bottomOf = (list: WaitlistList) =>
+    applications.reduce(
+      (max, application) =>
+        Math.max(max, numbers.get(application.id)[list] ?? 0),
+      0,
+    ) + 1;
+
+  const getsCuwl = (application: BulkWaitlistApplication) =>
+    !(options.auwlOnly && application.rank === null);
+
+  if (toStatus !== ApplicationStatusEnum.waitlist) {
+    // Shifts follow lottery position, not current numbers, so exits can run in any order.
+    const exits = targets.filter(
+      (target) => target.status === ApplicationStatusEnum.waitlist,
+    );
+    for (const target of exits) {
+      const own = numbers.get(target.id);
+      for (const list of WAITLIST_LISTS) {
+        if (own[list] !== null) {
+          shiftAfter(list, target, -1);
+          own[list] = null;
+        }
+      }
+    }
+  } else {
+    const returning = targets.filter((target) =>
+      RETURNING_STATUSES.includes(target.status),
+    );
+    const submitted = targets.filter(
+      (target) => target.status === ApplicationStatusEnum.submitted,
+    );
+    // Applications outside the waitlist hold no position; drop any stale numbers before
+    // anyone is inserted so they are never counted or shifted.
+    for (const target of [...returning, ...submitted]) {
+      numbers.set(target.id, { cuwl: null, auwl: null });
+    }
+
+    for (const target of returning) {
+      if (getsCuwl(target)) {
+        insertAt('cuwl', target);
+      }
+      if (target.hasAccessibilityNeed) {
+        insertAt('auwl', target);
+      }
+    }
+
+    const rankedSubmitted = submitted.filter((target) => target.rank !== null);
+    if (rankedSubmitted.length > 0) {
+      const rankedIds = new Set(rankedSubmitted.map((target) => target.id));
+      const holders: WaitlistHolder[] = applications
+        .filter(
+          (application) =>
+            !rankedIds.has(application.id) && application.rank !== null,
+        )
+        .map((application) => ({
+          id: application.id,
+          rank: application.rank as number,
+          ...numbers.get(application.id),
+        }))
+        .filter((holder) => holder.cuwl !== null || holder.auwl !== null);
+      const positions = assignWaitlistPositions(
+        holders,
+        rankedSubmitted.map((target) => ({
+          id: target.id,
+          rank: target.rank as number,
+          hasAccessibilityNeed: target.hasAccessibilityNeed,
+        })),
+      );
+      positions.forEach((position, id) =>
+        numbers.set(id, { cuwl: position.cuwl, auwl: position.auwl }),
+      );
+    }
+
+    for (const target of submitted.filter((s) => s.rank === null)) {
+      const own = numbers.get(target.id);
+      if (getsCuwl(target)) {
+        own.cuwl = bottomOf('cuwl');
+      }
+      if (target.hasAccessibilityNeed) {
+        own.auwl = bottomOf('auwl');
+      }
+    }
+  }
+
+  const changed = new Map<string, WaitlistNumbers>();
+  for (const application of applications) {
+    const current = numbers.get(application.id);
+    if (
+      current.cuwl !== application.cuwl ||
+      current.auwl !== application.auwl
+    ) {
+      changed.set(application.id, current);
+    }
+  }
+  return changed;
+};
+
 export type WaitlistListing = {
   id: string;
   name: string;
