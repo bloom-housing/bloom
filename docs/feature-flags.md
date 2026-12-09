@@ -115,6 +115,7 @@ The following are all of the feature flags currently available in the Bloom plat
 | [enableSexualOrientationQuestion](./feature-flags/enableSexualOrientationQuestion.md) | When true, the sexual orientation question is displayed in the public and partner application demographics section |
 | [enableSingleUseCode](./feature-flags/enableSingleUseCode.md) | When true, the backend allows for logging into this jurisdiction using the single use code flow |
 | [enableSmokingPolicyRadio](./feature-flags/enableSmokingPolicyRadio.md) | When true, the listing 'Smoking policy' field is a radio group |
+| [enableSmsAccounts](./feature-flags/enableSmsAccounts.md) | When true, a phone number field is available in account creation and settings allowing user to login through an SMS message |
 | [enableSpokenLanguage](./feature-flags/enableSpokenLanguage.md) | When true, the application demographics section displays a spoken language question with options configured on the jurisdiction |
 | [enableStopLights](./feature-flags/enableStopLights.md) | When true, Stop Light eligibility rules enabled for the jurisdiction are evaluated on the public application, blocking (red) or warning (yellow) the applicant |
 | [enableSupportAdmin](./feature-flags/enableSupportAdmin.md) | When true, support admins can be created |
