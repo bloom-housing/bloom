@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  ApplicationDeclineReasonEnum,
   ApplicationReviewStatusEnum,
   ApplicationStatusEnum,
   FlaggedSetStatusEnum,
@@ -12,6 +13,7 @@ import {
 } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { User } from '../../../src/dtos/users/user.dto';
+import { AutomatedWaitlistBulkUpdateDTO } from '../../../src/dtos/applications/automated-waitlist-bulk-update.dto';
 import { permissionActions } from '../../../src/enums/permissions/permission-actions-enum';
 import {
   applyWaitlistMoves,
@@ -79,6 +81,8 @@ describe('Testing automated waitlist service', () => {
   const canOrThrowMock = jest.fn();
   const createApplicationSnapshotMock = jest.fn();
   const automatedWaitlistCompleteMock = jest.fn();
+  const automatedWaitlistBulkUpdateCompleteMock = jest.fn();
+  const automatedWaitlistBulkUpdateFailedMock = jest.fn();
   const requestingUser = {
     id: randomUUID(),
     email: 'partner@example.com',
@@ -114,6 +118,10 @@ describe('Testing automated waitlist service', () => {
           provide: EmailService,
           useValue: {
             automatedWaitlistComplete: automatedWaitlistCompleteMock,
+            automatedWaitlistBulkUpdateComplete:
+              automatedWaitlistBulkUpdateCompleteMock,
+            automatedWaitlistBulkUpdateFailed:
+              automatedWaitlistBulkUpdateFailedMock,
           },
         },
       ],
@@ -692,6 +700,387 @@ describe('Testing automated waitlist service', () => {
         { id: cuwlHolder.id, rank: 5, cuwl: 1, auwl: null },
         { id: auwlHolder.id, rank: 6, cuwl: null, auwl: 1 },
       ]);
+    });
+  });
+
+  describe('bulkUpdateStatus', () => {
+    const dto: AutomatedWaitlistBulkUpdateDTO = {
+      listingId: listing.id,
+      status: ApplicationStatusEnum.declined,
+      applications: [{ id: randomUUID() }],
+    };
+
+    beforeEach(() => {
+      prisma.listings.findUnique = jest.fn().mockResolvedValue({
+        ...listing,
+        accessibleUnitWaitlistOnly: null,
+      });
+    });
+
+    it('should throw 404 for an unknown listing', async () => {
+      prisma.listings.findUnique = jest.fn().mockResolvedValue(null);
+
+      await expect(
+        service.bulkUpdateStatus(dto, requestingUser),
+      ).rejects.toThrow(NotFoundException);
+      expect(canOrThrowMock).not.toHaveBeenCalled();
+    });
+
+    it('should throw 403 when the permission check fails', async () => {
+      canOrThrowMock.mockRejectedValue(new ForbiddenException());
+
+      await expect(
+        service.bulkUpdateStatus(dto, requestingUser),
+      ).rejects.toThrow(ForbiddenException);
+      expect(canOrThrowMock).toHaveBeenCalledWith(
+        requestingUser,
+        'application',
+        permissionActions.update,
+        { listingId: listing.id, jurisdictionId: listing.jurisdictionId },
+      );
+    });
+
+    it('should return success without waiting for the job to finish', async () => {
+      const jobSpy = jest
+        .spyOn(service, 'runBulkUpdateJob')
+        .mockReturnValue(new Promise(() => undefined));
+
+      await expect(
+        service.bulkUpdateStatus(dto, requestingUser),
+      ).resolves.toEqual({ success: true });
+      expect(jobSpy).toHaveBeenCalledWith(
+        { ...listing, accessibleUnitWaitlistOnly: false },
+        dto,
+        requestingUser,
+      );
+    });
+
+    it('should still return success and log when the job rejects', async () => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(service, 'runBulkUpdateJob')
+        .mockRejectedValue(new Error('boom'));
+
+      await expect(
+        service.bulkUpdateStatus(dto, requestingUser),
+      ).resolves.toEqual({ success: true });
+      await new Promise(setImmediate);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('Automated waitlist bulk update crashed'),
+        expect.any(Error),
+      );
+    });
+  });
+
+  describe('runBulkUpdateJob', () => {
+    let consoleErrorSpy: jest.SpyInstance;
+    const bulkListing = { ...listing, accessibleUnitWaitlistOnly: false };
+    const bulkRow = (overrides: Parameters<typeof row>[0] = {}) => ({
+      ...row(overrides),
+      submissionDate: null,
+    });
+    // Waitlist A(1)=1, B(5)=2, C(9)=3; one duplicate and one flagged application
+    const holderA = bulkRow({
+      rank: 1,
+      status: ApplicationStatusEnum.waitlist,
+      conventionalUnitWaitlistNumber: 1,
+    });
+    const holderB = bulkRow({
+      rank: 5,
+      status: ApplicationStatusEnum.waitlist,
+      conventionalUnitWaitlistNumber: 2,
+    });
+    const holderC = bulkRow({
+      rank: 9,
+      status: ApplicationStatusEnum.waitlist,
+      conventionalUnitWaitlistNumber: 3,
+    });
+    const duplicate = bulkRow({ rank: 20, markedAsDuplicate: true });
+    const flagged = bulkRow({
+      rank: 21,
+      applicationFlaggedSet: [{ id: 'afs' }],
+    });
+    const declineB: AutomatedWaitlistBulkUpdateDTO = {
+      listingId: listing.id,
+      status: ApplicationStatusEnum.waitlistDeclined,
+      applications: [
+        {
+          id: holderB.id,
+          applicationDeclineReason:
+            ApplicationDeclineReasonEnum.applicantDeclinedUnit,
+          applicationDeclineReasonAdditionalDetails: 'moved away',
+        },
+        { id: duplicate.id },
+        { id: flagged.id },
+        { id: randomUUID() },
+      ],
+    };
+
+    beforeEach(() => {
+      consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      prisma.applications.findMany = jest
+        .fn()
+        .mockResolvedValue([holderA, holderB, holderC, duplicate, flagged]);
+      prisma.applications.update = jest.fn().mockResolvedValue({});
+      createApplicationSnapshotMock.mockResolvedValue({ success: true });
+    });
+
+    it('should load live applications including the submission date', async () => {
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      expect(prisma.applications.findMany).toHaveBeenCalledWith({
+        select: expect.objectContaining({
+          id: true,
+          status: true,
+          submissionDate: true,
+          applicationLotteryPositions: {
+            select: { ordinal: true },
+            where: { multiselectQuestionId: null },
+          },
+        }),
+        where: { listingId: listing.id, deletedAt: null },
+      });
+    });
+
+    it('should update the target status and reasons and shift the holders after it', async () => {
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      expect(prisma.applications.update).toHaveBeenCalledTimes(2);
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: holderB.id },
+        data: {
+          status: ApplicationStatusEnum.waitlistDeclined,
+          applicationDeclineReason:
+            ApplicationDeclineReasonEnum.applicantDeclinedUnit,
+          applicationDeclineReasonAdditionalDetails: 'moved away',
+          conventionalUnitWaitlistNumber: null,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: holderC.id },
+        data: {
+          conventionalUnitWaitlistNumber: 2,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+    });
+
+    it('should store null reasons when they are omitted and leave numbers alone when none change', async () => {
+      const submitted = bulkRow({ rank: 30 });
+      prisma.applications.findMany = jest.fn().mockResolvedValue([submitted]);
+
+      await service.runBulkUpdateJob(
+        bulkListing,
+        {
+          listingId: listing.id,
+          status: ApplicationStatusEnum.declined,
+          applications: [{ id: submitted.id }],
+        },
+        requestingUser,
+      );
+
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: submitted.id },
+        data: {
+          status: ApplicationStatusEnum.declined,
+          applicationDeclineReason: null,
+          applicationDeclineReasonAdditionalDetails: null,
+        },
+      });
+    });
+
+    it('should snapshot every changed application, including shifted holders, before updating it', async () => {
+      const calls: string[] = [];
+      createApplicationSnapshotMock.mockImplementation(async (id: string) => {
+        calls.push(`snapshot:${id}`);
+        return { success: true };
+      });
+      prisma.applications.update = jest
+        .fn()
+        .mockImplementation(async (args) => {
+          calls.push(`update:${args.where.id}`);
+          return {};
+        });
+
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      for (const id of [holderB.id, holderC.id]) {
+        expect(calls.indexOf(`snapshot:${id}`)).toBeGreaterThanOrEqual(0);
+        expect(calls.indexOf(`snapshot:${id}`)).toBeLessThan(
+          calls.indexOf(`update:${id}`),
+        );
+      }
+      for (const id of [holderA.id, duplicate.id, flagged.id]) {
+        expect(createApplicationSnapshotMock).not.toHaveBeenCalledWith(id);
+      }
+    });
+
+    it('should email the updated count and the pending-review and duplicate skipped count', async () => {
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      expect(automatedWaitlistBulkUpdateCompleteMock).toHaveBeenCalledTimes(1);
+      expect(automatedWaitlistBulkUpdateCompleteMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { updatedCount: 1, skippedCount: 2 },
+      );
+      expect(automatedWaitlistBulkUpdateFailedMock).not.toHaveBeenCalled();
+    });
+
+    it('should give no CUWL to an unranked application on an AUWL-only listing', async () => {
+      const unranked = bulkRow({
+        rank: null,
+        accessibility: {
+          mobility: true,
+          vision: false,
+          hearing: false,
+          hearingAndVision: false,
+        },
+      });
+      prisma.applications.findMany = jest.fn().mockResolvedValue([unranked]);
+
+      await service.runBulkUpdateJob(
+        { ...bulkListing, accessibleUnitWaitlistOnly: true },
+        {
+          listingId: listing.id,
+          status: ApplicationStatusEnum.waitlist,
+          applications: [{ id: unranked.id }],
+        },
+        requestingUser,
+      );
+
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: unranked.id },
+        data: expect.objectContaining({
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: null,
+          accessibleUnitWaitlistNumber: 1,
+        }),
+      });
+    });
+
+    it('should send the failure email with the number of records changed when a write fails', async () => {
+      prisma.applications.update = jest
+        .fn()
+        .mockImplementation(async (args) => {
+          if (args.where.id === holderC.id) {
+            throw new Error('database unavailable');
+          }
+          return {};
+        });
+
+      await expect(
+        service.runBulkUpdateJob(bulkListing, declineB, requestingUser),
+      ).resolves.toBeUndefined();
+
+      expect(automatedWaitlistBulkUpdateCompleteMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistBulkUpdateFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { affectedCount: 1 },
+      );
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('after changing 1 applications'),
+        expect.any(Error),
+      );
+    });
+
+    it('should shift a skipped duplicate holder and write only its numbers', async () => {
+      const duplicateHolder = bulkRow({
+        rank: 12,
+        status: ApplicationStatusEnum.waitlist,
+        conventionalUnitWaitlistNumber: 4,
+        markedAsDuplicate: true,
+      });
+      prisma.applications.findMany = jest
+        .fn()
+        .mockResolvedValue([holderA, holderB, holderC, duplicateHolder]);
+
+      await service.runBulkUpdateJob(
+        bulkListing,
+        {
+          ...declineB,
+          applications: [...declineB.applications, { id: duplicateHolder.id }],
+        },
+        requestingUser,
+      );
+
+      expect(prisma.applications.update).toHaveBeenCalledWith({
+        where: { id: duplicateHolder.id },
+        data: {
+          conventionalUnitWaitlistNumber: 3,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+      expect(createApplicationSnapshotMock).toHaveBeenCalledWith(
+        duplicateHolder.id,
+      );
+      expect(automatedWaitlistBulkUpdateCompleteMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { updatedCount: 1, skippedCount: 1 },
+      );
+    });
+
+    it('should not update or count an application whose snapshot fails', async () => {
+      createApplicationSnapshotMock.mockImplementation(async (id: string) => {
+        if (id === holderC.id) {
+          throw new Error('snapshot failed');
+        }
+        return { success: true };
+      });
+
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      expect(prisma.applications.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: holderC.id } }),
+      );
+      expect(automatedWaitlistBulkUpdateFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { affectedCount: 1 },
+      );
+    });
+
+    it('should send the failure email with zero changed when loading fails', async () => {
+      prisma.applications.findMany = jest
+        .fn()
+        .mockRejectedValue(new Error('database unavailable'));
+
+      await service.runBulkUpdateJob(bulkListing, declineB, requestingUser);
+
+      expect(automatedWaitlistBulkUpdateFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { affectedCount: 0 },
+      );
+    });
+
+    it('should log and not throw when sending an email fails', async () => {
+      automatedWaitlistBulkUpdateCompleteMock.mockRejectedValue(
+        new Error('smtp down'),
+      );
+
+      await expect(
+        service.runBulkUpdateJob(bulkListing, declineB, requestingUser),
+      ).resolves.toBeUndefined();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Failed to send the automated waitlist bulk update email',
+        ),
+        expect.any(Error),
+      );
     });
   });
 });
