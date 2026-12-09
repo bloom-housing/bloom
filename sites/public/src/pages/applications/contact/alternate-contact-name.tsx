@@ -12,7 +12,6 @@ import { Field, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AlternateContactCreate,
-  Application,
   FeatureFlagEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
@@ -28,6 +27,7 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AlternateContactNameSave } from "../../../lib/applications/stepSaveTypes"
 
 type AlternateContactNameFormValues = Pick<
   AlternateContactCreate,
@@ -62,14 +62,12 @@ const ApplicationAlternateContactName = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
-  const onSubmit = async (data: AlternateContactNameFormValues) => {
-    const validation = await trigger()
-    if (!validation) return
-
-    const pendingSave = isAdvocate
-      ? {}
+  // advocates don't edit the alternate contact here, so their pending save leaves it unchanged
+  function buildPendingSave(data: AlternateContactNameFormValues): AlternateContactNameSave {
+    return isAdvocate
+      ? { alternateContact: application.alternateContact }
       : {
           alternateContact: {
             ...application.alternateContact,
@@ -78,6 +76,12 @@ const ApplicationAlternateContactName = () => {
             agency: data.agency,
           },
         }
+  }
+  const onSubmit = async (data: AlternateContactNameFormValues) => {
+    const validation = await trigger()
+    if (!validation) return
+
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       if (!isAdvocate) {
         application.alternateContact.firstName = data.firstName

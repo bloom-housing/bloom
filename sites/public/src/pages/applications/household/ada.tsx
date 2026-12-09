@@ -9,7 +9,7 @@ import {
   adaFeatureKeys,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import { Accessibility, Application } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { Accessibility } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { t, FieldGroup, FieldSingle } from "@bloom-housing/ui-components"
 import { FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
@@ -24,6 +24,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AdaHouseholdMembersSave } from "../../../lib/applications/stepSaveTypes"
 
 type AdaFeature = keyof Omit<Accessibility, "id">
 
@@ -65,18 +66,22 @@ const ApplicationAda = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
 
-  const onSubmit = async (data: AdaHouseholdMembersFormValues) => {
-    const validation = await trigger()
-    if (!validation) return
+  function buildPendingSave(data: AdaHouseholdMembersFormValues): AdaHouseholdMembersSave {
     const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
       acc[feature] = !!data[`app-accessibility-${feature}`]
       return acc
     }, {})
+    return { accessibility }
+  }
 
-    const pendingSave = { accessibility } as Partial<Application>
+  const onSubmit = async (data: AdaHouseholdMembersFormValues) => {
+    const validation = await trigger()
+    if (!validation) return
+
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.sync()

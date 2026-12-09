@@ -23,6 +23,7 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { HouseholdStudentSave } from "../../../lib/applications/stepSaveTypes"
 
 type HouseholdStudentFormValues = { householdStudent?: "true" | "false" }
 
@@ -55,14 +56,17 @@ const ApplicationHouseholdStudent = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => ({ householdStudent: getValues().householdStudent === "true" })
+    () => buildPendingSave(getValues())
   )
+
+  function buildPendingSave(data: HouseholdStudentFormValues): HouseholdStudentSave {
+    return { householdStudent: data.householdStudent === "true" }
+  }
 
   const onSubmit = async (data: HouseholdStudentFormValues) => {
     const validation = await trigger()
     if (!validation) return
-    const { householdStudent } = data
-    const pendingSave = { householdStudent: householdStudent === "true" }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.completeSection(2)

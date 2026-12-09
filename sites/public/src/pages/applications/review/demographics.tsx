@@ -4,7 +4,6 @@ import { useRouter } from "next/router"
 import { Field, FieldGroup, Select, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
-  Application,
   DemographicCreate,
   FeatureFlagEnum,
   MultiselectQuestionsApplicationSectionEnum,
@@ -30,6 +29,7 @@ import FormsLayout from "../../../layouts/forms"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { DemographicsSave } from "../../../lib/applications/stepSaveTypes"
 import { UserStatus } from "../../../lib/constants"
 import ApplicationFormLayout from "../../../layouts/application-form"
 import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
@@ -83,7 +83,7 @@ const ApplicationDemographics = () => {
     application.demographics?.spokenLanguage
   )
 
-  function buildPendingSave(data: DemographicsFormValues) {
+  function buildPendingSave(data: DemographicsFormValues): DemographicsSave {
     return {
       demographics: {
         ethnicity: data.ethnicity || "",
@@ -97,7 +97,7 @@ const ApplicationDemographics = () => {
             : data.spokenLanguage
           : "",
       },
-    } as Partial<Application>
+    }
   }
 
   const onSubmit = (data: DemographicsFormValues) => {

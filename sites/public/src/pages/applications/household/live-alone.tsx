@@ -22,6 +22,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { LiveAloneSave } from "../../../lib/applications/stepSaveTypes"
 
 type LiveAloneFormValues = { householdSize?: "liveAlone" | "withOthers" }
 
@@ -42,21 +43,24 @@ const ApplicationLiveAlone = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  // passing empty object as getValues because the form's householdSize is the radio string ("liveAlone"/"withOthers"),
-  // not the number;
-  // the radio's onChange already wrote the real householdSize onto application
+  // the form's householdSize is the radio string ("liveAlone"/"withOthers"), not the number;
+  // the radio's onChange already wrote the real householdSize and householdMember onto application
+  const buildPendingSave = (): LiveAloneSave => ({
+    householdSize: application.householdSize,
+    householdMember: application.householdMember,
+  })
   const { onFieldBlur } = useStopLightBanners(
     "liveAlone",
     application,
     listing,
     enabledRuleKeys,
-    () => ({})
+    buildPendingSave
   )
 
   const onSubmit = async () => {
     const validation = await trigger()
     if (!validation) return
-    guardSubmit({}, () => {
+    guardSubmit(buildPendingSave(), () => {
       conductor.sync()
       conductor.routeToNextOrReturnUrl()
     })

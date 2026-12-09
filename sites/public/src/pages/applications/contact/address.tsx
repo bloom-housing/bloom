@@ -19,7 +19,6 @@ import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AddressCreate,
   ApplicantCreate,
-  Application,
   ApplicationCreate,
   FeatureFlagEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
@@ -40,6 +39,7 @@ import { UserStatus } from "../../../lib/constants"
 import { disableContactFormOption, isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { PrimaryApplicantAddressSave } from "../../../lib/applications/stepSaveTypes"
 
 type AddressFields = Pick<AddressCreate, "street" | "street2" | "city" | "state" | "zipCode">
 
@@ -113,7 +113,7 @@ const ApplicationAddress = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
 
   const applyAnswers = (target, data, verifiedAddress?: FoundAddress["newAddress"]) => {
@@ -147,7 +147,7 @@ const ApplicationAddress = () => {
   const buildPendingSave = (
     data: PrimaryApplicantAddressFormValues,
     verifiedAddress?: FoundAddress["newAddress"]
-  ) => {
+  ): PrimaryApplicantAddressSave => {
     const draft = JSON.parse(JSON.stringify(application))
     applyAnswers(draft, JSON.parse(JSON.stringify(data)), verifiedAddress)
     return draft

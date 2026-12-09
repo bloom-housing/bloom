@@ -21,6 +21,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AddMembersSave } from "../../../lib/applications/stepSaveTypes"
 
 type AddMembersFormValues = { householdSize?: string }
 
@@ -46,10 +47,13 @@ const ApplicationAddMembers = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => ({ householdSize: parseInt(application.householdMember.length) + 1 })
+    buildPendingSave
   )
+  function buildPendingSave(): AddMembersSave {
+    return { householdSize: parseInt(application.householdMember.length) + 1 }
+  }
   const onSubmit = () => {
-    const pendingSave = { householdSize: parseInt(application.householdMember.length) + 1 }
+    const pendingSave = buildPendingSave()
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.routeToNextOrReturnUrl()

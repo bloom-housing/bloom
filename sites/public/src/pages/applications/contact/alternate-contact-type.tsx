@@ -12,10 +12,7 @@ import {
 import { Field, t } from "@bloom-housing/ui-components"
 import { FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import {
-  Application,
-  FeatureFlagEnum,
-} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -60,18 +57,21 @@ const ApplicationAlternateContactType = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
-  const onSubmit = async (data: AlternateContactTypeFormValues) => {
-    const validation = await trigger()
-    if (!validation) return
-
-    const pendingSave = {
+  function buildPendingSave(data: AlternateContactTypeFormValues): AlternateContactTypeSave {
+    return {
       alternateContact:
         data.type === "noContact"
           ? { type: "noContact" }
           : { ...application.alternateContact, type: data.type, otherType: data.otherType },
     }
+  }
+  const onSubmit = async (data: AlternateContactTypeFormValues) => {
+    const validation = await trigger()
+    if (!validation) return
+
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       application.alternateContact = application.alternateContact || {}
       application.alternateContact.type = data.type

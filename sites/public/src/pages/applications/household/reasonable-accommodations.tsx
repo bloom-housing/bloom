@@ -47,11 +47,17 @@ const ApplicationReasonableAccommodations = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
+  function buildPendingSave(
+    data: ReasonableAccommodationsFormValues
+  ): ReasonableAccommodationsSave {
+    return { reasonableAccommodations: data.reasonableAccommodations }
+  }
+
   const onSubmit = (data: ReasonableAccommodationsFormValues) => {
-    const pendingSave = { reasonableAccommodations: data.reasonableAccommodations }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.sync()

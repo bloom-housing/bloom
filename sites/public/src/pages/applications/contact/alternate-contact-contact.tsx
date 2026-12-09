@@ -15,7 +15,6 @@ import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AddressCreate,
   AlternateContactCreate,
-  Application,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
@@ -29,6 +28,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AlternateContactInfoSave } from "../../../lib/applications/stepSaveTypes"
 
 type AlternateContactInfoFormValues = Pick<
   AlternateContactCreate,
@@ -62,19 +62,19 @@ const ApplicationAlternateContactContact = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
-  const onSubmit = async (data: AlternateContactInfoFormValues) => {
-    const validation = await trigger()
-    if (!validation) return
+  // PhoneField registers with the form in an effect, so a quick Next click on a pre-filled
+  // page can submit before it has, leaving data.phoneNumber undefined. Keep the saved value
+  // in that case (a field the user cleared submits "" and is caught by validation).
+  const getPhoneNumber = (data: AlternateContactInfoFormValues) =>
+    data.phoneNumber ?? application.alternateContact.phoneNumber
 
-    // PhoneField registers with the form in an effect, so a quick Next click on a pre-filled
-    // page can submit before it has, leaving data.phoneNumber undefined. Keep the saved value
-    // in that case (a field the user cleared submits "" and is caught by validation).
-    const phoneNumber = data.phoneNumber ?? application.alternateContact.phoneNumber
-
-    const pendingSave = isAdvocate
-      ? {}
+  // advocates don't edit the alternate contact here, so their pending save leaves it unchanged
+  function buildPendingSave(data: AlternateContactInfoFormValues): AlternateContactInfoSave {
+    const phoneNumber = getPhoneNumber(data)
+    return isAdvocate
+      ? { alternateContact: application.alternateContact }
       : {
           alternateContact: {
             ...application.alternateContact,
@@ -90,6 +90,13 @@ const ApplicationAlternateContactContact = () => {
             },
           },
         }
+  }
+  const onSubmit = async (data: AlternateContactInfoFormValues) => {
+    const validation = await trigger()
+    if (!validation) return
+
+    const phoneNumber = getPhoneNumber(data)
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       if (!isAdvocate) {
         application.alternateContact.phoneNumber = phoneNumber

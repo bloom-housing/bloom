@@ -27,6 +27,7 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { VouchersSubsidiesSave } from "../../../lib/applications/stepSaveTypes"
 
 type VouchersSubsidiesFormValues = { incomeVouchers?: string | string[] } & Partial<
   Record<`incomeVouchers-${string}`, string | false>
@@ -80,7 +81,7 @@ const ApplicationVouchers = () => {
     () => buildPendingSave(getValues())
   )
 
-  const buildPendingSave = (data: VouchersSubsidiesFormValues): { incomeVouchers: string[] } => {
+  const buildPendingSave = (data: VouchersSubsidiesFormValues): VouchersSubsidiesSave => {
     if (enableMultiselectVoucherQuestion) {
       const selected = Object.values(data).filter((val) => val !== false)
       return { incomeVouchers: selected as string[] }

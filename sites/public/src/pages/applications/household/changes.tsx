@@ -21,6 +21,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { HouseholdChangesSave } from "../../../lib/applications/stepSaveTypes"
 
 type HouseholdChangesFormValues = { householdExpectingChanges?: "true" | "false" }
 
@@ -51,13 +52,15 @@ const ApplicationHouseholdChanges = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => ({ householdExpectingChanges: getValues().householdExpectingChanges === "true" })
+    () => buildPendingSave(getValues())
   )
+  function buildPendingSave(data: HouseholdChangesFormValues): HouseholdChangesSave {
+    return { householdExpectingChanges: data.householdExpectingChanges === "true" }
+  }
   const onSubmit = async (data: HouseholdChangesFormValues) => {
     const validation = await trigger()
     if (!validation) return
-    const { householdExpectingChanges } = data
-    const pendingSave = { householdExpectingChanges: householdExpectingChanges === "true" }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.sync()

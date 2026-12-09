@@ -93,20 +93,21 @@ const ApplicationIncome = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
-    "income",
-    application,
-    listing,
-    enabledRuleKeys,
-    getValues
+  const { onFieldBlur } = useStopLightBanners("income", application, listing, enabledRuleKeys, () =>
+    buildPendingSave(getValues())
   )
+
+  const buildPendingSave = ({ income, incomePeriod }: IncomeFormValues): IncomeSave => ({
+    income: income?.replaceAll(",", ""),
+    incomePeriod,
+  })
 
   const onSubmit = async (data: IncomeFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
-    const { income, incomePeriod } = data
-    const incomeValue = income.replaceAll(",", "")
+    const pendingSave = buildPendingSave(data)
+    const { income: incomeValue, incomePeriod } = pendingSave
     // Skip validation of total income if no units or the applicant has income vouchers.
     const validationError =
       !listing.units?.length || application.incomeVouchers?.length > 0 || !enableVerifyIncome
@@ -115,8 +116,6 @@ const ApplicationIncome = () => {
     setIncomeError(validationError)
 
     if (!validationError) {
-      const pendingSave = { income: incomeValue, incomePeriod }
-
       guardSubmit(pendingSave, () => {
         conductor.completeSection(currentPageSection)
         conductor.currentStep.save(pendingSave)

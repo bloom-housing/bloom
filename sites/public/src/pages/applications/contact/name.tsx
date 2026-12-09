@@ -11,7 +11,6 @@ import {
 } from "@bloom-housing/shared-helpers"
 import { DOBField, Field, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import { Application } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -23,7 +22,10 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { PrimaryApplicantNameForm } from "../../../lib/applications/stepSaveTypes"
+import {
+  PrimaryApplicantNameForm,
+  PrimaryApplicantNameSave,
+} from "../../../lib/applications/stepSaveTypes"
 
 type PrimaryApplicantNameFormValues = { applicant: PrimaryApplicantNameForm }
 
@@ -60,14 +62,18 @@ const ApplicationName = () => {
     application,
     listing,
     enabledRuleKeys,
-    () => getValues() as Partial<Application>
+    () => buildPendingSave(getValues())
   )
+
+  function buildPendingSave(data: PrimaryApplicantNameFormValues): PrimaryApplicantNameSave {
+    return { applicant: { ...application.applicant, ...data.applicant } }
+  }
 
   const onSubmit = async (data: PrimaryApplicantNameFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
-    const pendingSave = { applicant: { ...application.applicant, ...data.applicant } }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.routeToNextOrReturnUrl()

@@ -24,7 +24,6 @@ import {
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
 import {
-  Application,
   ApplicationSelectionCreate,
   MultiselectOption,
   MultiselectQuestionsApplicationSectionEnum,
@@ -38,6 +37,10 @@ import ApplicationFormLayout, {
 } from "../../layouts/application-form"
 import { useStopLightGate } from "../../lib/applications/stopLights/useStopLightGate"
 import { useStopLightBanners } from "../../lib/applications/stopLights/useStopLightBanners"
+import {
+  ApplicationStepPendingSave,
+  MultiselectStepName,
+} from "../../lib/applications/stepSaveTypes"
 import { AddressValidationSelection, findValidatedAddress, FoundAddress } from "./ValidateAddress"
 
 type MultiselectQuestionFormValues = {
@@ -46,7 +49,7 @@ type MultiselectQuestionFormValues = {
 
 export interface ApplicationMultiselectQuestionStepProps {
   applicationSection: MultiselectQuestionsApplicationSectionEnum
-  applicationStep: string
+  applicationStep: MultiselectStepName
   applicationSectionNumber: number
   strings?: {
     title?: string
@@ -130,7 +133,7 @@ const ApplicationMultiselectQuestionStep = ({
     application,
     listing,
     enabledRuleKeys,
-    getValues as () => Partial<Application>
+    () => buildPendingSave(mapFormToBody(getValues()))
   )
 
   const [exclusiveKeys, setExclusiveKeys] = useState(
@@ -187,32 +190,37 @@ const ApplicationMultiselectQuestionStep = ({
     }
   }
 
-  const buildPendingSave = () => {
+  const mapFormToBody = (data: MultiselectQuestionFormValues) =>
+    enableV2MSQ
+      ? mapCheckboxesToApi(data, question, applicationSection)
+      : mapCheckboxesToApiV1(data, question, applicationSection)
+
+  const buildPendingSave = (
+    questionBody: typeof body.current
+  ): ApplicationStepPendingSave<MultiselectStepName> => {
     if (enableV2MSQ) {
       return {
         applicationSelections: [
           ...conductor.application.applicationSelections.filter(
             (selection: ApplicationSelectionCreate) =>
-              selection.multiselectQuestion.id !== body.current.multiselectQuestion.id
+              selection.multiselectQuestion.id !== questionBody.multiselectQuestion.id
           ),
-          ...(body.current.selections.length > 0 ? [body.current] : []),
+          ...(questionBody.selections.length > 0 ? [questionBody] : []),
         ],
       }
     }
     const otherQuestions =
       questions.length > 1
         ? (conductor.application[applicationSection] ?? []).filter(
-            (question) => question.key !== body.current.key
+            (question) => question.key !== questionBody.key
           )
         : []
-    return { [applicationSection]: [...otherQuestions, body.current] }
+    return { [applicationSection]: [...otherQuestions, questionBody] }
   }
 
   const onSubmit = (data: MultiselectQuestionFormValues) => {
     if (verifyAddressStep === 0) {
-      body.current = enableV2MSQ
-        ? mapCheckboxesToApi(data, question, applicationSection)
-        : mapCheckboxesToApiV1(data, question, applicationSection)
+      body.current = mapFormToBody(data)
     }
 
     // Verify address on preferences
@@ -248,7 +256,7 @@ const ApplicationMultiselectQuestionStep = ({
       }
     }
 
-    guardSubmit(buildPendingSave(), () => {
+    guardSubmit(buildPendingSave(body.current), () => {
       if (questions.length > 1 && body.current) {
         // If there is more than one question, save the data in segments
         const currentQuestions = enableV2MSQ
