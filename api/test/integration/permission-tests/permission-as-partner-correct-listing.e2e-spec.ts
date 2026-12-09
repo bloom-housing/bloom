@@ -79,6 +79,8 @@ const testCronJobService = {
 
 const testEmailService = {
   automatedWaitlistComplete: jest.fn(),
+  automatedWaitlistBulkUpdateComplete: jest.fn(),
+  automatedWaitlistBulkUpdateFailed: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -1715,6 +1717,26 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         .expect(200);
 
       await waitForMockCall(testEmailService.automatedWaitlistComplete);
+    });
+
+    it('should succeed for bulkUpdateStatus endpoint on own listing', async () => {
+      const applicationId = await seedLotteryRun(prisma, closedUserListingId);
+      testEmailService.automatedWaitlistBulkUpdateComplete.mockClear();
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/bulkUpdateStatus')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({
+          listingId: closedUserListingId,
+          status: 'declined',
+          applications: [{ id: applicationId }],
+        })
+        .set('Cookie', cookies)
+        .expect(200);
+
+      await waitForMockCall(
+        testEmailService.automatedWaitlistBulkUpdateComplete,
+      );
     });
 
     it('should succeed for waitlistApplications endpoint with disablePartnerPublicListingEdits on', async () => {

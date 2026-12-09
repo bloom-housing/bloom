@@ -79,6 +79,8 @@ const testCronJobService = {
 
 const testEmailService = {
   automatedWaitlistComplete: jest.fn(),
+  automatedWaitlistBulkUpdateComplete: jest.fn(),
+  automatedWaitlistBulkUpdateFailed: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -1726,6 +1728,31 @@ describe('Testing Permission-ing of endpoints as Support Admin User', () => {
         .expect(200);
 
       await waitForMockCall(testEmailService.automatedWaitlistComplete);
+    });
+
+    it('should succeed for bulkUpdateStatus endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+      const applicationId = await seedLotteryRun(prisma, listing.id);
+      testEmailService.automatedWaitlistBulkUpdateComplete.mockClear();
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/bulkUpdateStatus')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({
+          listingId: listing.id,
+          status: 'declined',
+          applications: [{ id: applicationId }],
+        })
+        .set('Cookie', cookies)
+        .expect(200);
+
+      await waitForMockCall(
+        testEmailService.automatedWaitlistBulkUpdateComplete,
+      );
     });
   });
 });

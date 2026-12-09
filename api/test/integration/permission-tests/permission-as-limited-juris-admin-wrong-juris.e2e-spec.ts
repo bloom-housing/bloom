@@ -1670,5 +1670,24 @@ describe('Testing Permission-ing of endpoints as Limited Jurisdictional Admin in
         .set('Cookie', cookies)
         .expect(403);
     });
+
+    it('should error as forbidden for bulkUpdateStatus endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/bulkUpdateStatus')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({
+          listingId: listing.id,
+          status: 'declined',
+          applications: [{ id: randomUUID() }],
+        })
+        .set('Cookie', cookies)
+        .expect(403);
+    });
   });
 });
