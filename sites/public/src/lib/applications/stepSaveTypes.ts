@@ -122,3 +122,15 @@ export interface ApplicationStepSaveMap {
 }
 
 export type ApplicationStepName = keyof ApplicationStepSaveMap
+
+export type MultiselectStepName = "programs" | "communityTypes" | "preferencesAll"
+
+export interface ApplicationStepPendingSaveMap
+  extends Omit<ApplicationStepSaveMap, MultiselectStepName> {
+  programs: ProgramsSave
+  communityTypes: ProgramsSave
+  preferencesAll: PreferencesSave
+}
+
+export type ApplicationStepPendingSave<S extends ApplicationStepName> =
+  ApplicationStepPendingSaveMap[S]
