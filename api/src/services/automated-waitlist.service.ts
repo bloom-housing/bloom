@@ -21,6 +21,34 @@ import { User } from '../dtos/users/user.dto';
 
 export const WAITLIST_CHUNK_SIZE = 100;
 
+/**
+ * Runs `worker` over `items` in sequential chunks of WAITLIST_CHUNK_SIZE, in parallel within a
+ * chunk. Reports each outcome, then throws the first failure of a chunk so later chunks never run.
+ */
+export const runInChunks = async <T>(
+  items: T[],
+  worker: (item: T) => Promise<void>,
+  onSuccess: (item: T) => void,
+  onFailure: (item: T, reason: unknown) => void,
+): Promise<void> => {
+  for (let start = 0; start < items.length; start += WAITLIST_CHUNK_SIZE) {
+    const chunk = items.slice(start, start + WAITLIST_CHUNK_SIZE);
+    const results = await Promise.allSettled(chunk.map((item) => worker(item)));
+    let firstFailure: PromiseRejectedResult | undefined;
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled') {
+        onSuccess(chunk[i]);
+      } else {
+        onFailure(chunk[i], result.reason);
+        firstFailure ??= result;
+      }
+    });
+    if (firstFailure) {
+      throw firstFailure.reason;
+    }
+  }
+};
+
 export const waitlistApplicationSelect = {
   id: true,
   status: true,
@@ -76,6 +104,17 @@ const hasAccessibilityNeed = (
   );
 
 /**
+ * True when the application must be skipped by bulk actions: it is marked or reviewed as a
+ * duplicate, or it belongs to an unresolved flagged set (pending review).
+ */
+export const isPendingReviewOrDuplicate = (
+  application: WaitlistApplicationRow,
+): boolean =>
+  application.markedAsDuplicate ||
+  application.reviewStatus === ApplicationReviewStatusEnum.duplicate ||
+  application.applicationFlaggedSet.length > 0;
+
+/**
  * Splits a listing's applications into the ones to move to the waitlist and the existing
  * waitlist number holders they are numbered against. Unranked applications are neither.
  */
@@ -96,9 +135,7 @@ export const selectAffectedApplications = (
     const isAffected =
       application.status === ApplicationStatusEnum.submitted &&
       (!requestedIds || requestedIds.has(application.id)) &&
-      !application.markedAsDuplicate &&
-      application.reviewStatus !== ApplicationReviewStatusEnum.duplicate &&
-      application.applicationFlaggedSet.length === 0;
+      !isPendingReviewOrDuplicate(application);
 
     if (isAffected) {
       affected.push({
@@ -266,37 +303,22 @@ export class AutomatedWaitlistService {
       const affectedPositions = assignWaitlistPositions(holders, affected);
       const inRankOrder = [...affected].sort((a, b) => a.rank - b.rank);
 
-      for (
-        let start = 0;
-        start < inRankOrder.length;
-        start += WAITLIST_CHUNK_SIZE
-      ) {
-        const chunk = inRankOrder.slice(start, start + WAITLIST_CHUNK_SIZE);
-        const results = await Promise.allSettled(
-          chunk.map((application) =>
-            this.moveToWaitlist(
-              application.id,
-              affectedPositions.get(application.id),
-            ),
+      await runInChunks(
+        inRankOrder,
+        (application) =>
+          this.moveToWaitlist(
+            application.id,
+            affectedPositions.get(application.id),
           ),
-        );
-        movedCount += results.filter(
-          (result) => result.status === 'fulfilled',
-        ).length;
-        let firstFailure: PromiseRejectedResult | undefined;
-        results.forEach((result, i) => {
-          if (result.status === 'rejected') {
-            console.error(
-              `Automated waitlist failed to move application ${chunk[i].id}:`,
-              result.reason,
-            );
-            firstFailure ??= result;
-          }
-        });
-        if (firstFailure) {
-          throw firstFailure.reason;
-        }
-      }
+        () => {
+          movedCount++;
+        },
+        (application, reason) =>
+          console.error(
+            `Automated waitlist failed to move application ${application.id}:`,
+            reason,
+          ),
+      );
     } catch (e) {
       console.error(
         `Automated waitlist failed for listing ${listing.id} after moving ${movedCount} applications:`,
