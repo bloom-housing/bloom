@@ -2545,6 +2545,23 @@ export const translations = (
             'The automated waitlist for %{listingName} has finished processing.',
           count: 'Applications moved to the waitlist: %{movedCount}',
         },
+        automatedWaitlistBulkUpdate: {
+          complete: {
+            subject: 'Bulk status update for %{listingName} is complete',
+            message:
+              'The bulk status update for %{listingName} has finished processing.',
+            updatedCount: 'Applications updated: %{updatedCount}',
+            skippedCount:
+              'Applications skipped because they are pending review or duplicates: %{skippedCount}',
+          },
+          failed: {
+            subject: 'Bulk status update for %{listingName} failed',
+            message:
+              'Something went wrong while processing the bulk status update for %{listingName}.',
+            affectedCount:
+              'Application records changed before the error: %{affectedCount}',
+          },
+        },
         applicationBulk: {
           viewApplications: 'View Applications',
           success: {

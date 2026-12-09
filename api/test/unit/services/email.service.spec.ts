@@ -1075,6 +1075,55 @@ describe('Testing email service', () => {
       });
     });
 
+    describe('automatedWaitlistBulkUpdateComplete', () => {
+      it('should send the updated and skipped counts to the requester', async () => {
+        await service.automatedWaitlistBulkUpdateComplete(
+          user,
+          jurisdictionId,
+          'Example Listing',
+          { updatedCount: 5, skippedCount: 2 },
+        );
+
+        expect(sendMock).toHaveBeenCalledTimes(1);
+        const emailMock = sendMock.mock.calls[0][0];
+        expect(emailMock.to).toEqual(user.email);
+        expect(emailMock.subject).toEqual(
+          'Bulk status update for Example Listing is complete',
+        );
+        expect(emailMock.body).toContain(
+          'The bulk status update for Example Listing has finished processing.',
+        );
+        expect(emailMock.body).toContain('Applications updated: 5');
+        expect(emailMock.body).toContain(
+          'Applications skipped because they are pending review or duplicates: 2',
+        );
+      });
+    });
+
+    describe('automatedWaitlistBulkUpdateFailed', () => {
+      it('should tell the requester how many records were changed before the error', async () => {
+        await service.automatedWaitlistBulkUpdateFailed(
+          user,
+          jurisdictionId,
+          'Example Listing',
+          { affectedCount: 3 },
+        );
+
+        expect(sendMock).toHaveBeenCalledTimes(1);
+        const emailMock = sendMock.mock.calls[0][0];
+        expect(emailMock.to).toEqual(user.email);
+        expect(emailMock.subject).toEqual(
+          'Bulk status update for Example Listing failed',
+        );
+        expect(emailMock.body).toContain(
+          'Something went wrong while processing the bulk status update for Example Listing.',
+        );
+        expect(emailMock.body).toContain(
+          'Application records changed before the error: 3',
+        );
+      });
+    });
+
     describe('applicationsBulkSuccessWithErrors', () => {
       it('should send a bulk success-with-errors email with interpolated counts', async () => {
         await service.applicationsBulkSuccessWithErrors(
