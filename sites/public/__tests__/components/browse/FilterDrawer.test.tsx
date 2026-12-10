@@ -819,7 +819,7 @@ describe("FilterDrawer", () => {
     expect(screen.getByLabelText("Wheelchair ramp")).toBeInTheDocument()
   })
 
-  it("should not show accessible units section when visibleAccessibilityPriorityTypes is not provided", () => {
+  it("should not show accessible units section when enableFilterByAccessibleUnits is true and visibleAccessibilityPriorityTypes is not provided", () => {
     render(
       <FilterDrawer
         isOpen={true}
@@ -828,7 +828,7 @@ describe("FilterDrawer", () => {
         onClear={() => {}}
         filterState={{}}
         multiselectData={mockMultiselect}
-        activeFeatureFlags={[]}
+        activeFeatureFlags={[FeatureFlagEnum.enableFilterByAccessibleUnits]}
         listingFeaturesConfiguration={defaultListingFeaturesConfiguration}
       />
     )
@@ -837,7 +837,25 @@ describe("FilterDrawer", () => {
     expect(screen.queryByLabelText("Mobility")).not.toBeInTheDocument()
   })
 
-  it("should not show accessible units section when visibleAccessibilityPriorityTypes is empty", () => {
+  it("should not show accessible units section when enableFilterByAccessibleUnits is true and visibleAccessibilityPriorityTypes is empty", () => {
+    render(
+      <FilterDrawer
+        isOpen={true}
+        onClose={() => {}}
+        onSubmit={() => {}}
+        onClear={() => {}}
+        filterState={{}}
+        multiselectData={mockMultiselect}
+        activeFeatureFlags={[FeatureFlagEnum.enableFilterByAccessibleUnits]}
+        listingFeaturesConfiguration={defaultListingFeaturesConfiguration}
+        visibleAccessibilityPriorityTypes={[]}
+      />
+    )
+
+    expect(screen.queryByRole("group", { name: "Accessible units" })).not.toBeInTheDocument()
+  })
+
+  it("should not show accessible units section when enableFilterByAccessibleUnits is false and visibleAccessibilityPriorityTypes is provided", () => {
     render(
       <FilterDrawer
         isOpen={true}
@@ -848,14 +866,18 @@ describe("FilterDrawer", () => {
         multiselectData={mockMultiselect}
         activeFeatureFlags={[]}
         listingFeaturesConfiguration={defaultListingFeaturesConfiguration}
-        visibleAccessibilityPriorityTypes={[]}
+        visibleAccessibilityPriorityTypes={[
+          UnitAccessibilityPriorityTypeEnum.mobility,
+          UnitAccessibilityPriorityTypeEnum.hearing,
+          UnitAccessibilityPriorityTypeEnum.vision,
+        ]}
       />
     )
 
     expect(screen.queryByRole("group", { name: "Accessible units" })).not.toBeInTheDocument()
   })
 
-  it("should show accessible units section with checkboxes when visibleAccessibilityPriorityTypes is provided", () => {
+  it("should show accessible units section with checkboxes when enableFilterByAccessibleUnits is true and visibleAccessibilityPriorityTypes is provided", () => {
     render(
       <FilterDrawer
         isOpen={true}
@@ -864,7 +886,7 @@ describe("FilterDrawer", () => {
         onClear={() => {}}
         filterState={{}}
         multiselectData={mockMultiselect}
-        activeFeatureFlags={[]}
+        activeFeatureFlags={[FeatureFlagEnum.enableFilterByAccessibleUnits]}
         listingFeaturesConfiguration={defaultListingFeaturesConfiguration}
         visibleAccessibilityPriorityTypes={[
           UnitAccessibilityPriorityTypeEnum.mobility,
@@ -899,7 +921,7 @@ describe("FilterDrawer", () => {
         onClear={() => {}}
         filterState={filterState}
         multiselectData={mockMultiselect}
-        activeFeatureFlags={[]}
+        activeFeatureFlags={[FeatureFlagEnum.enableFilterByAccessibleUnits]}
         listingFeaturesConfiguration={defaultListingFeaturesConfiguration}
         visibleAccessibilityPriorityTypes={[
           UnitAccessibilityPriorityTypeEnum.mobility,
