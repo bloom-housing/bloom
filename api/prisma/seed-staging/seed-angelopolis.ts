@@ -106,6 +106,7 @@ export const createAngelopolisJurisdiction = async (
         FeatureFlagEnum.enableCreditScreeningFee,
         FeatureFlagEnum.enableCustomListingNotifications,
         FeatureFlagEnum.enableFaq,
+        FeatureFlagEnum.enableFilterByAccessibleUnits,
         FeatureFlagEnum.enableHousingAdvocate,
         FeatureFlagEnum.enableHousingDeveloperOwner,
         FeatureFlagEnum.enableLandUse,
