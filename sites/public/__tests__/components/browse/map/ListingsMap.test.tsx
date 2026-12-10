@@ -1,10 +1,11 @@
 import React from "react"
 import { render, screen } from "@testing-library/react"
 import { t } from "@bloom-housing/ui-components"
-import { ListingsMap } from "../../../../src/components/browse/map/ListingsMap"
+import { ListingsMap, defaultCenter } from "../../../../src/components/browse/map/ListingsMap"
 import { useListingsMapContext } from "../../../../src/components/browse/map/ListingsMapContext"
 
 const mapRecenterMock = jest.fn()
+const googleMapMock = jest.fn()
 
 // These mocks enable us to just test the branching logic in ListingsMap without worrying about the internal implementation of the children, which are tested separately
 jest.mock("../../../../src/components/browse/map/ListingsMapContext", () => ({
@@ -12,7 +13,10 @@ jest.mock("../../../../src/components/browse/map/ListingsMapContext", () => ({
 }))
 
 jest.mock("@vis.gl/react-google-maps", () => ({
-  Map: (props) => <div data-testid="google-map">{props.children}</div>,
+  Map: (props) => {
+    googleMapMock(props)
+    return <div data-testid="google-map">{props.children}</div>
+  },
 }))
 
 jest.mock("../../../../src/components/browse/map/MapControl", () => ({
@@ -87,6 +91,25 @@ describe("ListingsMap", () => {
       expect.objectContaining({
         visibleMapMarkers: undefined,
       })
+    )
+  })
+
+  it("centers the map on the fallback default when no jurisdiction center is configured", () => {
+    render(<ListingsMap />)
+
+    expect(googleMapMock).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultCenter: defaultCenter })
+    )
+  })
+
+  it("centers the map on the configured jurisdiction center", () => {
+    const mapCenter = { lat: 42.3601, lng: -71.0589 }
+    ;(useListingsMapContext as jest.Mock).mockReturnValue(buildContext({ mapCenter }))
+
+    render(<ListingsMap />)
+
+    expect(googleMapMock).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultCenter: mapCenter })
     )
   })
 })

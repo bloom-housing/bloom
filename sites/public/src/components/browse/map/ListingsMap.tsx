@@ -9,8 +9,8 @@ import { MapRecenter } from "./MapRecenter"
 import { useListingsMapContext } from "./ListingsMapContext"
 import styles from "./ListingsCombined.module.scss"
 
-// Map TODO: Make this configurable
-const defaultCenter = {
+// Fallback used when the jurisdiction has no mapCenterLatitude/mapCenterLongitude configured
+export const defaultCenter: google.maps.LatLngLiteral = {
   lat: 37.579795,
   lng: -122.374118,
 }
@@ -56,6 +56,7 @@ const ListingsMap = (_props: ListingsMapProps) => {
     isLoading,
     infoWindowIndex,
     setInfoWindowIndex,
+    mapCenter,
   } = useListingsMapContext()
 
   const markers: MapMarkerData[] | null = getMarkers(searchResults.markers)
@@ -73,7 +74,7 @@ const ListingsMap = (_props: ListingsMapProps) => {
         gestureHandling={"greedy"}
         disableDefaultUI={true}
         defaultZoom={defaultZoom}
-        defaultCenter={defaultCenter}
+        defaultCenter={mapCenter ?? defaultCenter}
         clickableIcons={false}
       >
         <MapControl setInfoWindowIndex={setInfoWindowIndex} />

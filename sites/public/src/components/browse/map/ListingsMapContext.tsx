@@ -48,6 +48,7 @@ export type ListingsMapContextValue = {
   infoWindowIndex: number | null
   setInfoWindowIndex: React.Dispatch<React.SetStateAction<number | null>>
   notificationsSignUpUrl?: string
+  mapCenter?: google.maps.LatLngLiteral
 }
 
 export const ListingsMapContext = createContext<ListingsMapContextValue | null>(null)
