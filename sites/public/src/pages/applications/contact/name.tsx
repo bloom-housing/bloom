@@ -22,6 +22,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
 
 const ApplicationName = () => {
   const { profile } = useContext(AuthContext)
@@ -51,7 +52,7 @@ const ApplicationName = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "primaryApplicantName",
     application,
     listing,
@@ -185,6 +186,7 @@ const ApplicationName = () => {
               label={t("application.name.yourDateOfBirth")}
             />
             <p className={"field-sub-note"}>{t("application.name.dobHelper")}</p>
+            <StopLightBanner rule={banner} className={"mt-4"} />
           </CardSection>
           <CardSection divider={"flush"} className={"border-none"}>
             <fieldset>
