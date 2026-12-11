@@ -41,6 +41,8 @@ const selectViews: Partial<
     id: true,
     name: true,
     languages: true,
+    mapCenterLatitude: true,
+    mapCenterLongitude: true,
     notificationsSignUpUrl: true,
     raceEthnicityConfiguration: true,
     regions: true,

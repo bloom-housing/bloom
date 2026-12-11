@@ -28,6 +28,16 @@ export interface ListingBrowseProps {
   areFiltersActive?: boolean
 }
 
+const getJurisdictionMapCenter = (
+  jurisdiction: Jurisdiction
+): google.maps.LatLngLiteral | undefined => {
+  const lat = jurisdiction?.mapCenterLatitude
+  const lng = jurisdiction?.mapCenterLongitude
+  // Only use a configured center when both coordinates are set
+  if (typeof lat !== "number" || typeof lng !== "number") return undefined
+  return { lat, lng }
+}
+
 export const ListingMap = (props: ListingBrowseProps) => {
   const router = useRouter()
 
@@ -55,6 +65,7 @@ export const ListingMap = (props: ListingBrowseProps) => {
     regions: props.jurisdiction?.regions,
     listingFeaturesConfiguration: props.jurisdiction?.listingFeaturesConfiguration,
     notificationsSignUpUrl: props.jurisdiction?.notificationsSignUpUrl,
+    mapCenter: getJurisdictionMapCenter(props.jurisdiction),
     jurisdictions: [
       { id: props.jurisdiction?.id, name: props.jurisdiction?.name },
       ...props.jurisdiction.subJurisdictions,

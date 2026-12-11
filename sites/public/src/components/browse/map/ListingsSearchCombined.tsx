@@ -369,6 +369,7 @@ function ListingsSearchCombined() {
     infoWindowIndex,
     setInfoWindowIndex,
     notificationsSignUpUrl: props.notificationsSignUpUrl,
+    mapCenter: props.mapCenter,
   }
 
   return (

@@ -8554,6 +8554,12 @@ export interface JurisdictionCreate {
   /**  */
   lotteryAutoPublishDays?: number
 
+  /** Latitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLatitude?: number
+
+  /** Longitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLongitude?: number
+
   /**  */
   minimumListingPublishImagesRequired?: number
 
@@ -8658,6 +8664,12 @@ export interface JurisdictionUpdate {
 
   /**  */
   lotteryAutoPublishDays?: number
+
+  /** Latitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLatitude?: number
+
+  /** Longitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLongitude?: number
 
   /**  */
   minimumListingPublishImagesRequired?: number
@@ -8808,6 +8820,12 @@ export interface Jurisdiction {
 
   /**  */
   lotteryAutoPublishDays?: number
+
+  /** Latitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLatitude?: number
+
+  /** Longitude the public listings map is centered on before it fits to listing pins */
+  mapCenterLongitude?: number
 
   /**  */
   minimumListingPublishImagesRequired?: number

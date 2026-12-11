@@ -28,6 +28,7 @@ export type ListingsSearchConfig = {
   listingFeaturesConfiguration?: ListingFeaturesConfiguration
   subJurisdictions?: IdDTO[]
   notificationsSignUpUrl?: string
+  mapCenter?: google.maps.LatLngLiteral
   visibleAccessibilityPriorityTypes?: UnitAccessibilityPriorityTypeEnum[]
 }
 
