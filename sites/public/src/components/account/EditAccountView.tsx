@@ -8,6 +8,7 @@ import styles from "./EditAccountView.module.scss"
 type EditAccountViewProps = {
   agencies: Agency[]
   tabbedView?: boolean
+  enableSms?: boolean
 }
 
 export const EditAccountView = (props: EditAccountViewProps) => {
@@ -19,7 +20,7 @@ export const EditAccountView = (props: EditAccountViewProps) => {
         {profile?.isAdvocate ? (
           <EditAdvocateAccount agencies={props.agencies} />
         ) : (
-          <EditPublicAccount />
+          <EditPublicAccount enableSms={props.enableSms} />
         )}
       </div>
     </section>

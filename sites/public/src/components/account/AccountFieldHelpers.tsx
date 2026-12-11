@@ -130,8 +130,10 @@ export const emailFields = (
   emailRegister: UseFormMethods["register"],
   user: User,
   clearErrors: (name?: string | string[]) => void,
-  note?: string
+  note?: string,
+  phoneNumber?: string | null
 ) => {
+  const allowEmptyEmail = phoneNumber !== undefined
   return (
     <fieldset>
       <legend className={`${styles["account-settings-label"]} seeds-m-be-3`}>
@@ -141,9 +143,20 @@ export const emailFields = (
         type="email"
         name="email"
         label={t("t.email")}
-        validation={{ pattern: emailRegex, required: true }}
+        validation={
+          allowEmptyEmail
+            ? {
+                pattern: emailRegex,
+                validate: { emailOrPhone: (value: string) => !!value?.trim() || !!phoneNumber },
+              }
+            : { pattern: emailRegex, required: true }
+        }
         error={emailErrors.email}
-        errorMessage={t("authentication.signIn.loginError")}
+        errorMessage={
+          emailErrors.email?.type === "emailOrPhone"
+            ? t("errors.emailDeleteError")
+            : t("authentication.signIn.loginError")
+        }
         register={emailRegister}
         defaultValue={user ? user.email : null}
         dataTestId={"account-email"}
@@ -154,6 +167,38 @@ export const emailFields = (
     </fieldset>
   )
 }
+
+export const publicPhoneFields = (
+  phoneErrors: DeepMap<FieldValues, FieldError>,
+  phoneControl: Control<FieldValues>,
+  user: User
+) => {
+  return (
+    <fieldset>
+      <legend className={`${styles["account-settings-label"]} seeds-m-be-3`}>
+        {t("application.contact.yourPhoneNumber")}
+      </legend>
+      <PhoneField
+        id="phoneNumber"
+        name="phoneNumber"
+        label={t("application.contact.number")}
+        required={false}
+        error={phoneErrors?.phoneNumber}
+        errorMessage={
+          phoneErrors.phoneNumber?.type === "emailOrPhone"
+            ? phoneErrors.phoneNumber?.message
+            : t("errors.phoneNumberError")
+        }
+        controlClassName="control"
+        control={phoneControl}
+        defaultValue={user?.phoneNumber || ""}
+        dataTestId={"account-phone-number"}
+        subNote={t("application.contact.number.subNote")}
+      />
+    </fieldset>
+  )
+}
+
 export const passwordFields = (
   pwdErrors: DeepMap<FieldValues, FieldError>,
   pwdRegister: UseFormMethods["register"],
@@ -629,12 +674,18 @@ export const createEmailSubmitHandler = (
   setAlert: (alert: AlertMessage | null) => void,
   setLoading: (loading: boolean) => void,
   setUser: React.Dispatch<React.SetStateAction<User>>,
-  user: any // eslint-disable-line @typescript-eslint/no-explicit-any
+  user: any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  onMissingPhoneNumber?: () => void,
+  onSuccess?: () => void
 ) => {
   return async (data: { email: string }) => {
+    setAlert(null)
+    if (!data.email && !user?.phoneNumber) {
+      onMissingPhoneNumber?.()
+      return
+    }
     setLoading(true)
     const { email } = data
-    setAlert(null)
     try {
       const newUser = await userService[updateFn]({
         body: {
@@ -645,6 +696,7 @@ export const createEmailSubmitHandler = (
       })
       setUser(newUser)
       setAlert({ type: "success", message: `${t("account.settings.alerts.emailSuccess")}` })
+      onSuccess?.()
       setLoading(false)
     } catch (err) {
       setLoading(false)
@@ -655,6 +707,47 @@ export const createEmailSubmitHandler = (
           contactEmail: t("t.contactEmail"),
         })}`,
       })
+      console.warn(err)
+    }
+  }
+}
+
+export const createPublicPhoneSubmitHandler = (
+  userService: UserService,
+  setAlert: (alert: AlertMessage | null) => void,
+  setLoading: (loading: boolean) => void,
+  setUser: React.Dispatch<React.SetStateAction<User>>,
+  user: any, // eslint-disable-line @typescript-eslint/no-explicit-any
+  onMissingEmail?: () => void,
+  onSuccess?: () => void
+) => {
+  return async (data: { phoneNumber: string }) => {
+    setAlert(null)
+    if (!data.phoneNumber && !user?.email) {
+      onMissingEmail?.()
+      return
+    }
+    setLoading(true)
+    try {
+      const newUser = await userService.updatePublic({
+        body: { ...user, phoneNumber: data.phoneNumber || null },
+      })
+      setUser(newUser)
+      setAlert({ type: "success", message: `${t("users.userUpdated")}` })
+      onSuccess?.()
+      setLoading(false)
+    } catch (err) {
+      setLoading(false)
+      if (err?.response?.data?.message?.[0]?.includes("must be a valid phone number")) {
+        setAlert({ type: "alert", message: `${t("errors.validPhoneNumber")}` })
+      } else {
+        setAlert({
+          type: "alert",
+          message: `${t("account.settings.alerts.genericError", {
+            contactEmail: t("t.contactEmail"),
+          })}`,
+        })
+      }
       console.warn(err)
     }
   }

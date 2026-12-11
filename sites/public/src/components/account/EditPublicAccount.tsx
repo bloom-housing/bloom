@@ -15,17 +15,23 @@ import {
   accountNameFields,
   dobFields,
   emailFields,
+  publicPhoneFields,
   passwordFields,
   AccountSection,
   createNameSubmitHandler,
   createDobSubmitHandler,
   createEmailSubmitHandler,
+  createPublicPhoneSubmitHandler,
   createPasswordSubmitHandler,
   AlertMessage,
 } from "./AccountFieldHelpers"
 import styles from "./EditAccountView.module.scss"
 
-export const EditPublicAccount = () => {
+interface EditPublicAccountProps {
+  enableSms?: boolean
+}
+
+export const EditPublicAccount = ({ enableSms }: EditPublicAccountProps) => {
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const {
     register: nameRegister,
@@ -48,6 +54,16 @@ export const EditPublicAccount = () => {
     formState: { errors: emailErrors },
     handleSubmit: emailHandleSubmit,
     clearErrors: clearEmailErrors,
+    setError: setEmailError,
+  } = useForm()
+
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const {
+    control: phoneControl,
+    formState: { errors: phoneErrors },
+    handleSubmit: phoneHandleSubmit,
+    clearErrors: clearPhoneErrors,
+    setError: setPhoneErrors,
   } = useForm()
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -62,9 +78,11 @@ export const EditPublicAccount = () => {
   const [nameAlert, setNameAlert] = useState<AlertMessage>()
   const [dobAlert, setDobAlert] = useState<AlertMessage>()
   const [emailAlert, setEmailAlert] = useState<AlertMessage>()
+  const [phoneAlert, setPhoneAlert] = useState<AlertMessage>()
   const [nameLoading, setNameLoading] = useState(false)
   const [birthdateLoading, setBirthdateLoading] = useState(false)
   const [emailLoading, setEmailLoading] = useState(false)
+  const [phoneLoading, setPhoneLoading] = useState(false)
   const [passwordLoading, setPasswordLoading] = useState(false)
   const [user, setUser] = useState<User>(null)
   const [loading, setLoading] = useState(true)
@@ -114,7 +132,33 @@ export const EditPublicAccount = () => {
     setEmailAlert,
     setEmailLoading,
     setUser,
-    user
+    user,
+    () => {
+      setEmailError("email", {
+        type: "emailOrPhone",
+        message: t("errors.emailDeleteError"),
+      })
+    },
+    () => {
+      if (phoneErrors.phoneNumber?.type === "phoneNumberDeleteError")
+        clearPhoneErrors("phoneNumber")
+    }
+  )
+
+  const onPhoneSubmit = createPublicPhoneSubmitHandler(
+    userService,
+    setPhoneAlert,
+    setPhoneLoading,
+    setUser,
+    user,
+    () =>
+      setPhoneErrors("phoneNumber", {
+        type: "emailOrPhone",
+        message: t("errors.phoneNumberDeleteError"),
+      }),
+    () => {
+      if (emailErrors.email?.type === "emailDeleteError") clearEmailErrors("email")
+    }
   )
 
   const onPasswordSubmit = createPasswordSubmitHandler(
@@ -175,8 +219,31 @@ export const EditPublicAccount = () => {
               "application.name.yourEmailAddress"
             )}`}
           >
-            {emailFields(emailErrors, emailRegister, user, clearEmailErrors)}
+            {emailFields(
+              emailErrors,
+              emailRegister,
+              user,
+              clearEmailErrors,
+              undefined,
+              enableSms ? user?.phoneNumber ?? null : undefined
+            )}
           </AccountSection>
+
+          {enableSms && (
+            <AccountSection
+              alert={phoneAlert}
+              setAlert={setPhoneAlert}
+              formId="update-phone"
+              onSubmit={phoneHandleSubmit(onPhoneSubmit)}
+              loading={phoneLoading}
+              buttonId="account-submit-phone"
+              buttonAriaLabel={`${t("account.settings.update")} ${t(
+                "application.contact.yourPhoneNumber"
+              )}`}
+            >
+              {publicPhoneFields(phoneErrors, phoneControl, user)}
+            </AccountSection>
+          )}
 
           <AccountSection
             alert={passwordAlert}
