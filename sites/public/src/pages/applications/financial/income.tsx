@@ -28,6 +28,9 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { IncomeSave } from "../../../lib/applications/stepSaveTypes"
+
+type IncomeFormValues = IncomeSave
 
 type IncomeError = "low" | "high" | null
 type IncomePeriod = "perMonth" | "perYear"
@@ -73,13 +76,14 @@ const ApplicationIncome = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, setValue, trigger } = useForm({
-    defaultValues: {
-      income: application.income,
-      incomePeriod: application.incomePeriod,
-    },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, setValue, trigger } =
+    useForm<IncomeFormValues>({
+      defaultValues: {
+        income: application.income,
+        incomePeriod: application.incomePeriod,
+      },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -89,30 +93,29 @@ const ApplicationIncome = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
-    "income",
-    application,
-    listing,
-    enabledRuleKeys,
-    getValues
+  const { onFieldBlur } = useStopLightBanners("income", application, listing, enabledRuleKeys, () =>
+    buildPendingSave(getValues())
   )
 
-  const onSubmit = async (data) => {
+  const buildPendingSave = ({ income, incomePeriod }: IncomeFormValues): IncomeSave => ({
+    income: income?.replaceAll(",", ""),
+    incomePeriod,
+  })
+
+  const onSubmit = async (data: IncomeFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
-    const { income, incomePeriod } = data
-    const incomeValue = income.replaceAll(",", "")
+    const pendingSave = buildPendingSave(data)
+    const { income: incomeValue, incomePeriod } = pendingSave
     // Skip validation of total income if no units or the applicant has income vouchers.
     const validationError =
       !listing.units?.length || application.incomeVouchers?.length > 0 || !enableVerifyIncome
         ? null
-        : verifyIncome(listing, incomeValue, incomePeriod)
+        : verifyIncome(listing, Number(incomeValue), incomePeriod)
     setIncomeError(validationError)
 
     if (!validationError) {
-      const pendingSave = { income: incomeValue, incomePeriod }
-
       guardSubmit(pendingSave, () => {
         conductor.completeSection(currentPageSection)
         conductor.currentStep.save(pendingSave)
@@ -206,7 +209,7 @@ const ApplicationIncome = () => {
                 label={t("application.financial.income.prompt")}
                 labelClassName={"text__caps-spaced"}
                 validation={{ required: true, min: 0.01 }}
-                error={errors.income}
+                error={!!errors.income}
                 register={register}
                 errorMessage={t("errors.numberError")}
                 setValue={setValue}
@@ -218,7 +221,7 @@ const ApplicationIncome = () => {
               <FieldGroup
                 type="radio"
                 name="incomePeriod"
-                error={errors.incomePeriod}
+                error={!!errors.incomePeriod}
                 errorMessage={t("errors.selectOption")}
                 register={register}
                 validation={{ required: true }}

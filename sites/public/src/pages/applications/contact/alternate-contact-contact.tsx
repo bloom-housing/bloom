@@ -12,6 +12,10 @@ import {
 } from "@bloom-housing/shared-helpers"
 import { Field, PhoneField, Select, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import {
+  AddressCreate,
+  AlternateContactCreate,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
@@ -24,6 +28,14 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AlternateContactInfoSave } from "../../../lib/applications/stepSaveTypes"
+
+type AlternateContactInfoFormValues = Pick<
+  AlternateContactCreate,
+  "phoneNumber" | "emailAddress"
+> & {
+  mailingAddress: Pick<AddressCreate, "street" | "street2" | "city" | "state" | "zipCode">
+}
 
 const ApplicationAlternateContactContact = () => {
   const { profile } = useContext(AuthContext)
@@ -32,12 +44,10 @@ const ApplicationAlternateContactContact = () => {
   const isAdvocate = !!conductor.config?.isAdvocate
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { control, register, handleSubmit, errors, trigger, getValues } = useForm<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    Record<string, any>
-  >({
-    shouldFocusError: false,
-  })
+  const { control, register, handleSubmit, errors, trigger, getValues } =
+    useForm<AlternateContactInfoFormValues>({
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -52,19 +62,19 @@ const ApplicationAlternateContactContact = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
-  const onSubmit = async (data) => {
-    const validation = await trigger()
-    if (!validation) return
+  // PhoneField registers with the form in an effect, so a quick Next click on a pre-filled
+  // page can submit before it has, leaving data.phoneNumber undefined. Keep the saved value
+  // in that case (a field the user cleared submits "" and is caught by validation).
+  const getPhoneNumber = (data: AlternateContactInfoFormValues) =>
+    data.phoneNumber ?? application.alternateContact.phoneNumber
 
-    // PhoneField registers with the form in an effect, so a quick Next click on a pre-filled
-    // page can submit before it has, leaving data.phoneNumber undefined. Keep the saved value
-    // in that case (a field the user cleared submits "" and is caught by validation).
-    const phoneNumber = data.phoneNumber ?? application.alternateContact.phoneNumber
-
-    const pendingSave = isAdvocate
-      ? {}
+  // advocates don't edit the alternate contact here, so their pending save leaves it unchanged
+  function buildPendingSave(data: AlternateContactInfoFormValues): AlternateContactInfoSave {
+    const phoneNumber = getPhoneNumber(data)
+    return isAdvocate
+      ? { alternateContact: application.alternateContact }
       : {
           alternateContact: {
             ...application.alternateContact,
@@ -80,6 +90,13 @@ const ApplicationAlternateContactContact = () => {
             },
           },
         }
+  }
+  const onSubmit = async (data: AlternateContactInfoFormValues) => {
+    const validation = await trigger()
+    if (!validation) return
+
+    const phoneNumber = getPhoneNumber(data)
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       if (!isAdvocate) {
         application.alternateContact.phoneNumber = phoneNumber
@@ -169,7 +186,7 @@ const ApplicationAlternateContactContact = () => {
               label={t("application.alternateContact.contact.phoneNumberFormLabel")}
               readerOnly={true}
               required={!isAdvocate}
-              error={errors.phoneNumber}
+              error={!!errors.phoneNumber}
               errorMessage={t("errors.phoneNumberError")}
               controlClassName="control"
               control={control}
@@ -194,7 +211,7 @@ const ApplicationAlternateContactContact = () => {
               register={register}
               type="email"
               validation={isAdvocate ? undefined : { pattern: emailRegex }}
-              error={errors.emailAddress}
+              error={!!errors.emailAddress}
               errorMessage={t("errors.emailAddressError")}
               dataTestId={"app-alternate-email"}
               subNote={"example@mail.com"}
@@ -217,7 +234,7 @@ const ApplicationAlternateContactContact = () => {
                 disabled={isAdvocate}
                 register={register}
                 dataTestId={"app-alternate-mailing-address-street"}
-                error={errors.mailingAddress?.street}
+                error={!!errors.mailingAddress?.street}
                 validation={isAdvocate ? undefined : { maxLength: 64 }}
                 errorMessage={t("errors.maxLength", { length: 64 })}
               />
@@ -229,7 +246,7 @@ const ApplicationAlternateContactContact = () => {
                 dataTestId={"app-alternate-mailing-address-street2"}
                 defaultValue={application.alternateContact?.address?.street2}
                 disabled={isAdvocate}
-                error={errors.mailingAddress?.street2}
+                error={!!errors.mailingAddress?.street2}
                 validation={isAdvocate ? undefined : { maxLength: 64 }}
                 errorMessage={t("errors.maxLength", { length: 64 })}
               />
@@ -242,7 +259,7 @@ const ApplicationAlternateContactContact = () => {
                   register={register}
                   dataTestId={"app-alternate-mailing-address-city"}
                   disabled={isAdvocate}
-                  error={errors.mailingAddress?.city}
+                  error={!!errors.mailingAddress?.city}
                   validation={isAdvocate ? undefined : { maxLength: 64 }}
                   errorMessage={t("errors.maxLength", { length: 64 })}
                 />
@@ -258,7 +275,7 @@ const ApplicationAlternateContactContact = () => {
                   keyPrefix="states"
                   dataTestId={"app-alternate-mailing-address-state"}
                   disabled={isAdvocate}
-                  error={errors.mailingAddress?.state}
+                  error={!!errors.mailingAddress?.state}
                   validation={isAdvocate ? undefined : { maxLength: 64 }}
                   errorMessage={t("errors.maxLength", { length: 64 })}
                 />
@@ -271,7 +288,7 @@ const ApplicationAlternateContactContact = () => {
                 disabled={isAdvocate}
                 register={register}
                 dataTestId={"app-alternate-mailing-address-zip"}
-                error={errors.mailingAddress?.zipCode}
+                error={!!errors.mailingAddress?.zipCode}
                 validation={isAdvocate ? undefined : { maxLength: 10 }}
                 errorMessage={t("errors.maxLength", { length: 10 })}
               />

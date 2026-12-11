@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Application, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { ApplicationStepName, ApplicationStepPendingSave } from "../stepSaveTypes"
 import { StopLightRule, stopLightRules } from "./stopLightRules"
 
 export interface StopLightBanners {
@@ -7,12 +8,12 @@ export interface StopLightBanners {
   banner: StopLightRule | null
 }
 
-export const useStopLightBanners = (
-  stepName: string,
+export const useStopLightBanners = <S extends ApplicationStepName>(
+  stepName: S,
   application: Application,
   listing: Listing,
   enabledRuleKeys: string[],
-  getValues: () => Partial<Application>
+  getPendingSave: () => ApplicationStepPendingSave<S>
 ): StopLightBanners => {
   const rule = stopLightRules.find(
     (rule) => rule.step === stepName && enabledRuleKeys.includes(rule.key)
@@ -22,7 +23,7 @@ export const useStopLightBanners = (
 
   const onFieldBlur = () => {
     if (!rule) return
-    const draftApplication = { ...application, ...getValues() }
+    const draftApplication = { ...application, ...getPendingSave() } as Application
     setBanner(rule.evaluate(draftApplication, listing) ? rule : null)
   }
 

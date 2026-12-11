@@ -11,10 +11,7 @@ import {
   getUniqueUnitTypes,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import {
-  Application,
-  FeatureFlagEnum,
-} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { FieldGroup, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
@@ -29,6 +26,9 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { PreferredUnitSizeSave } from "../../../lib/applications/stepSaveTypes"
+
+type PreferredUnitSizeFormValues = { preferredUnit?: string | string[] }
 
 const ApplicationPreferredUnits = () => {
   const { profile } = useContext(AuthContext)
@@ -36,7 +36,8 @@ const ApplicationPreferredUnits = () => {
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, trigger, getValues } = useForm()
+  const { register, handleSubmit, errors, trigger, getValues } =
+    useForm<PreferredUnitSizeFormValues>()
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -51,24 +52,26 @@ const ApplicationPreferredUnits = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
   const enableUnitGroups = isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableUnitGroups)
 
-  const onSubmit = async (data) => {
+  function buildPendingSave({ preferredUnit }: PreferredUnitSizeFormValues): PreferredUnitSizeSave {
+    return {
+      preferredUnitTypes: createUnitTypeId(
+        Array.isArray(preferredUnit) ? preferredUnit : [preferredUnit]
+      ),
+    }
+  }
+
+  const onSubmit = async (data: PreferredUnitSizeFormValues) => {
     const validation = await trigger()
     if (!validation) return
-    const { preferredUnit } = data
 
-    // save units always as an array (when is only one option, react-hook-form stores an option as string)
-    const preferredUnitTypes = createUnitTypeId(
-      Array.isArray(preferredUnit) ? preferredUnit : [preferredUnit]
-    )
-
-    const pendingSave = { preferredUnitTypes } as Partial<Application>
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
-      application.preferredUnitTypes = preferredUnitTypes
+      application.preferredUnitTypes = pendingSave.preferredUnitTypes
       conductor.sync()
       conductor.routeToNextOrReturnUrl()
     })

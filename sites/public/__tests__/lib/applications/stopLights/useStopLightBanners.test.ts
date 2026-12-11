@@ -6,9 +6,15 @@ import {
   stopLightRules,
 } from "../../../../src/lib/applications/stopLights/stopLightRules"
 import { useStopLightBanners } from "../../../../src/lib/applications/stopLights/useStopLightBanners"
+import {
+  ApplicationStepName,
+  ApplicationStepPendingSave,
+} from "../../../../src/lib/applications/stepSaveTypes"
 
-const STEP = "primaryApplicantName"
-const OTHER_STEP = "income"
+const STEP: ApplicationStepName = "primaryApplicantName"
+const OTHER_STEP: ApplicationStepName = "income"
+
+type PendingSave = ApplicationStepPendingSave<ApplicationStepName>
 
 const registrySnapshot = [...stopLightRules]
 
@@ -41,25 +47,25 @@ const buildRule = (
 const renderBanners = (
   rules: RuleFixture[],
   overrides: {
-    step?: string
+    step?: ApplicationStepName
     application?: Application
     listing?: Listing
     enabledRuleKeys?: string[]
-    getValues?: jest.Mock<Partial<Application>, []>
+    getPendingSave?: jest.Mock<PendingSave, []>
   } = {}
 ) => {
   stopLightRules.splice(0, stopLightRules.length, ...rules)
-  const getValues = overrides.getValues ?? jest.fn<Partial<Application>, []>(() => ({}))
+  const getPendingSave = overrides.getPendingSave ?? jest.fn<PendingSave, []>(() => ({}))
   const hook = renderHook(() =>
     useStopLightBanners(
       overrides.step ?? STEP,
       overrides.application ?? baseApplication,
       overrides.listing ?? baseListing,
       overrides.enabledRuleKeys ?? rules.map((rule) => rule.key),
-      getValues
+      getPendingSave
     )
   )
-  return { ...hook, getValues }
+  return { ...hook, getPendingSave }
 }
 
 afterEach(() => {
@@ -69,14 +75,14 @@ afterEach(() => {
 describe("useStopLightBanners clean blur", () => {
   it("does nothing when no rule targets the step", () => {
     const otherStepRule = buildRule("otherStepRule", "red", true, OTHER_STEP)
-    const { result, getValues } = renderBanners([otherStepRule])
+    const { result, getPendingSave } = renderBanners([otherStepRule])
 
     act(() => {
       result.current.onFieldBlur()
     })
 
     expect(result.current.banner).toBeNull()
-    expect(getValues).not.toHaveBeenCalled()
+    expect(getPendingSave).not.toHaveBeenCalled()
     expect(otherStepRule.evaluate).not.toHaveBeenCalled()
   })
 
@@ -111,15 +117,15 @@ describe("useStopLightBanners triggering blur", () => {
       "red",
       (candidate: Application) => candidate.householdSize > 4
     )
-    const getValues = jest.fn<Partial<Application>, []>(() => ({ householdSize: 5 }))
-    const { result } = renderBanners([tooBig], { getValues })
+    const getPendingSave = jest.fn<PendingSave, []>(() => ({ householdSize: 5 }))
+    const { result } = renderBanners([tooBig], { getPendingSave })
 
     act(() => {
       result.current.onFieldBlur()
     })
     expect(result.current.banner).toEqual(tooBig)
 
-    getValues.mockReturnValue({ householdSize: 2 })
+    getPendingSave.mockReturnValue({ householdSize: 2 })
     act(() => {
       result.current.onFieldBlur()
     })
@@ -134,15 +140,15 @@ describe("useStopLightBanners typing without blur", () => {
       "red",
       (candidate: Application) => candidate.householdSize > 4
     )
-    const getValues = jest.fn<Partial<Application>, []>(() => ({ householdSize: 1 }))
-    const { result, rerender } = renderBanners([tooBig], { getValues })
+    const getPendingSave = jest.fn<PendingSave, []>(() => ({ householdSize: 1 }))
+    const { result, rerender } = renderBanners([tooBig], { getPendingSave })
 
-    getValues.mockReturnValue({ householdSize: 5 })
+    getPendingSave.mockReturnValue({ householdSize: 5 })
     rerender()
-    getValues.mockReturnValue({ householdSize: 9 })
+    getPendingSave.mockReturnValue({ householdSize: 9 })
     rerender()
 
-    expect(getValues).not.toHaveBeenCalled()
+    expect(getPendingSave).not.toHaveBeenCalled()
     expect(tooBig.evaluate).not.toHaveBeenCalled()
     expect(result.current.banner).toBeNull()
   })
@@ -153,13 +159,13 @@ describe("useStopLightBanners typing without blur", () => {
       "red",
       (candidate: Application) => candidate.householdSize > 4
     )
-    const getValues = jest.fn<Partial<Application>, []>(() => ({ householdSize: 5 }))
-    const { result, rerender } = renderBanners([tooBig], { getValues })
+    const getPendingSave = jest.fn<PendingSave, []>(() => ({ householdSize: 5 }))
+    const { result, rerender } = renderBanners([tooBig], { getPendingSave })
 
     act(() => {
       result.current.onFieldBlur()
     })
-    getValues.mockReturnValue({ householdSize: 2 })
+    getPendingSave.mockReturnValue({ householdSize: 2 })
     rerender()
 
     expect(tooBig.evaluate).toHaveBeenCalledTimes(1)

@@ -9,8 +9,10 @@ import {
   AuthContext,
 } from "@bloom-housing/shared-helpers"
 import {
+  AddressCreate,
   FeatureFlagEnum,
   HouseholdMember,
+  HouseholdMemberCreate,
   HouseholdMemberRelationship,
   HouseholdMemberUpdate,
   YesNoEnum,
@@ -37,6 +39,25 @@ import { AppSubmissionContext } from "../../../lib/applications/AppSubmissionCon
 import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+
+type AddressFields = Pick<AddressCreate, "street" | "street2" | "city" | "state" | "zipCode">
+
+type HouseholdMemberFormValues = Pick<
+  HouseholdMemberCreate,
+  | "firstName"
+  | "middleName"
+  | "lastName"
+  | "birthMonth"
+  | "birthDay"
+  | "birthYear"
+  | "sameAddress"
+  | "relationship"
+  | "workInRegion"
+  | "fullTimeStudent"
+> & {
+  householdMemberAddress?: AddressFields
+  householdMemberWorkAddress?: AddressFields
+}
 
 export class Member implements HouseholdMemberUpdate {
   constructor(orderId: number) {
@@ -119,10 +140,10 @@ const ApplicationMember = () => {
   }
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, watch, trigger } = useForm({
+  const { register, handleSubmit, errors, watch, trigger } = useForm<HouseholdMemberFormValues>({
     shouldFocusError: false,
   })
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: HouseholdMemberFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
@@ -238,7 +259,7 @@ const ApplicationMember = () => {
                 label={t("application.contact.givenName")}
                 defaultValue={member.firstName}
                 validation={{ required: true, maxLength: 64 }}
-                error={errors.firstName}
+                error={!!errors.firstName}
                 errorMessage={
                   errors.firstName?.type === "maxLength"
                     ? t("errors.maxLength", { length: 64 })
@@ -254,7 +275,7 @@ const ApplicationMember = () => {
                 label={t("application.name.middleNameOptional")}
                 defaultValue={member.middleName}
                 validation={{ maxLength: 64 }}
-                error={errors.middleName}
+                error={!!errors.middleName}
                 errorMessage={t("errors.maxLength", { length: 64 })}
                 register={register}
                 dataTestId={"app-household-member-middle-name"}
@@ -266,7 +287,7 @@ const ApplicationMember = () => {
                 label={t("application.contact.familyName")}
                 defaultValue={member.lastName}
                 validation={{ required: true, maxLength: 64 }}
-                error={errors.lastName}
+                error={!!errors.lastName}
                 errorMessage={
                   errors.lastName?.type === "maxLength"
                     ? t("errors.maxLength", { length: 64 })
@@ -306,7 +327,7 @@ const ApplicationMember = () => {
                 type="radio"
                 register={register}
                 validation={{ required: true }}
-                error={errors.sameAddress}
+                error={!!errors.sameAddress}
                 errorMessage={t("errors.selectOption")}
                 fields={sameAddressOptions}
                 dataTestId={"app-household-member-same-address"}
@@ -326,7 +347,7 @@ const ApplicationMember = () => {
                         ? t("errors.maxLength", { length: 64 })
                         : t("errors.streetError")
                     }
-                    error={errors.householdMemberAddress?.street}
+                    error={!!errors.householdMemberAddress?.street}
                     register={register}
                     dataTestId={"app-household-member-address-street"}
                     label={t("application.contact.streetAddress")}
@@ -337,7 +358,7 @@ const ApplicationMember = () => {
                     name="householdMemberAddress.street2"
                     label={t("application.contact.apt")}
                     defaultValue={member.householdMemberAddress.street2}
-                    error={errors.householdMemberAddress?.street2}
+                    error={!!errors.householdMemberAddress?.street2}
                     validation={{ maxLength: 64 }}
                     errorMessage={t("errors.maxLength", { length: 64 })}
                     register={register}
@@ -356,7 +377,7 @@ const ApplicationMember = () => {
                           ? t("errors.maxLength", { length: 64 })
                           : t("errors.cityError")
                       }
-                      error={errors.householdMemberAddress?.city}
+                      error={!!errors.householdMemberAddress?.city}
                       register={register}
                       dataTestId={"app-household-member-address-city"}
                     />
@@ -367,7 +388,7 @@ const ApplicationMember = () => {
                       label={t("application.contact.state")}
                       defaultValue={member.householdMemberAddress.state}
                       validation={{ required: true, maxLength: 64 }}
-                      error={errors.householdMemberAddress?.state}
+                      error={!!errors.householdMemberAddress?.state}
                       errorMessage={
                         errors.householdMemberAddress?.state?.type === "maxLength"
                           ? t("errors.maxLength", { length: 64 })
@@ -387,7 +408,7 @@ const ApplicationMember = () => {
                     label={t("application.contact.zip")}
                     defaultValue={member.householdMemberAddress.zipCode}
                     validation={{ required: true, maxLength: 10 }}
-                    error={errors.householdMemberAddress?.zipCode}
+                    error={!!errors.householdMemberAddress?.zipCode}
                     errorMessage={
                       errors.householdMemberAddress?.zipCode?.type === "maxLength"
                         ? t("errors.maxLength", { length: 10 })
@@ -418,7 +439,7 @@ const ApplicationMember = () => {
                   type="radio"
                   register={register}
                   validation={{ required: true }}
-                  error={errors.workInRegion}
+                  error={!!errors.workInRegion}
                   errorMessage={t("errors.selectOption")}
                   fields={workInRegionOptions}
                   dataTestId={"app-household-member-work-in-region"}
@@ -435,7 +456,7 @@ const ApplicationMember = () => {
                       name="householdMemberWorkAddress.street"
                       label={t("application.contact.streetAddress")}
                       validation={{ required: true, maxLength: 64 }}
-                      error={errors.householdMemberWorkAddress?.street}
+                      error={!!errors.householdMemberWorkAddress?.street}
                       errorMessage={
                         errors.householdMemberWorkAddress?.street?.type === "maxLength"
                           ? t("errors.maxLength", { length: 64 })
@@ -449,7 +470,7 @@ const ApplicationMember = () => {
                       id="householdMemberWorkAddress.street2"
                       name="householdMemberWorkAddress.street2"
                       label={t("application.contact.apt")}
-                      error={errors.householdMemberWorkAddress?.street2}
+                      error={!!errors.householdMemberWorkAddress?.street2}
                       errorMessage={t("errors.maxLength", { length: 64 })}
                       validation={{ maxLength: 64 }}
                       register={register}
@@ -462,7 +483,7 @@ const ApplicationMember = () => {
                         name="householdMemberWorkAddress.city"
                         label={t("application.contact.city")}
                         validation={{ required: true, maxLength: 64 }}
-                        error={errors.householdMemberWorkAddress?.city}
+                        error={!!errors.householdMemberWorkAddress?.city}
                         errorMessage={
                           errors.householdMemberWorkAddress?.city?.type === "maxLength"
                             ? t("errors.maxLength", { length: 64 })
@@ -477,7 +498,7 @@ const ApplicationMember = () => {
                         name="householdMemberWorkAddress.state"
                         label={t("application.contact.state")}
                         validation={{ required: true, maxLength: 64 }}
-                        error={errors.householdMemberWorkAddress?.state}
+                        error={!!errors.householdMemberWorkAddress?.state}
                         errorMessage={
                           errors.householdMemberWorkAddress?.state?.type === "maxLength"
                             ? t("errors.maxLength", { length: 64 })
@@ -496,7 +517,7 @@ const ApplicationMember = () => {
                       name="householdMemberWorkAddress.zipCode"
                       label={t("application.contact.zip")}
                       validation={{ required: true, maxLength: 10 }}
-                      error={errors.householdMemberWorkAddress?.zipCode}
+                      error={!!errors.householdMemberWorkAddress?.zipCode}
                       errorMessage={
                         errors.householdMemberWorkAddress?.zipCode?.type === "maxLength"
                           ? t("errors.maxLength", { length: 10 })
@@ -555,7 +576,7 @@ const ApplicationMember = () => {
                   type="radio"
                   register={register}
                   validation={{ required: true }}
-                  error={errors.fullTimeStudent}
+                  error={!!errors.fullTimeStudent}
                   errorMessage={t("errors.selectOption")}
                   fields={fullTimeStudentOptions}
                   dataTestId={"app-household-member-full-time-student"}

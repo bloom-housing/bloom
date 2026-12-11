@@ -27,6 +27,11 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { VouchersSubsidiesSave } from "../../../lib/applications/stepSaveTypes"
+
+type VouchersSubsidiesFormValues = { incomeVouchers?: string | string[] } & Partial<
+  Record<`incomeVouchers-${string}`, string | false>
+>
 
 const ApplicationVouchers = () => {
   const { profile } = useContext(AuthContext)
@@ -44,20 +49,21 @@ const ApplicationVouchers = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, trigger, setValue } = useForm({
-    defaultValues: enableMultiselectVoucherQuestion
-      ? {
-          incomeVouchers: application.incomeVouchers ?? [],
-        }
-      : {
-          incomeVouchers: application.incomeVouchers?.includes("incomeVoucher")
-            ? "incomeVoucher"
-            : application.incomeVouchers?.includes("none")
-            ? "none"
-            : undefined,
-        },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, trigger, setValue } =
+    useForm<VouchersSubsidiesFormValues>({
+      defaultValues: enableMultiselectVoucherQuestion
+        ? {
+            incomeVouchers: application.incomeVouchers ?? [],
+          }
+        : {
+            incomeVouchers: application.incomeVouchers?.includes("incomeVoucher")
+              ? "incomeVoucher"
+              : application.incomeVouchers?.includes("none")
+              ? "none"
+              : undefined,
+          },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -72,20 +78,22 @@ const ApplicationVouchers = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
-  const onSubmit = async (data) => {
+  const buildPendingSave = (data: VouchersSubsidiesFormValues): VouchersSubsidiesSave => {
+    if (enableMultiselectVoucherQuestion) {
+      const selected = Object.values(data).filter((val) => val !== false)
+      return { incomeVouchers: selected as string[] }
+    }
+    return { incomeVouchers: data?.incomeVouchers ? [data.incomeVouchers as string] : [] }
+  }
+
+  const onSubmit = async (data: VouchersSubsidiesFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
-    let pendingSave: { incomeVouchers: string[] }
-    if (enableMultiselectVoucherQuestion) {
-      const selected = Object.values(data).filter((val) => val !== false)
-      pendingSave = { incomeVouchers: selected as string[] }
-    } else {
-      pendingSave = { incomeVouchers: data?.incomeVouchers ? [data.incomeVouchers] : [] }
-    }
+    const pendingSave = buildPendingSave(data)
 
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
@@ -232,7 +240,7 @@ const ApplicationVouchers = () => {
                   type="radio"
                   name="incomeVouchers"
                   groupNote={t("t.pleaseSelectOne")}
-                  error={errors.incomeVouchers}
+                  error={!!errors.incomeVouchers}
                   errorMessage={t("errors.selectAnOption")}
                   register={register}
                   fields={[

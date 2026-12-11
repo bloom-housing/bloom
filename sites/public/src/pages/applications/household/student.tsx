@@ -23,6 +23,9 @@ import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { HouseholdStudentSave } from "../../../lib/applications/stepSaveTypes"
+
+type HouseholdStudentFormValues = { householdStudent?: "true" | "false" }
 
 const ApplicationHouseholdStudent = () => {
   const { profile } = useContext(AuthContext)
@@ -34,10 +37,11 @@ const ApplicationHouseholdStudent = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, trigger } = useForm<Record<string, any>>({
-    defaultValues: { householdStudent: application.householdStudent?.toString() },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, trigger } =
+    useForm<HouseholdStudentFormValues>({
+      defaultValues: { householdStudent: application.householdStudent?.toString() },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -52,14 +56,17 @@ const ApplicationHouseholdStudent = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
-  const onSubmit = async (data) => {
+  function buildPendingSave(data: HouseholdStudentFormValues): HouseholdStudentSave {
+    return { householdStudent: data.householdStudent === "true" }
+  }
+
+  const onSubmit = async (data: HouseholdStudentFormValues) => {
     const validation = await trigger()
     if (!validation) return
-    const { householdStudent } = data
-    const pendingSave = { householdStudent: householdStudent === "true" }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.completeSection(2)
@@ -130,7 +137,7 @@ const ApplicationHouseholdStudent = () => {
                 type="radio"
                 name="householdStudent"
                 groupNote={t("t.pleaseSelectOne")}
-                error={errors.householdStudent}
+                error={!!errors.householdStudent}
                 errorMessage={t("errors.selectAnOption")}
                 register={register}
                 fields={householdStudentValues}

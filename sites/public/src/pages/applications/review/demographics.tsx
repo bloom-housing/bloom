@@ -4,7 +4,7 @@ import { useRouter } from "next/router"
 import { Field, FieldGroup, Select, t } from "@bloom-housing/ui-components"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
-  Application,
+  DemographicCreate,
   FeatureFlagEnum,
   MultiselectQuestionsApplicationSectionEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
@@ -29,11 +29,19 @@ import FormsLayout from "../../../layouts/forms"
 import { isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { DemographicsSave } from "../../../lib/applications/stepSaveTypes"
 import { UserStatus } from "../../../lib/constants"
 import ApplicationFormLayout from "../../../layouts/application-form"
 import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
 import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
+
+type DemographicsFormValues = Pick<
+  DemographicCreate,
+  "ethnicity" | "gender" | "sexualOrientation" | "spokenLanguage"
+> &
+  Partial<Pick<DemographicCreate, "race" | "howDidYouHear">> &
+  Partial<Record<`race-${string}`, string | boolean>> & { spokenLanguageNotListed?: string }
 
 const ApplicationDemographics = () => {
   const { profile } = useContext(AuthContext)
@@ -47,7 +55,7 @@ const ApplicationDemographics = () => {
     currentPageSection += 1
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, watch, getValues } = useForm<Record<string, any>>({
+  const { register, handleSubmit, watch, getValues } = useForm<DemographicsFormValues>({
     defaultValues: {
       ethnicity: application.demographics?.ethnicity,
       race: application.demographics?.race,
@@ -67,7 +75,7 @@ const ApplicationDemographics = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
   const spokenLanguageValue: string = watch(
@@ -75,8 +83,8 @@ const ApplicationDemographics = () => {
     application.demographics?.spokenLanguage
   )
 
-  const onSubmit = (data) => {
-    const pendingSave = {
+  function buildPendingSave(data: DemographicsFormValues): DemographicsSave {
+    return {
       demographics: {
         ethnicity: data.ethnicity || "",
         gender: enableGenderQuestion ? data.gender : "",
@@ -89,7 +97,11 @@ const ApplicationDemographics = () => {
             : data.spokenLanguage
           : "",
       },
-    } as Partial<Application>
+    }
+  }
+
+  const onSubmit = (data: DemographicsFormValues) => {
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.routeToNextOrReturnUrl()

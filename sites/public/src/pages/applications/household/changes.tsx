@@ -21,6 +21,9 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { HouseholdChangesSave } from "../../../lib/applications/stepSaveTypes"
+
+type HouseholdChangesFormValues = { householdExpectingChanges?: "true" | "false" }
 
 const ApplicationHouseholdChanges = () => {
   const { profile } = useContext(AuthContext)
@@ -28,10 +31,13 @@ const ApplicationHouseholdChanges = () => {
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, getValues, trigger } = useForm<Record<string, any>>({
-    defaultValues: { householdExpectingChanges: application.householdExpectingChanges?.toString() },
-    shouldFocusError: false,
-  })
+  const { register, handleSubmit, errors, getValues, trigger } =
+    useForm<HouseholdChangesFormValues>({
+      defaultValues: {
+        householdExpectingChanges: application.householdExpectingChanges?.toString(),
+      },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -46,13 +52,15 @@ const ApplicationHouseholdChanges = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
-  const onSubmit = async (data) => {
+  function buildPendingSave(data: HouseholdChangesFormValues): HouseholdChangesSave {
+    return { householdExpectingChanges: data.householdExpectingChanges === "true" }
+  }
+  const onSubmit = async (data: HouseholdChangesFormValues) => {
     const validation = await trigger()
     if (!validation) return
-    const { householdExpectingChanges } = data
-    const pendingSave = { householdExpectingChanges: householdExpectingChanges === "true" }
+    const pendingSave = buildPendingSave(data)
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.sync()
@@ -121,7 +129,7 @@ const ApplicationHouseholdChanges = () => {
                 type="radio"
                 name="householdExpectingChanges"
                 groupNote={t("t.pleaseSelectOne")}
-                error={errors.householdExpectingChanges}
+                error={!!errors.householdExpectingChanges}
                 errorMessage={t("errors.selectAnOption")}
                 register={register}
                 fields={householdChangesValues}

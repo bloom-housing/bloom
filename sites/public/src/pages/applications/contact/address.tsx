@@ -16,7 +16,12 @@ import {
 import { Field, FieldGroup, PhoneField, Select, t } from "@bloom-housing/ui-components"
 import { FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import {
+  AddressCreate,
+  ApplicantCreate,
+  ApplicationCreate,
+  FeatureFlagEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import {
   FoundAddress,
@@ -34,6 +39,27 @@ import { UserStatus } from "../../../lib/constants"
 import { disableContactFormOption, isFeatureFlagOn } from "../../../lib/helpers"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { PrimaryApplicantAddressSave } from "../../../lib/applications/stepSaveTypes"
+
+type AddressFields = Pick<AddressCreate, "street" | "street2" | "city" | "state" | "zipCode">
+
+type PrimaryApplicantAddressFormValues = Pick<
+  ApplicationCreate,
+  | "additionalPhone"
+  | "additionalPhoneNumber"
+  | "additionalPhoneNumberType"
+  | "sendMailToMailingAddress"
+  | "contactPreferences"
+> & {
+  applicant: Pick<
+    ApplicantCreate,
+    "phoneNumber" | "phoneNumberType" | "noPhone" | "workInRegion" | "fullTimeStudent"
+  > & {
+    applicantAddress: AddressFields
+    applicantWorkAddress?: AddressFields
+  }
+  applicationsMailingAddress?: AddressFields
+}
 
 const ApplicationAddress = () => {
   const { profile } = useContext(AuthContext)
@@ -53,26 +79,26 @@ const ApplicationAddress = () => {
   )
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { control, register, handleSubmit, setValue, watch, errors, trigger, getValues } = useForm<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    Record<string, any>
-  >({
-    defaultValues: {
-      "applicant.phoneNumber": application.applicant.phoneNumber,
-      "applicant.noPhone": application.applicant.noPhone,
-      additionalPhone: application.additionalPhone,
-      "applicant.phoneNumberType": application.applicant.phoneNumberType,
-      "applicant.applicantAddress.state": application.applicant?.applicantAddress?.state,
-      sendMailToMailingAddress: application.sendMailToMailingAddress,
-      ...(!disableWorkInRegion && {
-        "applicant.workInRegion": application.applicant.workInRegion,
-      }),
-      ...(enableFullTimeStudentQuestion && {
-        "applicant.fullTimeStudent": application.applicant.fullTimeStudent,
-      }),
-    },
-    shouldFocusError: false,
-  })
+  const { control, register, handleSubmit, setValue, watch, errors, trigger, getValues } =
+    useForm<PrimaryApplicantAddressFormValues>({
+      defaultValues: {
+        applicant: {
+          phoneNumber: application.applicant.phoneNumber,
+          noPhone: application.applicant.noPhone,
+          phoneNumberType: application.applicant.phoneNumberType,
+          applicantAddress: { state: application.applicant?.applicantAddress?.state },
+          ...(!disableWorkInRegion && {
+            workInRegion: application.applicant.workInRegion,
+          }),
+          ...(enableFullTimeStudentQuestion && {
+            fullTimeStudent: application.applicant.fullTimeStudent,
+          }),
+        },
+        additionalPhone: application.additionalPhone,
+        sendMailToMailingAddress: application.sendMailToMailingAddress,
+      },
+      shouldFocusError: false,
+    })
   const router = useRouter()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
@@ -87,7 +113,7 @@ const ApplicationAddress = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => buildPendingSave(getValues())
   )
 
   const applyAnswers = (target, data, verifiedAddress?: FoundAddress["newAddress"]) => {
@@ -118,13 +144,16 @@ const ApplicationAddress = () => {
     }
   }
 
-  const buildPendingSave = (data, verifiedAddress?: FoundAddress["newAddress"]) => {
+  const buildPendingSave = (
+    data: PrimaryApplicantAddressFormValues,
+    verifiedAddress?: FoundAddress["newAddress"]
+  ): PrimaryApplicantAddressSave => {
     const draft = JSON.parse(JSON.stringify(application))
     applyAnswers(draft, JSON.parse(JSON.stringify(data)), verifiedAddress)
     return draft
   }
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: PrimaryApplicantAddressFormValues) => {
     const validation = await trigger()
     if (!validation) return
 
@@ -240,7 +269,7 @@ const ApplicationAddress = () => {
                   required={true}
                   id="applicant.phoneNumber"
                   name="applicant.phoneNumber"
-                  error={!noPhone ? errors.applicant?.phoneNumber : false}
+                  error={!noPhone ? !!errors.applicant?.phoneNumber : false}
                   errorMessage={t("errors.phoneNumberError")}
                   controlClassName="control"
                   control={control}
@@ -257,7 +286,7 @@ const ApplicationAddress = () => {
                   disabled={clientLoaded && noPhone}
                   validation={{ required: !noPhone }}
                   defaultValue={application.applicant.phoneNumberType}
-                  error={!noPhone && errors.applicant?.phoneNumberType}
+                  error={!noPhone && !!errors.applicant?.phoneNumberType}
                   errorMessage={t("errors.phoneNumberTypeError")}
                   register={register}
                   controlClassName="control"
@@ -316,7 +345,7 @@ const ApplicationAddress = () => {
                       name="additionalPhoneNumber"
                       label={t("application.contact.secondNumber")}
                       required={true}
-                      error={errors.additionalPhoneNumber}
+                      error={!!errors.additionalPhoneNumber}
                       errorMessage={t("errors.phoneNumberError")}
                       control={control}
                       defaultValue={application.additionalPhoneNumber}
@@ -329,7 +358,7 @@ const ApplicationAddress = () => {
                       name="additionalPhoneNumberType"
                       defaultValue={application.additionalPhoneNumberType}
                       validation={{ required: true }}
-                      error={errors?.additionalPhoneNumberType}
+                      error={!!errors?.additionalPhoneNumberType}
                       errorMessage={t("errors.phoneNumberTypeError")}
                       register={register}
                       controlClassName="control"
@@ -345,7 +374,9 @@ const ApplicationAddress = () => {
             <CardSection divider={"inset"}>
               <fieldset>
                 <legend
-                  className={`text__caps-spaced ${errors.applicant?.address ? "text-alert" : ""}`}
+                  className={`text__caps-spaced ${
+                    errors.applicant?.applicantAddress ? "text-alert" : ""
+                  }`}
                 >
                   {t("application.contact.yourAddress")}
                 </legend>
@@ -361,11 +392,11 @@ const ApplicationAddress = () => {
                   defaultValue={application.applicant?.applicantAddress?.street}
                   validation={{ required: true, maxLength: 64 }}
                   errorMessage={
-                    errors.applicant?.address?.street?.type === "maxLength"
+                    errors.applicant?.applicantAddress?.street?.type === "maxLength"
                       ? t("errors.maxLength", { length: 64 })
                       : t("errors.streetError")
                   }
-                  error={errors.applicant?.applicantAddress?.street}
+                  error={!!errors.applicant?.applicantAddress?.street}
                   register={register}
                   dataTestId={"app-primary-address-street"}
                 />
@@ -377,7 +408,7 @@ const ApplicationAddress = () => {
                   defaultValue={application.applicant?.applicantAddress?.street2}
                   register={register}
                   dataTestId={"app-primary-address-street2"}
-                  error={errors.applicant?.applicantAddress?.street2}
+                  error={!!errors.applicant?.applicantAddress?.street2}
                   validation={{ maxLength: 64 }}
                   errorMessage={t("errors.maxLength", { length: 64 })}
                 />
@@ -390,11 +421,11 @@ const ApplicationAddress = () => {
                     defaultValue={application.applicant?.applicantAddress?.city}
                     validation={{ required: true, maxLength: 64 }}
                     errorMessage={
-                      errors.applicant?.address?.city?.type === "maxLength"
+                      errors.applicant?.applicantAddress?.city?.type === "maxLength"
                         ? t("errors.maxLength", { length: 64 })
                         : t("errors.cityError")
                     }
-                    error={errors.applicant?.applicantAddress?.city}
+                    error={!!errors.applicant?.applicantAddress?.city}
                     register={register}
                     dataTestId={"app-primary-address-city"}
                   />
@@ -404,7 +435,7 @@ const ApplicationAddress = () => {
                     name="applicant.applicantAddress.state"
                     label={t("application.contact.state")}
                     validation={{ required: true, maxLength: 64 }}
-                    error={errors.applicant?.applicantAddress?.state}
+                    error={!!errors.applicant?.applicantAddress?.state}
                     errorMessage={
                       errors.applicant?.applicantAddress?.state?.type === "maxLength"
                         ? t("errors.maxLength", { length: 64 })
@@ -428,7 +459,7 @@ const ApplicationAddress = () => {
                       ? t("errors.maxLength", { length: 10 })
                       : t("errors.zipCodeError")
                   }
-                  error={errors.applicant?.applicantAddress?.zipCode}
+                  error={!!errors.applicant?.applicantAddress?.zipCode}
                   register={register}
                   dataTestId={"app-primary-address-zip"}
                 />
@@ -464,7 +495,7 @@ const ApplicationAddress = () => {
                     defaultValue={application.applicationsMailingAddress?.street}
                     label={t("application.contact.streetAddress")}
                     validation={{ required: true, maxLength: 64 }}
-                    error={errors.applicationsMailingAddress?.street}
+                    error={!!errors.applicationsMailingAddress?.street}
                     errorMessage={
                       errors.applicationsMailingAddress?.street?.type === "maxLength"
                         ? t("errors.maxLength", { length: 64 })
@@ -482,7 +513,7 @@ const ApplicationAddress = () => {
                     register={register}
                     dataTestId={"app-primary-mailing-address-street2"}
                     validation={{ maxLength: 64 }}
-                    error={errors.applicationsMailingAddress?.street2}
+                    error={!!errors.applicationsMailingAddress?.street2}
                     errorMessage={t("errors.maxLength", { length: 64 })}
                   />
 
@@ -493,7 +524,7 @@ const ApplicationAddress = () => {
                       label={t("application.contact.city")}
                       defaultValue={application.applicationsMailingAddress?.city}
                       validation={{ required: true, maxLength: 64 }}
-                      error={errors.applicationsMailingAddress?.city}
+                      error={!!errors.applicationsMailingAddress?.city}
                       errorMessage={
                         errors.applicationsMailingAddress?.city?.type === "maxLength"
                           ? t("errors.maxLength", { length: 64 })
@@ -514,7 +545,7 @@ const ApplicationAddress = () => {
                           ? t("errors.maxLength", { length: 64 })
                           : t("errors.stateError")
                       }
-                      error={errors.applicationsMailingAddress?.state}
+                      error={!!errors.applicationsMailingAddress?.state}
                       register={register}
                       controlClassName="control"
                       options={stateKeys}
@@ -529,7 +560,7 @@ const ApplicationAddress = () => {
                     label={t("application.contact.zip")}
                     defaultValue={application.applicationsMailingAddress?.zipCode}
                     validation={{ required: true, maxLength: 10 }}
-                    error={errors.applicationsMailingAddress?.zipCode}
+                    error={!!errors.applicationsMailingAddress?.zipCode}
                     errorMessage={
                       errors.applicationsMailingAddress?.zipCode?.type === "maxLength"
                         ? t("errors.maxLength", { length: 10 })
@@ -557,7 +588,7 @@ const ApplicationAddress = () => {
                     fields={contactPreferencesOptions}
                     type="checkbox"
                     validation={{ required: true }}
-                    error={errors?.contactPreferences}
+                    error={!!errors?.contactPreferences}
                     errorMessage={t("errors.selectAtLeastOne")}
                     register={register}
                     dataTestId={"app-primary-contact-preference"}
@@ -595,7 +626,7 @@ const ApplicationAddress = () => {
                     label={t("t.yes")}
                     register={register}
                     validation={{ required: true }}
-                    error={errors?.applicant?.workInRegion}
+                    error={!!errors?.applicant?.workInRegion}
                     inputProps={{
                       value: "yes",
                       defaultChecked: application.applicant.workInRegion == "yes",
@@ -611,7 +642,7 @@ const ApplicationAddress = () => {
                     label={t("t.no")}
                     register={register}
                     validation={{ required: true }}
-                    error={errors?.applicant?.workInRegion}
+                    error={!!errors?.applicant?.workInRegion}
                     inputProps={{
                       value: "no",
                       defaultChecked: application.applicant.workInRegion == "no",
@@ -638,7 +669,7 @@ const ApplicationAddress = () => {
                         name="applicant.applicantWorkAddress.street"
                         defaultValue={application.applicant?.applicantWorkAddress?.street}
                         validation={{ required: true, maxLength: 64 }}
-                        error={errors.applicant?.applicantWorkAddress?.street}
+                        error={!!errors.applicant?.applicantWorkAddress?.street}
                         errorMessage={
                           errors.applicant?.applicantWorkAddress?.street?.type === "maxLength"
                             ? t("errors.maxLength", { length: 64 })
@@ -655,7 +686,7 @@ const ApplicationAddress = () => {
                         label={t("application.contact.apt")}
                         defaultValue={application.applicant?.applicantWorkAddress?.street2}
                         register={register}
-                        error={errors.applicant?.applicantWorkAddress?.street2}
+                        error={!!errors.applicant?.applicantWorkAddress?.street2}
                         validation={{ maxLength: 64 }}
                         errorMessage={"errors.maxLength"}
                         dataTestId={"app-primary-work-address-street2"}
@@ -668,7 +699,7 @@ const ApplicationAddress = () => {
                           label={t("application.contact.city")}
                           defaultValue={application.applicant?.applicantWorkAddress?.city}
                           validation={{ required: true, maxLength: 64 }}
-                          error={errors.applicant?.applicantWorkAddress?.city}
+                          error={!!errors.applicant?.applicantWorkAddress?.city}
                           errorMessage={
                             errors.applicant?.applicantWorkAddress?.city?.type === "maxLength"
                               ? t("errors.maxLength", { length: 64 })
@@ -684,7 +715,7 @@ const ApplicationAddress = () => {
                           label={t("application.contact.state")}
                           defaultValue={application.applicant?.applicantWorkAddress?.state}
                           validation={{ required: true, maxLength: 64 }}
-                          error={errors.applicant?.applicantWorkAddress?.state}
+                          error={!!errors.applicant?.applicantWorkAddress?.state}
                           errorMessage={
                             errors.applicant?.applicantWorkAddress?.state?.type === "maxLength"
                               ? t("errors.maxLength", { length: 64 })
@@ -704,7 +735,7 @@ const ApplicationAddress = () => {
                         label={t("application.contact.zip")}
                         defaultValue={application.applicant?.applicantWorkAddress?.zipCode}
                         validation={{ required: true, maxLength: 10 }}
-                        error={errors.applicant?.applicantWorkAddress?.zipCode}
+                        error={!!errors.applicant?.applicantWorkAddress?.zipCode}
                         errorMessage={
                           errors.applicant?.applicantWorkAddress?.zipCode?.type === "maxLength"
                             ? t("errors.maxLength", { length: 10 })
@@ -737,7 +768,7 @@ const ApplicationAddress = () => {
                     label={t("t.yes")}
                     register={register}
                     validation={{ required: true }}
-                    error={errors?.applicant?.fullTimeStudent}
+                    error={!!errors?.applicant?.fullTimeStudent}
                     inputProps={{
                       value: "yes",
                       defaultChecked: application.applicant.fullTimeStudent == "yes",
@@ -753,7 +784,7 @@ const ApplicationAddress = () => {
                     label={t("t.no")}
                     register={register}
                     validation={{ required: true }}
-                    error={errors?.applicant?.fullTimeStudent}
+                    error={!!errors?.applicant?.fullTimeStudent}
                     inputProps={{
                       value: "no",
                       defaultChecked: application.applicant.fullTimeStudent == "no",
