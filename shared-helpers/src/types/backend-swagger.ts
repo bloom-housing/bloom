@@ -4001,6 +4001,31 @@ export class JurisdictionContentService {
   }
 }
 
+export class AutomatedWaitlistService {
+  /**
+   * Move a listing's remaining submitted applications to the waitlist
+   */
+  waitlistApplications(
+    params: {
+      /** requestBody */
+      body?: AutomatedWaitlistDTO
+    } = {} as any,
+    options: IRequestOptions = {}
+  ): Promise<SuccessDTO> {
+    return new Promise((resolve, reject) => {
+      let url = basePath + "/automatedWaitlist/waitlistApplications"
+
+      const configs: IRequestConfig = getConfigs("put", "application/json", url, options)
+
+      let data = params.body
+
+      configs.data = data
+
+      axios(configs, resolve, reject)
+    })
+  }
+}
+
 /** SuccessDTO */
 export interface SuccessDTO {
   /**  */
@@ -11481,6 +11506,15 @@ export interface JurisdictionContentUpdate {
 
   /**  */
   lastUpdatedAt?: Date
+}
+
+/** AutomatedWaitlistDTO */
+export interface AutomatedWaitlistDTO {
+  /**  */
+  listingId: string
+
+  /**  */
+  applicationIds?: string[]
 }
 
 export enum FilterAvailabilityEnum {

@@ -16,6 +16,9 @@ import {
 import { AppModule } from '../../../src/modules/app.module';
 import { PrismaService } from '../../../src/services/prisma.service';
 import { userFactory } from '../../../prisma/seed-helpers/user-factory';
+import { createAllFeatureFlags } from '../../../prisma/seed-helpers/feature-flag-factory';
+import { jurisdictionFactory } from '../../../prisma/seed-helpers/jurisdiction-factory';
+import { FeatureFlagEnum } from '../../../src/enums/feature-flags/feature-flags-enum';
 import { Login } from '../../../src/dtos/auth/login.dto';
 import { listingFactory } from '../../../prisma/seed-helpers/listing-factory';
 import { amiChartFactory } from '../../../prisma/seed-helpers/ami-chart-factory';
@@ -63,6 +66,8 @@ import {
   buildApplicationUpdateMock,
   constructFullListingData,
   createSimpleApplication,
+  seedLotteryRun,
+  waitForMockCall,
 } from './helpers';
 import { ApplicationFlaggedSetService } from '../../../src/services/application-flagged-set.service';
 import { PublicUserUpdate } from '../../../src/dtos/users/public-user-update.dto';
@@ -73,6 +78,7 @@ const testCronJobService = {
 };
 
 const testEmailService = {
+  automatedWaitlistComplete: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -128,6 +134,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
   let closedUserListingId2 = '';
   let userListingToBeDeleted = '';
   let listingMultiselectQuestion = '';
+  let partnerUserId = '';
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -217,6 +224,7 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         confirmedAt: new Date(),
       }),
     });
+    partnerUserId = storedUser.id;
     const resLogIn = await request(app.getHttpServer())
       .post('/auth/login')
       .set({ passkey: process.env.API_PASS_KEY || '' })
@@ -1691,6 +1699,53 @@ describe('Testing Permission-ing of endpoints as partner with correct listing', 
         .send(body)
         .set('Cookie', cookies)
         .expect(403);
+    });
+  });
+
+  describe('Testing automated waitlist endpoints', () => {
+    it('should succeed for waitlistApplications endpoint on own listing', async () => {
+      await seedLotteryRun(prisma, closedUserListingId);
+      testEmailService.automatedWaitlistComplete.mockClear();
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/waitlistApplications')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({ listingId: closedUserListingId })
+        .set('Cookie', cookies)
+        .expect(200);
+
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
+    });
+
+    it('should succeed for waitlistApplications endpoint with disablePartnerPublicListingEdits on', async () => {
+      await createAllFeatureFlags(prisma);
+      const flaggedJurisdiction = await prisma.jurisdictions.create({
+        data: jurisdictionFactory(
+          `automated waitlist partner flag ${randomUUID()}`,
+          { featureFlags: [FeatureFlagEnum.disablePartnerPublicListingEdits] },
+        ),
+      });
+      await reservedCommunityTypeFactoryAll(flaggedJurisdiction.id, prisma);
+      const listing = await prisma.listings.create({
+        data: await listingFactory(flaggedJurisdiction.id, prisma, {
+          status: ListingsStatusEnum.active,
+        }),
+      });
+      await prisma.userAccounts.update({
+        where: { id: partnerUserId },
+        data: { listings: { connect: { id: listing.id } } },
+      });
+      await seedLotteryRun(prisma, listing.id);
+      testEmailService.automatedWaitlistComplete.mockClear();
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/waitlistApplications')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({ listingId: listing.id })
+        .set('Cookie', cookies)
+        .expect(200);
+
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
   });
 });

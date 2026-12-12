@@ -1666,4 +1666,21 @@ describe('Testing Permission-ing of endpoints as Jurisdictional Admin in the wro
         .expect(403);
     });
   });
+
+  describe('Testing automated waitlist endpoints', () => {
+    it('should error as forbidden for waitlistApplications endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/waitlistApplications')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({ listingId: listing.id })
+        .set('Cookie', cookies)
+        .expect(403);
+    });
+  });
 });

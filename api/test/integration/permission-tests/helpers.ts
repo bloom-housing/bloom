@@ -9,6 +9,7 @@ import {
   LanguagesEnum,
   ListingEventsTypeEnum,
   ListingsStatusEnum,
+  LotteryStatusEnum,
   MultiselectQuestionsApplicationSectionEnum,
   MultiselectQuestionsStatusEnum,
   Prisma,
@@ -845,4 +846,37 @@ export const createComplexApplication = async (
       applicant: true,
     },
   });
+};
+
+export const seedLotteryRun = async (
+  prisma: PrismaService,
+  listingId: string,
+): Promise<string> => {
+  await prisma.listings.update({
+    where: { id: listingId },
+    data: {
+      lotteryStatus: LotteryStatusEnum.ran,
+      lotteryLastRunAt: new Date(),
+    },
+  });
+  const application = await prisma.applications.create({
+    data: await applicationFactory({ listingId }),
+  });
+  await prisma.applicationLotteryPositions.create({
+    data: { listingId, applicationId: application.id, ordinal: 1 },
+  });
+  return application.id;
+};
+
+export const waitForMockCall = async (
+  mock: jest.Mock,
+  timeoutMs = 4_000,
+): Promise<void> => {
+  const startedAt = Date.now();
+  while (mock.mock.calls.length === 0) {
+    if (Date.now() - startedAt > timeoutMs) {
+      throw new Error(`Mock was not called within ${timeoutMs}ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 };

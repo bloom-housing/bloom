@@ -30,6 +30,8 @@ import {
   constructFullListingData,
   createSimpleApplication,
   createSimpleListing,
+  seedLotteryRun,
+  waitForMockCall,
 } from './helpers';
 import { addressFactory } from '../../../prisma/seed-helpers/address-factory';
 import { amiChartFactory } from '../../../prisma/seed-helpers/ami-chart-factory';
@@ -76,6 +78,7 @@ const testCronJobService = {
 };
 
 const testEmailService = {
+  automatedWaitlistComplete: jest.fn(),
   confirmation: jest.fn(),
   welcome: jest.fn(),
   invitePartnerUser: jest.fn(),
@@ -1995,6 +1998,27 @@ describe('Testing Permission-ing of endpoints as Jurisdictional Admin in the cor
         .send(body)
         .set('Cookie', cookies)
         .expect(403);
+    });
+  });
+
+  describe('Testing automated waitlist endpoints', () => {
+    it('should succeed for waitlistApplications endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+      await seedLotteryRun(prisma, listing.id);
+      testEmailService.automatedWaitlistComplete.mockClear();
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/waitlistApplications')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({ listingId: listing.id })
+        .set('Cookie', cookies)
+        .expect(200);
+
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
     });
   });
 });

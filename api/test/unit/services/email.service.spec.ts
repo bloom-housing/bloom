@@ -1050,6 +1050,31 @@ describe('Testing email service', () => {
       });
     });
 
+    describe('automatedWaitlistComplete', () => {
+      it('should send a waitlist email with the listing name and moved count and no link', async () => {
+        await service.automatedWaitlistComplete(
+          user,
+          jurisdictionId,
+          'Example Listing',
+          5,
+        );
+
+        expect(sendMock).toHaveBeenCalledTimes(1);
+        const emailMock = sendMock.mock.calls[0][0];
+        expect(emailMock.to).toEqual(user.email);
+        expect(emailMock.subject).toEqual(
+          'Automated waitlist for Example Listing is complete',
+        );
+        expect(emailMock.body).toContain(
+          'The automated waitlist for Example Listing has finished processing.',
+        );
+        expect(emailMock.body).toContain(
+          'Applications moved to the waitlist: 5',
+        );
+        expect(emailMock.body).not.toContain('class="btn');
+      });
+    });
+
     describe('applicationsBulkSuccessWithErrors', () => {
       it('should send a bulk success-with-errors email with interpolated counts', async () => {
         await service.applicationsBulkSuccessWithErrors(
