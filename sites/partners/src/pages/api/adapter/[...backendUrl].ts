@@ -5,6 +5,8 @@ import { wrapper } from "axios-cookiejar-support"
 import { getConfigs } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { maskAxiosResponse } from "@bloom-housing/shared-helpers"
 
+export const config = { api: { bodyParser: { sizeLimit: "10mb" } } }
+
 // all endpoints that return a zip file
 const zipEndpoints = [
   "listings/csv",
@@ -71,7 +73,7 @@ export default async (req: NextApiRequest, res: NextApiResponse) => {
   } catch (e) {
     console.error(
       "partner's backend url adapter error:",
-      e.response ? maskAxiosResponse(e.response) : e
+      e.response ? maskAxiosResponse(e.response) : e.message
     )
     if (e.response) {
       res.statusMessage = e.response.statusText
