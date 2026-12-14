@@ -1604,5 +1604,23 @@ describe('Testing Permission-ing of endpoints as logged out user', () => {
         .send({ listingId: listing.id })
         .expect(401);
     });
+
+    it('should error as unauthorized for bulkUpdateStatus endpoint', async () => {
+      const listing = await prisma.listings.create({
+        data: await listingFactory(jurisdictionId, prisma, {
+          status: 'closed',
+        }),
+      });
+
+      await request(app.getHttpServer())
+        .put('/automatedWaitlist/bulkUpdateStatus')
+        .set({ passkey: process.env.API_PASS_KEY || '' })
+        .send({
+          listingId: listing.id,
+          status: 'declined',
+          applications: [{ id: randomUUID() }],
+        })
+        .expect(401);
+    });
   });
 });

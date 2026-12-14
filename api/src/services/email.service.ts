@@ -709,6 +709,46 @@ export class EmailService {
     );
   }
 
+  public async automatedWaitlistBulkUpdateComplete(
+    user: User,
+    jurisdictionId: IdDTO,
+    listingName: string,
+    counts: { updatedCount: number; skippedCount: number },
+  ) {
+    const jurisdiction = await this.getJurisdiction([jurisdictionId]);
+    await this.loadTranslations(jurisdiction, user.language);
+    await this.send(
+      user.email,
+      jurisdiction.emailFromAddress,
+      this.polyglot.t('automatedWaitlistBulkUpdate.complete.subject', {
+        listingName,
+      }),
+      this.template('automated-waitlist-bulk-update-complete')({
+        bulkUpdateOptions: { listingName, ...counts },
+      }),
+    );
+  }
+
+  public async automatedWaitlistBulkUpdateFailed(
+    user: User,
+    jurisdictionId: IdDTO,
+    listingName: string,
+    counts: { affectedCount: number },
+  ) {
+    const jurisdiction = await this.getJurisdiction([jurisdictionId]);
+    await this.loadTranslations(jurisdiction, user.language);
+    await this.send(
+      user.email,
+      jurisdiction.emailFromAddress,
+      this.polyglot.t('automatedWaitlistBulkUpdate.failed.subject', {
+        listingName,
+      }),
+      this.template('automated-waitlist-bulk-update-failed')({
+        bulkUpdateOptions: { listingName, ...counts },
+      }),
+    );
+  }
+
   public async applicationsBulkSuccessWithErrors(
     user: User,
     jurisdictionId: IdDTO,

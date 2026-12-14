@@ -4024,6 +4024,28 @@ export class AutomatedWaitlistService {
       axios(configs, resolve, reject)
     })
   }
+  /**
+   * Update the status of many applications on a listing and renumber the waitlist
+   */
+  bulkUpdateStatus(
+    params: {
+      /** requestBody */
+      body?: AutomatedWaitlistBulkUpdateDTO
+    } = {} as any,
+    options: IRequestOptions = {}
+  ): Promise<SuccessDTO> {
+    return new Promise((resolve, reject) => {
+      let url = basePath + "/automatedWaitlist/bulkUpdateStatus"
+
+      const configs: IRequestConfig = getConfigs("put", "application/json", url, options)
+
+      let data = params.body
+
+      configs.data = data
+
+      axios(configs, resolve, reject)
+    })
+  }
 }
 
 /** SuccessDTO */
@@ -11515,6 +11537,30 @@ export interface AutomatedWaitlistDTO {
 
   /**  */
   applicationIds?: string[]
+}
+
+/** AutomatedWaitlistBulkUpdateApplicationDTO */
+export interface AutomatedWaitlistBulkUpdateApplicationDTO {
+  /**  */
+  id: string
+
+  /**  */
+  applicationDeclineReason?: ApplicationDeclineReasonEnum
+
+  /**  */
+  applicationDeclineReasonAdditionalDetails?: string
+}
+
+/** AutomatedWaitlistBulkUpdateDTO */
+export interface AutomatedWaitlistBulkUpdateDTO {
+  /**  */
+  listingId: string
+
+  /**  */
+  status: ApplicationStatusEnum
+
+  /**  */
+  applications: AutomatedWaitlistBulkUpdateApplicationDTO[]
 }
 
 export enum FilterAvailabilityEnum {

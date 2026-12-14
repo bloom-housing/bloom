@@ -16,10 +16,19 @@ import { SnapshotCreateService } from './snapshot-create.service';
 import { EmailService } from './email.service';
 import { permissionActions } from '../enums/permissions/permission-actions-enum';
 import { AutomatedWaitlistDTO } from '../dtos/applications/automated-waitlist.dto';
+import { AutomatedWaitlistBulkUpdateDTO } from '../dtos/applications/automated-waitlist-bulk-update.dto';
 import { SuccessDTO } from '../dtos/shared/success.dto';
 import { User } from '../dtos/users/user.dto';
-
-export const WAITLIST_CHUNK_SIZE = 100;
+import {
+  applyWaitlistMoves,
+  assignWaitlistPositions,
+  BulkWaitlistApplication,
+  runInChunks,
+  WaitlistCandidate,
+  WaitlistHolder,
+  WaitlistNumbers,
+  WaitlistPosition,
+} from '../utilities/automated-waitlist-utilities';
 
 export const waitlistApplicationSelect = {
   id: true,
@@ -50,21 +59,6 @@ export type WaitlistApplicationRow = Prisma.ApplicationsGetPayload<{
   select: typeof waitlistApplicationSelect;
 }>;
 
-export type WaitlistCandidate = {
-  id: string;
-  rank: number;
-  hasAccessibilityNeed: boolean;
-};
-
-export type WaitlistHolder = {
-  id: string;
-  rank: number;
-  cuwl: number | null;
-  auwl: number | null;
-};
-
-export type WaitlistPosition = { cuwl: number; auwl: number | null };
-
 const hasAccessibilityNeed = (
   accessibility: WaitlistApplicationRow['accessibility'],
 ): boolean =>
@@ -74,6 +68,13 @@ const hasAccessibilityNeed = (
     accessibility?.hearing ||
     accessibility?.hearingAndVision
   );
+
+export const isPendingReviewOrDuplicate = (
+  application: WaitlistApplicationRow,
+): boolean =>
+  application.markedAsDuplicate ||
+  application.reviewStatus === ApplicationReviewStatusEnum.duplicate ||
+  application.applicationFlaggedSet.length > 0;
 
 /**
  * Splits a listing's applications into the ones to move to the waitlist and the existing
@@ -96,9 +97,7 @@ export const selectAffectedApplications = (
     const isAffected =
       application.status === ApplicationStatusEnum.submitted &&
       (!requestedIds || requestedIds.has(application.id)) &&
-      !application.markedAsDuplicate &&
-      application.reviewStatus !== ApplicationReviewStatusEnum.duplicate &&
-      application.applicationFlaggedSet.length === 0;
+      !isPendingReviewOrDuplicate(application);
 
     if (isAffected) {
       affected.push({
@@ -122,58 +121,49 @@ export const selectAffectedApplications = (
   return { affected, holders };
 };
 
-const numberByRank = (
-  entries: { id: string; rank: number }[],
-): Map<string, number> => {
-  const sorted = [...entries].sort((a, b) => a.rank - b.rank);
-  const numbers = new Map<string, number>();
-  let previousRank: number | undefined;
-  let previousNumber = 0;
-  sorted.forEach((entry, index) => {
-    const number = entry.rank === previousRank ? previousNumber : index + 1;
-    numbers.set(entry.id, number);
-    previousRank = entry.rank;
-    previousNumber = number;
-  });
-  return numbers;
-};
+export const bulkUpdateApplicationSelect = {
+  ...waitlistApplicationSelect,
+  submissionDate: true,
+} satisfies Prisma.ApplicationsSelect;
 
-/**
- * Assigns CUWL to every affected application and AUWL to the affected applications with an
- * accessibility need, counting existing holders without renumbering them.
- */
-export const assignWaitlistPositions = (
-  holders: WaitlistHolder[],
-  affected: WaitlistCandidate[],
-): Map<string, WaitlistPosition> => {
-  const affectedIds = new Set(affected.map((application) => application.id));
-  const otherHolders = holders.filter((h) => !affectedIds.has(h.id));
+export type BulkUpdateApplicationRow = Prisma.ApplicationsGetPayload<{
+  select: typeof bulkUpdateApplicationSelect;
+}>;
 
-  const cuwlNumbers = numberByRank([
-    ...otherHolders.filter((h) => h.cuwl !== null),
-    ...affected,
-  ]);
-  const auwlNumbers = numberByRank([
-    ...otherHolders.filter((h) => h.auwl !== null),
-    ...affected.filter((application) => application.hasAccessibilityNeed),
-  ]);
+export const toBulkWaitlistApplication = (
+  row: BulkUpdateApplicationRow,
+): BulkWaitlistApplication => ({
+  id: row.id,
+  status: row.status,
+  rank: row.applicationLotteryPositions[0]?.ordinal ?? null,
+  submissionDate: row.submissionDate,
+  hasAccessibilityNeed: hasAccessibilityNeed(row.accessibility),
+  cuwl: row.conventionalUnitWaitlistNumber,
+  auwl: row.accessibleUnitWaitlistNumber,
+});
 
-  const affectedPositions = new Map<string, WaitlistPosition>();
-  for (const application of affected) {
-    affectedPositions.set(application.id, {
-      cuwl: cuwlNumbers.get(application.id),
-      auwl: application.hasAccessibilityNeed
-        ? auwlNumbers.get(application.id)
-        : null,
-    });
-  }
-  return affectedPositions;
+const waitlistNumberFields = (numbers: WaitlistNumbers | undefined) =>
+  numbers
+    ? {
+        conventionalUnitWaitlistNumber: numbers.cuwl,
+        accessibleUnitWaitlistNumber: numbers.auwl,
+      }
+    : {};
+
+type BulkUpdateWrite = {
+  id: string;
+  isTarget: boolean;
+  data: Prisma.ApplicationsUpdateInput;
 };
 
 export type WaitlistListing = {
   id: string;
   name: string;
   jurisdictionId: string;
+};
+
+export type BulkUpdateListing = WaitlistListing & {
+  accessibleUnitWaitlistOnly: boolean;
 };
 
 @Injectable()
@@ -266,37 +256,22 @@ export class AutomatedWaitlistService {
       const affectedPositions = assignWaitlistPositions(holders, affected);
       const inRankOrder = [...affected].sort((a, b) => a.rank - b.rank);
 
-      for (
-        let start = 0;
-        start < inRankOrder.length;
-        start += WAITLIST_CHUNK_SIZE
-      ) {
-        const chunk = inRankOrder.slice(start, start + WAITLIST_CHUNK_SIZE);
-        const results = await Promise.allSettled(
-          chunk.map((application) =>
-            this.moveToWaitlist(
-              application.id,
-              affectedPositions.get(application.id),
-            ),
+      await runInChunks(
+        inRankOrder,
+        (application) =>
+          this.moveToWaitlist(
+            application.id,
+            affectedPositions.get(application.id),
           ),
-        );
-        movedCount += results.filter(
-          (result) => result.status === 'fulfilled',
-        ).length;
-        let firstFailure: PromiseRejectedResult | undefined;
-        results.forEach((result, i) => {
-          if (result.status === 'rejected') {
-            console.error(
-              `Automated waitlist failed to move application ${chunk[i].id}:`,
-              result.reason,
-            );
-            firstFailure ??= result;
-          }
-        });
-        if (firstFailure) {
-          throw firstFailure.reason;
-        }
-      }
+        () => {
+          movedCount++;
+        },
+        (application, reason) =>
+          console.error(
+            `Automated waitlist failed to move application ${application.id}:`,
+            reason,
+          ),
+      );
     } catch (e) {
       console.error(
         `Automated waitlist failed for listing ${listing.id} after moving ${movedCount} applications:`,
@@ -315,6 +290,181 @@ export class AutomatedWaitlistService {
     } catch (e) {
       console.error(
         `Failed to send the automated waitlist email for listing ${listing.id}:`,
+        e,
+      );
+    }
+  }
+
+  /**
+   * Checks the request, starts the bulk status update in the background, and returns without
+   * waiting. The requester is emailed the result when the work ends.
+   */
+  async bulkUpdateStatus(
+    dto: AutomatedWaitlistBulkUpdateDTO,
+    requestingUser: User,
+  ): Promise<SuccessDTO> {
+    const listing = await this.prisma.listings.findUnique({
+      select: {
+        id: true,
+        name: true,
+        jurisdictionId: true,
+        accessibleUnitWaitlistOnly: true,
+      },
+      where: { id: dto.listingId },
+    });
+    if (!listing) {
+      throw new NotFoundException(
+        `Listing with id: ${dto.listingId} can not be found`,
+      );
+    }
+
+    await this.permissionService.canOrThrow(
+      requestingUser,
+      'application',
+      permissionActions.update,
+      { listingId: listing.id, jurisdictionId: listing.jurisdictionId },
+    );
+
+    this.runBulkUpdateJob(
+      {
+        id: listing.id,
+        name: listing.name,
+        jurisdictionId: listing.jurisdictionId,
+        accessibleUnitWaitlistOnly: !!listing.accessibleUnitWaitlistOnly,
+      },
+      dto,
+      requestingUser,
+    ).catch((e) =>
+      console.error(
+        `Automated waitlist bulk update crashed for listing ${listing.id}:`,
+        e,
+      ),
+    );
+    return { success: true };
+  }
+
+  /**
+   * Applies the requested status and reasons, renumbers CUWL/AUWL, snapshots and writes every
+   * changed application, then emails the requester the result.
+   */
+  async runBulkUpdateJob(
+    listing: BulkUpdateListing,
+    dto: AutomatedWaitlistBulkUpdateDTO,
+    requestingUser: User,
+  ): Promise<void> {
+    let updatedCount = 0;
+    let affectedCount = 0;
+    let skippedCount = 0;
+
+    try {
+      const rows = await this.prisma.applications.findMany({
+        select: bulkUpdateApplicationSelect,
+        where: { listingId: listing.id, deletedAt: null },
+      });
+
+      const requested = new Map(
+        dto.applications.map((application) => [application.id, application]),
+      );
+      const targetIds: string[] = [];
+      for (const row of rows) {
+        if (!requested.has(row.id)) {
+          continue;
+        }
+        if (isPendingReviewOrDuplicate(row)) {
+          skippedCount++;
+        } else {
+          targetIds.push(row.id);
+        }
+      }
+
+      const changedNumbers = applyWaitlistMoves(
+        rows.map(toBulkWaitlistApplication),
+        targetIds,
+        dto.status,
+        { auwlOnly: listing.accessibleUnitWaitlistOnly },
+      );
+
+      const targetSet = new Set(targetIds);
+      const writes: BulkUpdateWrite[] = targetIds.map((id) => {
+        const entry = requested.get(id);
+        return {
+          id,
+          isTarget: true,
+          data: {
+            status: dto.status,
+            applicationDeclineReason: entry.applicationDeclineReason ?? null,
+            applicationDeclineReasonAdditionalDetails:
+              entry.applicationDeclineReasonAdditionalDetails ?? null,
+            ...waitlistNumberFields(changedNumbers.get(id)),
+          },
+        };
+      });
+      changedNumbers.forEach((numbers, id) => {
+        if (!targetSet.has(id)) {
+          writes.push({
+            id,
+            isTarget: false,
+            data: waitlistNumberFields(numbers),
+          });
+        }
+      });
+
+      await runInChunks(
+        writes,
+        async (write) => {
+          await this.snapshotService.createApplicationSnapshot(write.id);
+          await this.prisma.applications.update({
+            where: { id: write.id },
+            data: write.data,
+          });
+        },
+        (write) => {
+          affectedCount++;
+          if (write.isTarget) {
+            updatedCount++;
+          }
+        },
+        (write, reason) =>
+          console.error(
+            `Automated waitlist bulk update failed for application ${write.id}:`,
+            reason,
+          ),
+      );
+    } catch (e) {
+      console.error(
+        `Automated waitlist bulk update failed for listing ${listing.id} after changing ${affectedCount} applications:`,
+        e,
+      );
+      await this.sendBulkUpdateEmail(listing, () =>
+        this.emailService.automatedWaitlistBulkUpdateFailed(
+          requestingUser,
+          { id: listing.jurisdictionId },
+          listing.name,
+          { affectedCount },
+        ),
+      );
+      return;
+    }
+
+    await this.sendBulkUpdateEmail(listing, () =>
+      this.emailService.automatedWaitlistBulkUpdateComplete(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        { updatedCount, skippedCount },
+      ),
+    );
+  }
+
+  private async sendBulkUpdateEmail(
+    listing: BulkUpdateListing,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await send();
+    } catch (e) {
+      console.error(
+        `Failed to send the automated waitlist bulk update email for listing ${listing.id}:`,
         e,
       );
     }
