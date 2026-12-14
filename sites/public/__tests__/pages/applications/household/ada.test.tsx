@@ -3,6 +3,7 @@ import { setupServer } from "msw/lib/node"
 import { fireEvent, waitFor } from "@testing-library/react"
 import { blankApplication } from "@bloom-housing/shared-helpers"
 import {
+  Application,
   ApplicationAccessibilityFeatureEnum,
   Listing,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
@@ -13,6 +14,10 @@ import {
   AppSubmissionContext,
   retrieveApplicationConfig,
 } from "../../../../src/lib/applications/AppSubmissionContext"
+import {
+  StopLightRule,
+  stopLightRules,
+} from "../../../../src/lib/applications/stopLights/stopLightRules"
 import ApplicationAda from "../../../../src/pages/applications/household/ada"
 
 window.scrollTo = jest.fn()
@@ -30,20 +35,26 @@ const alternateAdaFeatures = [
   ApplicationAccessibilityFeatureEnum.other,
 ]
 
-const renderWithConfiguredAdaFeatures = (adaFeatures: ApplicationAccessibilityFeatureEnum[]) => {
+const renderWithConfiguredAdaFeatures = (
+  adaFeatures: ApplicationAccessibilityFeatureEnum[],
+  options: { application?: Application; enabledStopLightRuleKeys?: string[] } = {}
+) => {
   const conductor = new ApplicationConductor({}, {})
   const applicationConfig = retrieveApplicationConfig(conductor.listing, [])
   conductor.config = {
     ...conductor.config,
     ...applicationConfig,
     visibleApplicationAccessibilityFeatures: adaFeatures,
+    ...(options.enabledStopLightRuleKeys && {
+      enabledStopLightRuleKeys: options.enabledStopLightRuleKeys,
+    }),
   }
 
-  return render(
+  const view = render(
     <AppSubmissionContext.Provider
       value={{
         conductor,
-        application: JSON.parse(JSON.stringify(blankApplication)),
+        application: options.application ?? JSON.parse(JSON.stringify(blankApplication)),
         listing: {} as Listing,
         syncApplication: () => {
           return
@@ -56,6 +67,8 @@ const renderWithConfiguredAdaFeatures = (adaFeatures: ApplicationAccessibilityFe
       <ApplicationAda />
     </AppSubmissionContext.Provider>
   )
+
+  return { ...view, conductor }
 }
 
 beforeAll(() => {
@@ -124,6 +137,83 @@ describe("applications pages", () => {
         expect(getByTestId(`app-ada-${feature}`)).not.toBeChecked()
       })
       expect(getByTestId("app-ada-none")).toBeChecked()
+    })
+  })
+
+  describe("ada step stop-light draft", () => {
+    const registrySnapshot = [...stopLightRules]
+
+    const buildMobilityRule = () => {
+      const evaluate = jest.fn<boolean, Parameters<StopLightRule["evaluate"]>>(() => true)
+      const rule: StopLightRule = {
+        key: "adaMobility",
+        step: "adaHouseholdMembers",
+        light: "red",
+        evaluate,
+        modalTitle: "stopLights.adaMobility.modalTitle",
+        alertTitle: "stopLights.adaMobility.alertTitle",
+        body: "stopLights.adaMobility.body",
+      }
+      return { rule, evaluate }
+    }
+
+    const renderWithSavedMobilityFalse = () => {
+      const { rule, evaluate } = buildMobilityRule()
+      stopLightRules.splice(0, stopLightRules.length, rule)
+
+      const application = JSON.parse(JSON.stringify(blankApplication))
+      application.accessibility = {
+        mobility: false,
+        vision: false,
+        hearing: false,
+        hearingAndVision: null,
+      }
+
+      const view = renderWithConfiguredAdaFeatures(configuredAdaFeatures, {
+        application,
+        enabledStopLightRuleKeys: [rule.key],
+      })
+
+      return { ...view, evaluate }
+    }
+
+    afterEach(() => {
+      stopLightRules.splice(0, stopLightRules.length, ...registrySnapshot)
+    })
+
+    it("should evaluate the rule on blur with the unsaved mobility selection", () => {
+      const { getByText, getByTestId, evaluate } = renderWithSavedMobilityFalse()
+
+      fireEvent.click(getByText(t("application.ada.mobility")))
+      expect(getByTestId("app-ada-mobility")).toBeChecked()
+
+      fireEvent.focusOut(getByTestId("app-ada-mobility"))
+
+      expect(evaluate).toHaveBeenCalledTimes(1)
+      const [blurDraft] = evaluate.mock.calls[0]
+      expect(blurDraft.accessibility.mobility).toBe(true)
+      expect(blurDraft.accessibility).toEqual(
+        expect.objectContaining({ mobility: true, vision: false, hearing: false })
+      )
+    })
+
+    it("should evaluate the same mobility answer on submit as on blur", async () => {
+      const { getByText, getByTestId, evaluate, conductor } = renderWithSavedMobilityFalse()
+      expect(conductor.currentStep).toBeDefined()
+      const saveSpy = jest.spyOn(conductor.currentStep, "save")
+
+      fireEvent.click(getByText(t("application.ada.mobility")))
+      fireEvent.focusOut(getByTestId("app-ada-mobility"))
+      fireEvent.click(getByText("Next"))
+
+      await waitFor(() => {
+        expect(evaluate).toHaveBeenCalledTimes(2)
+      })
+      const [blurDraft] = evaluate.mock.calls[0]
+      const [submitDraft] = evaluate.mock.calls[1]
+      expect(submitDraft.accessibility.mobility).toBe(true)
+      expect(submitDraft.accessibility).toEqual(blurDraft.accessibility)
+      expect(saveSpy).not.toHaveBeenCalled()
     })
   })
 })
