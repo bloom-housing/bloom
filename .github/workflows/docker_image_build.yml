@@ -19,17 +19,19 @@ jobs:
     strategy:
       matrix:
         # The docker/build-push-action uses the git repo as the docker build context instead of
-        # cloning the repo to the action runner disk and using the disk context. For the API image
-        # we need to set the context to just the api/ directory which the '{{defaultContext}}:api'
-        # syntax does: https://github.com/docker/build-push-action?tab=readme-ov-file#git-context.
+        # cloning the repo to the action runner disk and using the disk context.
         include:
-          - container: infra
-            docker_context: "{{defaultContext}}:infra"
+          # - container: infra
+          #   docker_context: "{{defaultContext}}:infra"
+          #   dockerfile: Dockerfile
+          #   platforms: linux/amd64,linux/arm64
+          # - container: infra-dev
+          #   docker_context: "{{defaultContext}}:infra"
+          #   dockerfile: Dockerfile.dev
+          #   platforms: linux/amd64,linux/arm64
+          - container: aws-otel-collector
+            docker_context: "{{defaultContext}}:infra/aws-otel-collector"
             dockerfile: Dockerfile
-            platforms: linux/amd64
-          - container: infra-dev
-            docker_context: "{{defaultContext}}:infra"
-            dockerfile: Dockerfile.dev
             platforms: linux/amd64,linux/arm64
     runs-on: ubuntu-latest
     steps:
@@ -57,8 +59,14 @@ jobs:
           context: ${{ matrix.docker_context }}
           file: ${{ matrix.dockerfile }}
           platforms: ${{ matrix.platforms }}
+          build-args: GIT_SHA=${{ github.sha }}
+          # the 'tags' and 'labels' fields are 'newline-delimited string': https://github.com/docker/build-push-action#inputs.
           tags: |
-            ${{ env.image_base }}/${{ matrix.container }}:latest
             ${{ env.image_base }}/${{ matrix.container }}:gitsha-${{ github.sha }}
-          # Connects the image to the repository: https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package.
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            ${{ env.image_base }}/${{ matrix.container }}:latest
+          # The org.opencontainers.image.source label Connects the image to the repository:
+          # https://docs.github.com/en/packages/learn-github-packages/connecting-a-repository-to-a-package.
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            bloom.git.built-from-branch=${{ github.ref_name }}
+            bloom.git.built-from-sha=${{ github.sha }}

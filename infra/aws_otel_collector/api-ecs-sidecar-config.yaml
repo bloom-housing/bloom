@@ -1,0 +1,39 @@
+extensions:
+  sigv4auth:
+    service: "aps"
+    # Region of the central Prometheus workspace, which may differ from the task's own region.
+    region: ${env:PROMETHEUS_REGION}
+
+service:
+  extensions: [sigv4auth]
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    metrics:
+      receivers: [otlp, prometheus]
+      exporters: [prometheusremotewrite]
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: 'prisma_metrics'
+          scrape_interval: 10s
+          metrics_path: /prisma_metrics
+          static_configs:
+            - targets: ['0.0.0.0:3100']
+
+exporters:
+  prometheusremotewrite:
+    endpoint: ${env:PROMETHEUS_REMOTE_WRITE_ENDPOINT}
+    auth:
+      authenticator: sigv4auth
+    # Every jurisdiction writes to one shared workspace, so every series (OTLP and scraped alike)
+    # is labeled with the jurisdiction it came from. The dashboards filter on this label.
+    external_labels:
+      jurisdiction: ${env:BLOOM_JURISDICTION}
