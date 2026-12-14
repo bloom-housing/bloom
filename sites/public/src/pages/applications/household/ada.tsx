@@ -163,7 +163,7 @@ const ApplicationAda = () => {
         >
           <ApplicationAlertBox errors={errors} />
           <CardSection divider={"flush"} className={"border-none"}>
-            <fieldset id="app-accessibility">
+            <fieldset id="app-accessibility" tabIndex={-1}>
               <legend className="sr-only">{t("application.details.adaPriorities")}</legend>
               <FieldGroup
                 type="checkbox"
