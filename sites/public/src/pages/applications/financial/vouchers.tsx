@@ -30,7 +30,7 @@ import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 import { VouchersSubsidiesSave } from "../../../lib/applications/stepSaveTypes"
 
 type VouchersSubsidiesFormValues = { incomeVouchers?: string | string[] } & Partial<
-  Record<`incomeVouchers-${string}`, string | false>
+  Record<`incomeVouchers-${string}`, string | boolean>
 >
 
 const ApplicationVouchers = () => {
