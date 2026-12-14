@@ -56,6 +56,7 @@ The following are all of the feature flags currently available in the Bloom plat
 | [enableDuplicatesDetailsInEmail](./feature-flags/enableDuplicatesDetailsInEmail.md) | When true, lottery published applicant email contains duplicates details section |
 | [enableExportTerms](./feature-flags/enableExportTerms.md) | When true, display terms of use before exporting applications and lotteries from the partner site |
 | [enableFaq](./feature-flags/enableFaq.md) | When true, a link to the FAQ page is displayed on the get assistance page |
+| [enableFilterByAccessibleUnits](./feature-flags/enableFilterByAccessibleUnits.md) | When true, the filter drawer on the public site includes the option to filter listings by accessible units types |
 | [enableFilterByBathroom](./feature-flags/enableFilterByBathroom.md) | When true, the filter drawer on the public site includes the option to filter listings by number of bathrooms |
 | [enableFilterByCounty](./feature-flags/enableFilterByCounty.md) | When true, the filter drawer on the public site includes the option to filter listings by county |
 | [enableFilterByStatus](./feature-flags/enableFilterByStatus.md) | When true, the filter drawer on the public site includes the option to filter listings by their status |

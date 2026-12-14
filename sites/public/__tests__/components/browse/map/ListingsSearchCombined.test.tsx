@@ -263,8 +263,9 @@ describe("ListingsSearchCombined", () => {
       expect(screen.getByText("Clear")).toBeInTheDocument()
     })
 
-    it("shows the accessible units filter when the jurisdiction has visible accessibility priority types", async () => {
+    it("shows the accessible units filter when the jurisdiction has enableFilterByAccessibleUnits true and visible accessibility priority types", async () => {
       renderComponent({
+        activeFeatureFlags: [FeatureFlagEnum.enableFilterByAccessibleUnits],
         visibleAccessibilityPriorityTypes: [
           UnitAccessibilityPriorityTypeEnum.mobility,
           UnitAccessibilityPriorityTypeEnum.hearing,
