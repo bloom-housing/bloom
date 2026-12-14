@@ -44,7 +44,7 @@ describe('assignWaitlistPositions', () => {
     expect(positions.get('x')).toEqual({ cuwl: 4, auwl: null });
   });
 
-  it('should number the worked example from the spec', () => {
+  it('should number new applications after an existing holder', () => {
     const positions = assignWaitlistPositions(
       [holder('h', 5, 1)],
       [candidate('a', 20), candidate('b', 40, true), candidate('c', 100, true)],
@@ -102,7 +102,7 @@ describe('applyWaitlistMoves', () => {
   const jan1 = new Date('2026-01-01T00:00:00Z');
   const jan2 = new Date('2026-01-02T00:00:00Z');
 
-  // Worked example from the spec: A(1)=1, B(5)=2, C(9)=3, D(unranked)=4
+  // A(1)=1, B(5)=2, C(9)=3, D(unranked)=4
   const workedExample = () => [
     app('A', { rank: 1, cuwl: 1 }),
     app('B', { rank: 5, cuwl: 2 }),
@@ -284,7 +284,7 @@ describe('applyWaitlistMoves', () => {
     expect(changed.get('B')).toEqual({ cuwl: 2, auwl: null });
   });
 
-  it('should number ranked submitted applications with part 1 numbering, without shifting holders', () => {
+  it('should number ranked submitted applications by rank without shifting holders', () => {
     const changed = applyWaitlistMoves(
       [
         app('A', { rank: 1, cuwl: 1 }),

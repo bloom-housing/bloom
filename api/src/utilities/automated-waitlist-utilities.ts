@@ -142,8 +142,8 @@ export const compareLotteryPosition = (
  *   greater lottery position on each list the target held;
  * - returning from declined / waitlistDeclined inserts the target at its lottery position and
  *   moves down (+1) every holder after it;
- * - submitted → waitlist uses part 1 numbering for ranked applications and puts unranked ones
- *   at the bottom;
+ * - submitted → waitlist numbers ranked applications with assignWaitlistPositions (no
+ *   renumbering of existing holders) and puts unranked ones at the bottom;
  * - every other transition changes no numbers.
  * Unranked applications get no CUWL on AUWL-only listings. Returns only the changed applications.
  */
@@ -153,17 +153,20 @@ export const applyWaitlistMoves = (
   toStatus: ApplicationStatusEnum,
   options: { auwlOnly: boolean },
 ): Map<string, WaitlistNumbers> => {
+  // Working copy of every application's numbers; the inputs stay untouched for the final diff.
   const numbers = new Map<string, WaitlistNumbers>(
     applications.map((application) => [
       application.id,
       { cuwl: application.cuwl, auwl: application.auwl },
     ]),
   );
+  // Targets are processed in lottery order.
   const targetSet = new Set(targetIds);
   const targets = applications
     .filter((application) => targetSet.has(application.id))
     .sort(compareLotteryPosition);
 
+  // Moves every holder on `list` that comes after `pivot` in lottery order by `delta`.
   const shiftAfter = (
     list: WaitlistList,
     pivot: BulkWaitlistApplication,
@@ -181,6 +184,7 @@ export const applyWaitlistMoves = (
     }
   };
 
+  // Puts `target` on `list` right after the holders ahead of it, pushing the rest down.
   const insertAt = (list: WaitlistList, target: BulkWaitlistApplication) => {
     let ahead = 0;
     for (const other of applications) {
@@ -196,6 +200,7 @@ export const applyWaitlistMoves = (
     numbers.get(target.id)[list] = ahead + 1;
   };
 
+  // Next free number at the end of `list`.
   const bottomOf = (list: WaitlistList) =>
     applications.reduce(
       (max, application) =>
@@ -207,7 +212,7 @@ export const applyWaitlistMoves = (
     !(options.auwlOnly && application.rank === null);
 
   if (toStatus !== ApplicationStatusEnum.waitlist) {
-    // Shifts follow lottery position, not current numbers, so exits can run in any order.
+    // Leaving the waitlist: free each held number and close the gap behind it.
     const exits = targets.filter(
       (target) => target.status === ApplicationStatusEnum.waitlist,
     );
@@ -227,12 +232,12 @@ export const applyWaitlistMoves = (
     const submitted = targets.filter(
       (target) => target.status === ApplicationStatusEnum.submitted,
     );
-    // Applications outside the waitlist hold no position; drop any stale numbers before
-    // anyone is inserted so they are never counted or shifted.
+    // Entering the waitlist: start from no numbers so stale ones are never counted or shifted.
     for (const target of [...returning, ...submitted]) {
       numbers.set(target.id, { cuwl: null, auwl: null });
     }
 
+    // declined / waitlistDeclined → waitlist: insert at lottery position, push later holders down.
     for (const target of returning) {
       if (getsCuwl(target)) {
         insertAt('cuwl', target);
@@ -242,6 +247,7 @@ export const applyWaitlistMoves = (
       }
     }
 
+    // Ranked submitted applications are numbered by rank; current holders keep their numbers.
     const rankedSubmitted = submitted.filter((target) => target.rank !== null);
     if (rankedSubmitted.length > 0) {
       const rankedIds = new Set(rankedSubmitted.map((target) => target.id));
@@ -269,6 +275,7 @@ export const applyWaitlistMoves = (
       );
     }
 
+    // Unranked new applications go to the bottom of each list they qualify for.
     for (const target of submitted.filter((s) => s.rank === null)) {
       const own = numbers.get(target.id);
       if (getsCuwl(target)) {
@@ -280,6 +287,7 @@ export const applyWaitlistMoves = (
     }
   }
 
+  // Report only the applications whose numbers actually changed.
   const changed = new Map<string, WaitlistNumbers>();
   for (const application of applications) {
     const current = numbers.get(application.id);
