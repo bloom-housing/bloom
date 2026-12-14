@@ -91,6 +91,10 @@ const FilterDrawer = (props: FilterDrawerProps) => {
     (entry) => entry === FeatureFlagEnum.enableSection8Question
   )
 
+  const enableFilterByAccessibleUnits = props.activeFeatureFlags?.some(
+    (entry) => entry === FeatureFlagEnum.enableFilterByAccessibleUnits
+  )
+
   const enableFilterByBathroom = props.activeFeatureFlags?.some(
     (entry) => entry === FeatureFlagEnum.enableFilterByBathroom
   )
@@ -294,20 +298,21 @@ const FilterDrawer = (props: FilterDrawerProps) => {
                 optionalSubNote={tIfExists("listingFilters.countyFilterNote") ?? undefined}
               />
             )}
-            {props.visibleAccessibilityPriorityTypes?.length > 0 && (
-              <CheckboxGroup
-                groupLabel={t("listings.accessibleUnits")}
-                fields={buildDefaultFilterFields(
-                  ListingFilterKeys.accessibilityPriorityTypes,
-                  props.visibleAccessibilityPriorityTypes.map((type) =>
-                    t(`listings.unit.accessibilityType.${type}`)
-                  ),
-                  props.visibleAccessibilityPriorityTypes,
-                  props.filterState
-                )}
-                register={register}
-              />
-            )}
+            {enableFilterByAccessibleUnits &&
+              props.visibleAccessibilityPriorityTypes?.length > 0 && (
+                <CheckboxGroup
+                  groupLabel={t("listings.accessibleUnits")}
+                  fields={buildDefaultFilterFields(
+                    ListingFilterKeys.accessibilityPriorityTypes,
+                    props.visibleAccessibilityPriorityTypes.map((type) =>
+                      t(`listings.unit.accessibilityType.${type}`)
+                    ),
+                    props.visibleAccessibilityPriorityTypes,
+                    props.filterState
+                  )}
+                  register={register}
+                />
+              )}
             {enableAccessibilityFeatures && props.listingFeaturesConfiguration && (
               <AccessibilitySection
                 listingFeaturesConfiguration={props.listingFeaturesConfiguration}
