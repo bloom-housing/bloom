@@ -41,5 +41,6 @@ export const stopLightRules: StopLightRule[] = [
     modalTitle: "application.stopLight.senior62PrimaryApplicant.modalTitle",
     alertTitle: "application.stopLight.senior62PrimaryApplicant.alertTitle",
     body: "application.stopLight.senior62PrimaryApplicant.body",
+    editFieldAnchor: "applicant-date-of-birth",
   },
 ]

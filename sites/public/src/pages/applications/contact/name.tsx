@@ -169,22 +169,24 @@ const ApplicationName = () => {
             </div>
           </CardSection>
           <CardSection divider={"inset"}>
-            <DOBField
-              defaultDOB={{
-                birthDay: application.applicant.birthDay,
-                birthMonth: application.applicant.birthMonth,
-                birthYear: application.applicant.birthYear,
-              }}
-              register={register}
-              required={true}
-              error={errors.applicant}
-              name="applicant"
-              id="applicant.dateOfBirth"
-              watch={watch}
-              validateAge18={true}
-              errorMessage={t("errors.dateOfBirthErrorAge")}
-              label={t("application.name.yourDateOfBirth")}
-            />
+            <div id="applicant-date-of-birth" tabIndex={-1}>
+              <DOBField
+                defaultDOB={{
+                  birthDay: application.applicant.birthDay,
+                  birthMonth: application.applicant.birthMonth,
+                  birthYear: application.applicant.birthYear,
+                }}
+                register={register}
+                required={true}
+                error={errors.applicant}
+                name="applicant"
+                id="applicant.dateOfBirth"
+                watch={watch}
+                validateAge18={true}
+                errorMessage={t("errors.dateOfBirthErrorAge")}
+                label={t("application.name.yourDateOfBirth")}
+              />
+            </div>
             <p className={"field-sub-note"}>{t("application.name.dobHelper")}</p>
             <StopLightBanner rule={banner} className={"mt-4"} />
           </CardSection>
