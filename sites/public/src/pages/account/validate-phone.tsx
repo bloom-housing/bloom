@@ -1,7 +1,6 @@
 import { RequireLogin } from "@bloom-housing/shared-helpers"
 import { ApplicationTimeout } from "../../components/applications/ApplicationTimeout"
 import { t } from "@bloom-housing/ui-components"
-import { fetchSharedPageProps } from "../../lib/hooks"
 import { ValidatePhoneView } from "../../components/account/ValidatePhoneView"
 import FormsLayout from "../../layouts/forms"
 import { sharedGetServerSideProps } from "../../lib/sharedPageProps"
