@@ -10859,10 +10859,10 @@ export interface AmiChartUpdateImportDTO {
   values: string
 
   /**  */
-  amiId: string
+  ordinal?: number
 
   /**  */
-  ordinal?: number
+  amiId: string
 }
 
 /** CommunityTypeDTO */
@@ -11961,6 +11961,7 @@ export enum FeatureFlagEnum {
   "enableDuplicatesDetailsInEmail" = "enableDuplicatesDetailsInEmail",
   "enableExportTerms" = "enableExportTerms",
   "enableFaq" = "enableFaq",
+  "enableFilterByAccessibleUnits" = "enableFilterByAccessibleUnits",
   "enableFilterByBathroom" = "enableFilterByBathroom",
   "enableFilterByCounty" = "enableFilterByCounty",
   "enableFilterByStatus" = "enableFilterByStatus",

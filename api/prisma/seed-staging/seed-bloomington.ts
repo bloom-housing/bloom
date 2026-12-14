@@ -64,6 +64,7 @@ export const createBloomingtonJurisdiction = async (
         FeatureFlagEnum.enableDbDrivenBranding,
         FeatureFlagEnum.enableDbDrivenContent,
         FeatureFlagEnum.enableFaq,
+        FeatureFlagEnum.enableFilterByAccessibleUnits,
         FeatureFlagEnum.enableFilterByBathroom,
         FeatureFlagEnum.enableGenderQuestion,
         FeatureFlagEnum.enableGeocodingPreferences,
