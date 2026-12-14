@@ -131,7 +131,8 @@ export const emailFields = (
   user: User,
   clearErrors: (name?: string | string[]) => void,
   note?: string,
-  phoneNumber?: string | null
+  phoneNumber?: string | null,
+  emailOrPhoneErrorMessage: string = t("errors.emailDeleteError")
 ) => {
   const allowEmptyEmail = phoneNumber !== undefined
   return (
@@ -143,18 +144,17 @@ export const emailFields = (
         type="email"
         name="email"
         label={t("t.email")}
-        validation={
-          allowEmptyEmail
-            ? {
-                pattern: emailRegex,
-                validate: { emailOrPhone: (value: string) => !!value?.trim() || !!phoneNumber },
-              }
-            : { pattern: emailRegex, required: true }
-        }
+        validation={{
+          pattern: emailRegex,
+          required: !allowEmptyEmail,
+          validate: {
+            emailOrPhone: (value: string) => !allowEmptyEmail || !!value?.trim() || !!phoneNumber,
+          },
+        }}
         error={emailErrors.email}
         errorMessage={
           emailErrors.email?.type === "emailOrPhone"
-            ? t("errors.emailDeleteError")
+            ? emailOrPhoneErrorMessage
             : t("authentication.signIn.loginError")
         }
         register={emailRegister}
@@ -169,24 +169,23 @@ export const emailFields = (
 }
 
 export const publicPhoneFields = (
+  label: string,
   phoneErrors: DeepMap<FieldValues, FieldError>,
   phoneControl: Control<FieldValues>,
-  user: User
+  user: User,
+  emailOrPhoneErrorMessage: string = t("errors.phoneNumberDeleteError")
 ) => {
   return (
     <fieldset>
-      <legend className={`${styles["account-settings-label"]} seeds-m-be-3`}>
-        {t("application.contact.yourPhoneNumber")}
-      </legend>
       <PhoneField
         id="phoneNumber"
         name="phoneNumber"
-        label={t("application.contact.number")}
+        label={label}
         required={false}
         error={phoneErrors?.phoneNumber}
         errorMessage={
           phoneErrors.phoneNumber?.type === "emailOrPhone"
-            ? phoneErrors.phoneNumber?.message
+            ? emailOrPhoneErrorMessage
             : t("errors.phoneNumberError")
         }
         controlClassName="control"
@@ -194,6 +193,7 @@ export const publicPhoneFields = (
         defaultValue={user?.phoneNumber || ""}
         dataTestId={"account-phone-number"}
         subNote={t("application.contact.number.subNote")}
+        caps
       />
     </fieldset>
   )

@@ -140,8 +140,7 @@ export const EditPublicAccount = ({ enableSms }: EditPublicAccountProps) => {
       })
     },
     () => {
-      if (phoneErrors.phoneNumber?.type === "phoneNumberDeleteError")
-        clearPhoneErrors("phoneNumber")
+      if (phoneErrors.phoneNumber?.type === "emailOrPhone") clearPhoneErrors("phoneNumber")
     }
   )
 
@@ -151,13 +150,9 @@ export const EditPublicAccount = ({ enableSms }: EditPublicAccountProps) => {
     setPhoneLoading,
     setUser,
     user,
-    () =>
-      setPhoneErrors("phoneNumber", {
-        type: "emailOrPhone",
-        message: t("errors.phoneNumberDeleteError"),
-      }),
+    () => setPhoneErrors("phoneNumber", { type: "emailOrPhone" }),
     () => {
-      if (emailErrors.email?.type === "emailDeleteError") clearEmailErrors("email")
+      if (emailErrors.email?.type === "emailOrPhone") clearEmailErrors("email")
     }
   )
 
@@ -241,7 +236,7 @@ export const EditPublicAccount = ({ enableSms }: EditPublicAccountProps) => {
                 "application.contact.yourPhoneNumber"
               )}`}
             >
-              {publicPhoneFields(phoneErrors, phoneControl, user)}
+              {publicPhoneFields(t("account.settings.yourPhone"), phoneErrors, phoneControl, user)}
             </AccountSection>
           )}
 
