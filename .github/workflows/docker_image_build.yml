@@ -30,7 +30,7 @@ jobs:
           #   dockerfile: Dockerfile.dev
           #   platforms: linux/amd64,linux/arm64
           - container: aws-otel-collector
-            docker_context: "{{defaultContext}}:infra/aws-otel-collector"
+            docker_context: "{{defaultContext}}:infra/aws_otel_collector"
             dockerfile: Dockerfile
             platforms: linux/amd64,linux/arm64
     runs-on: ubuntu-latest
