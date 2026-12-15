@@ -47,6 +47,8 @@ data "aws_iam_policy_document" "compute" {
       "logs:DescribeLogGroups",
       "logs:ListTagsForResource",
       "logs:PutRetentionPolicy",
+      "servicediscovery:CreatePrivateDnsNamespace",
+      "servicediscovery:CreateService",
       "servicediscovery:CreateHttpNamespace",
       "servicediscovery:DeleteNamespace",
       "servicediscovery:GetNamespace",

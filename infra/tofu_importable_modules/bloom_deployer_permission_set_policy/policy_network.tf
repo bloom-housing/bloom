@@ -19,6 +19,7 @@ data "aws_iam_policy_document" "network" {
       "acm:ListCertificates",
       "ec2:Describe*",
       "elasticloadbalancing:Describe*",
+      "route53:CreateHostedZone",
     ]
     resources = ["*"]
   }
