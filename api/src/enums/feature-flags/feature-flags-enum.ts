@@ -31,6 +31,7 @@ export enum FeatureFlagEnum {
   enableDuplicatesDetailsInEmail = 'enableDuplicatesDetailsInEmail',
   enableExportTerms = 'enableExportTerms',
   enableFaq = 'enableFaq',
+  enableFilterByAccessibleUnits = 'enableFilterByAccessibleUnits',
   enableFilterByBathroom = 'enableFilterByBathroom',
   enableFilterByCounty = 'enableFilterByCounty',
   enableFilterByStatus = 'enableFilterByStatus',
@@ -255,6 +256,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableFaq,
     description:
       'When true, a link to the FAQ page is displayed on the get assistance page',
+  },
+  {
+    name: FeatureFlagEnum.enableFilterByAccessibleUnits,
+    description:
+      'When true, the filter drawer on the public site includes the option to filter listings by accessible units types',
   },
   {
     name: FeatureFlagEnum.enableFilterByBathroom,

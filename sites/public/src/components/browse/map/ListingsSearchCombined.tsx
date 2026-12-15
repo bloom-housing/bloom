@@ -384,6 +384,7 @@ function ListingsSearchCombined() {
         regions={props.regions}
         listingFeaturesConfiguration={props.listingFeaturesConfiguration}
         subJurisdictions={props.subJurisdictions}
+        visibleAccessibilityPriorityTypes={props.visibleAccessibilityPriorityTypes}
       />
 
       <ListingsMapContext.Provider value={mapContextValue}>
