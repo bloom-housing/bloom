@@ -10,6 +10,7 @@ export enum AdminIndexEnum {
   content,
   branding,
   transfer,
+  configuration,
 }
 
 type AdminTabsFeatureFlags = {
@@ -43,6 +44,11 @@ const ADMIN_TABS: Record<AdminIndexEnum, { href: string; labelKey: string; testI
     labelKey: "settings.transfer",
     testId: "transfer-tab",
   },
+  [AdminIndexEnum.configuration]: {
+    href: "/admin/configuration",
+    labelKey: "admin.configuration.title",
+    testId: "configuration-tab",
+  },
 }
 
 export const adminPath = (tab: AdminIndexEnum) => ADMIN_TABS[tab].href
@@ -55,6 +61,7 @@ export const getVisibleAdminTabs = (
 
   return [
     AdminIndexEnum.featureFlags,
+    AdminIndexEnum.configuration,
     ...(enableContent ? [AdminIndexEnum.translations, AdminIndexEnum.content] : []),
     ...(enableBranding ? [AdminIndexEnum.branding] : []),
     ...(enableContent || enableBranding ? [AdminIndexEnum.transfer] : []),

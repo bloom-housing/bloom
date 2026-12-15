@@ -190,7 +190,7 @@ export class Jurisdiction extends AbstractDTO {
   @Expose()
   @IsString({ groups: [ValidationsGroupsEnum.default], each: true })
   @IsDefined({ groups: [ValidationsGroupsEnum.default] })
-  @ApiProperty({ isArray: true })
+  @ApiProperty({ type: String, isArray: true })
   requiredListingFields: string[];
 
   @Expose()
@@ -266,7 +266,7 @@ export class Jurisdiction extends AbstractDTO {
   @Expose()
   @IsString({ groups: [ValidationsGroupsEnum.default], each: true })
   @IsDefined({ groups: [ValidationsGroupsEnum.default] })
-  @ApiProperty({ isArray: true })
+  @ApiProperty({ type: String, isArray: true })
   regions: string[];
 
   @Expose()
