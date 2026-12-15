@@ -48,15 +48,6 @@ const AppSubmissionProvider = ({ children }: { children: React.ReactNode }) => {
   )
 }
 
-// rerender() remounts the page (testUtils' wrapper declares a component inline), so tests that
-// need the same mounted page to see a new route re-render it from inside the tree instead.
-let rerenderMountedPage: () => void
-const MountedPage = () => {
-  const [, setRenderCount] = useState(0)
-  rerenderMountedPage = () => setRenderCount((count) => count + 1)
-  return <ApplicationChooseLanguage />
-}
-
 const renderChooseLanguage = (
   retrieveListing = ({ id }, options) =>
     Promise.resolve({
@@ -67,22 +58,22 @@ const renderChooseLanguage = (
     })
 ) => {
   const listingsRetrieve = jest.fn().mockImplementation(retrieveListing)
-  const page = (
-    <AuthContext.Provider
-      value={{
-        initialStateLoaded: true,
-        listingsService: { retrieve: listingsRetrieve },
-        jurisdictionsService: { retrieve: jest.fn().mockResolvedValue(jurisdiction) },
-      }}
-    >
+  const authContext = {
+    initialStateLoaded: true,
+    listingsService: { retrieve: listingsRetrieve },
+    jurisdictionsService: { retrieve: jest.fn().mockResolvedValue(jurisdiction) },
+  }
+  // A fresh element each time, so rerender() re-renders the mounted page instead of bailing out.
+  const buildPage = () => (
+    <AuthContext.Provider value={authContext}>
       <AppSubmissionProvider>
-        <MountedPage />
+        <ApplicationChooseLanguage />
       </AppSubmissionProvider>
     </AuthContext.Provider>
   )
-  const result = render(page)
+  const result = render(buildPage())
 
-  return { ...result, listingsRetrieve, rerenderPage: () => result.rerender(page) }
+  return { ...result, listingsRetrieve, rerenderPage: () => result.rerender(buildPage()) }
 }
 
 beforeEach(() => {
@@ -162,12 +153,12 @@ describe("choose language step", () => {
 
     const query = { listingId: "listing-a" }
     mockNextRouter(query)
-    const { findAllByText, queryAllByText, listingsRetrieve } =
+    const { findAllByText, queryAllByText, listingsRetrieve, rerenderPage } =
       renderChooseLanguage(retrieveListing)
     await waitFor(() => expect(pendingLoads["listing-a"]).toBeDefined())
 
     query.listingId = "listing-b"
-    act(() => rerenderMountedPage())
+    rerenderPage()
     await waitFor(() => expect(pendingLoads["listing-b"]).toBeDefined())
 
     // Resolve in reverse order: B first, then the stale A.
