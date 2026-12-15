@@ -1,7 +1,6 @@
 import React, { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
-import { FieldGroup, t } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { useRouter } from "next/router"
 import {
   AuthContext,
   Form,
@@ -12,16 +11,24 @@ import {
   getUniqueUnitTypes,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import { isFeatureFlagOn } from "../../../lib/helpers"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
+import {
+  Application,
+  FeatureFlagEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { FieldGroup, t } from "@bloom-housing/ui-components"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   onFormError,
 } from "../../../layouts/application-form"
 import FormsLayout from "../../../layouts/forms"
+import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
+import { isFeatureFlagOn } from "../../../lib/helpers"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
 const ApplicationPreferredUnits = () => {
   const { profile } = useContext(AuthContext)
@@ -29,7 +36,23 @@ const ApplicationPreferredUnits = () => {
   const currentPageSection = 2
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, trigger } = useForm()
+  const { register, handleSubmit, errors, trigger, getValues } = useForm()
+  const router = useRouter()
+  const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
+  const { guardSubmit, stopLights } = useStopLightGate(
+    "preferredUnitSize",
+    application,
+    listing,
+    enabledRuleKeys,
+    router.query.blockedRule as string | undefined
+  )
+  const { onFieldBlur } = useStopLightBanners(
+    "preferredUnitSize",
+    application,
+    listing,
+    enabledRuleKeys,
+    getValues
+  )
 
   const enableUnitGroups = isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableUnitGroups)
 
@@ -39,14 +62,16 @@ const ApplicationPreferredUnits = () => {
     const { preferredUnit } = data
 
     // save units always as an array (when is only one option, react-hook-form stores an option as string)
-    if (Array.isArray(preferredUnit)) {
-      application.preferredUnitTypes = createUnitTypeId(preferredUnit)
-    } else {
-      application.preferredUnitTypes = createUnitTypeId([preferredUnit])
-    }
+    const preferredUnitTypes = createUnitTypeId(
+      Array.isArray(preferredUnit) ? preferredUnit : [preferredUnit]
+    )
 
-    conductor.sync()
-    conductor.routeToNextOrReturnUrl()
+    const pendingSave = { preferredUnitTypes } as Partial<Application>
+    guardSubmit(pendingSave, () => {
+      application.preferredUnitTypes = preferredUnitTypes
+      conductor.sync()
+      conductor.routeToNextOrReturnUrl()
+    })
   }
   const onError = () => {
     onFormError()
@@ -78,7 +103,8 @@ const ApplicationPreferredUnits = () => {
         "listings.apply.applyOnline"
       )} - ${listing?.name}`}
     >
-      <Form onSubmit={handleSubmit(onSubmit, onError)}>
+      <Form onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.household.preferredUnit.title")}
@@ -93,6 +119,7 @@ const ApplicationPreferredUnits = () => {
             url: conductor.determinePreviousUrl(),
           }}
           conductor={conductor}
+          stopLights={stopLights}
         >
           <ApplicationAlertBox errors={errors} />
           <CardSection divider={"flush"} className={"border-none"}>

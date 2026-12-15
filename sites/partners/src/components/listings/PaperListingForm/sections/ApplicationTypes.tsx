@@ -74,6 +74,8 @@ export const phoneMask = (incomingNewValue: string): string => {
 
 type ApplicationTypesProps = {
   disableCommonApplication: boolean
+  disableReferralOpportunity: boolean
+  enableAccessibleUnitWaitlistOnly?: boolean
   enableReferralQuestionUnits: boolean
   jurisdiction: string
   listing: FormListing
@@ -83,6 +85,8 @@ type ApplicationTypesProps = {
 
 const ApplicationTypes = ({
   disableCommonApplication,
+  disableReferralOpportunity,
+  enableAccessibleUnitWaitlistOnly,
   enableReferralQuestionUnits,
   jurisdiction,
   listing,
@@ -134,6 +138,15 @@ const ApplicationTypes = ({
   const paperApplicationChoice = watch("paperApplicationChoice")
   const referralOpportunityChoice = watch("referralOpportunityChoice")
   const leasingAgentApplicationChoice = watch("leasingAgentApplicationChoice")
+  const openToAllHousingSeekersChoice = watch("openToAllHousingSeekersChoice")
+
+  const digitalApplicationError =
+    fieldHasError(errors?.digitalApplication) && !digitalApplicationChoice
+  const paperApplicationError = fieldHasError(errors?.paperApplication) && !paperApplicationChoice
+  const referralOpportunityError =
+    fieldHasError(errors?.referralOpportunity) && !referralOpportunityChoice
+  const accessibleUnitWaitlistOnlyError =
+    fieldHasError(errors?.accessibleUnitWaitlistOnly) && !openToAllHousingSeekersChoice
 
   /*
     Set state for methods, drawer, upload progress, and more
@@ -307,9 +320,7 @@ const ApplicationTypes = ({
         {leasingAgentApplicationChoice !== YesNoEnum.yes && (
           <>
             <Grid.Row columns={2}>
-              <Grid.Cell
-                className={fieldHasError(errors?.digitalApplication) ? styles["label-error"] : ""}
-              >
+              <Grid.Cell className={digitalApplicationError ? styles["label-error"] : ""}>
                 <FieldGroup
                   name="digitalApplicationChoice"
                   type="radio"
@@ -319,9 +330,7 @@ const ApplicationTypes = ({
                     requiredFields,
                     t("listings.isDigitalApplication")
                   )}
-                  error={
-                    fieldHasError(errors?.digitalApplication) && digitalApplicationChoice === null
-                  }
+                  error={digitalApplicationError}
                   errorMessage={fieldMessage(errors?.digitalApplication)}
                   fieldLabelClassName={`${styles["label-option"]} seeds-m-bs-2`}
                   fields={[
@@ -442,9 +451,7 @@ const ApplicationTypes = ({
                 </Grid.Row>
               )}
             <Grid.Row columns={2}>
-              <Grid.Cell
-                className={fieldHasError(errors?.paperApplication) ? styles["label-error"] : ""}
-              >
+              <Grid.Cell className={paperApplicationError ? styles["label-error"] : ""}>
                 <FieldGroup
                   name="paperApplicationChoice"
                   type="radio"
@@ -453,7 +460,7 @@ const ApplicationTypes = ({
                     requiredFields,
                     t("listings.isPaperApplication")
                   )}
-                  error={fieldHasError(errors?.paperApplication) && paperApplicationChoice === null}
+                  error={paperApplicationError}
                   errorMessage={fieldMessage(errors?.paperApplication)}
                   register={register}
                   fieldLabelClassName={`${styles["label-option"]} seeds-m-bs-2`}
@@ -548,111 +555,146 @@ const ApplicationTypes = ({
             )}
           </>
         )}
-        <Grid.Row columns={1}>
-          <Grid.Cell
-            className={fieldHasError(errors?.referralOpportunity) ? styles["label-error"] : ""}
-          >
-            <FieldGroup
-              name="referralOpportunityChoice"
-              type="radio"
-              register={register}
-              fieldLabelClassName={`${styles["label-option"]} seeds-m-bs-2`}
-              groupLabel={getLabel(
-                "referralOpportunity",
-                requiredFields,
-                t(
-                  enableReferralQuestionUnits
-                    ? "listings.areReferralOnlyUnits"
-                    : "listings.isReferralOpportunity"
-                )
-              )}
-              error={
-                fieldHasError(errors?.referralOpportunity) && referralOpportunityChoice === null
-              }
-              errorMessage={fieldMessage(errors?.referralOpportunity)}
-              fields={[
-                {
-                  ...yesNoRadioOptions[0],
-                  id: "referralOpportunityYes",
-                  defaultChecked: listing?.referralOpportunity === true,
-                  inputProps: {
-                    onChange: () => {
+        {!disableReferralOpportunity && (
+          <>
+            <Grid.Row columns={1}>
+              <Grid.Cell className={referralOpportunityError ? styles["label-error"] : ""}>
+                <FieldGroup
+                  name="referralOpportunityChoice"
+                  type="radio"
+                  register={register}
+                  fieldLabelClassName={`${styles["label-option"]} seeds-m-bs-2`}
+                  groupLabel={getLabel(
+                    "referralOpportunity",
+                    requiredFields,
+                    t(
+                      enableReferralQuestionUnits
+                        ? "listings.areReferralOnlyUnits"
+                        : "listings.isReferralOpportunity"
+                    )
+                  )}
+                  error={referralOpportunityError}
+                  errorMessage={fieldMessage(errors?.referralOpportunity)}
+                  fields={[
+                    {
+                      ...yesNoRadioOptions[0],
+                      id: "referralOpportunityYes",
+                      defaultChecked: listing?.referralOpportunity === true,
+                      inputProps: {
+                        onChange: () => {
+                          setMethods({
+                            ...methods,
+                            referral: {
+                              ...methods.referral,
+                              type: ApplicationMethodsTypeEnum.Referral,
+                              externalReference:
+                                methods.referral?.externalReference || defaultReferralText,
+                            },
+                          })
+                        },
+                      },
+                    },
+                    {
+                      ...yesNoRadioOptions[1],
+                      id: "referralOpportunityNo",
+                      defaultChecked: listing?.referralOpportunity === false,
+                      inputProps: {
+                        onChange: () => {
+                          setMethods({
+                            ...methods,
+                            referral: null,
+                          })
+                        },
+                      },
+                    },
+                  ]}
+                />
+              </Grid.Cell>
+            </Grid.Row>
+            {referralOpportunityChoice === YesNoEnum.yes && (
+              <Grid.Row columns={3}>
+                <Grid.Cell>
+                  <Field
+                    label={t("listings.referralContactPhone")}
+                    name="referralContactPhone"
+                    id="referralContactPhone"
+                    defaultValue={methods.referral ? methods.referral.phoneNumber : ""}
+                    register={register}
+                    placeholder={t("t.phoneNumberPlaceholder")}
+                    onChange={(e) => {
+                      const newValue = phoneMask(e.target.value)
+                      referralPhoneRef.current = newValue
+                      e.target.value = newValue
                       setMethods({
                         ...methods,
                         referral: {
                           ...methods.referral,
-                          type: ApplicationMethodsTypeEnum.Referral,
-                          externalReference:
-                            methods.referral?.externalReference || defaultReferralText,
+                          phoneNumber: e.target.value,
                         },
                       })
-                    },
-                  },
-                },
-                {
-                  ...yesNoRadioOptions[1],
-                  id: "referralOpportunityNo",
-                  defaultChecked: listing?.referralOpportunity === false,
-                  inputProps: {
-                    onChange: () => {
-                      setMethods({
-                        ...methods,
-                        referral: null,
-                      })
-                    },
-                  },
-                },
-              ]}
-            />
-          </Grid.Cell>
-        </Grid.Row>
-        {referralOpportunityChoice === YesNoEnum.yes && (
-          <Grid.Row columns={3}>
-            <Grid.Cell>
-              <Field
-                label={t("listings.referralContactPhone")}
-                name="referralContactPhone"
-                id="referralContactPhone"
-                defaultValue={methods.referral ? methods.referral.phoneNumber : ""}
-                register={register}
-                placeholder={t("t.phoneNumberPlaceholder")}
-                onChange={(e) => {
-                  const newValue = phoneMask(e.target.value)
-                  referralPhoneRef.current = newValue
-                  e.target.value = newValue
-                  setMethods({
-                    ...methods,
-                    referral: {
-                      ...methods.referral,
-                      phoneNumber: e.target.value,
-                    },
-                  })
-                }}
-              />
-            </Grid.Cell>
-            <Grid.Cell className="seeds-grid-span-2">
-              <Textarea
-                label={t("listings.referralSummary")}
-                rows={3}
-                fullWidth={true}
-                placeholder={""}
-                name="referralSummary"
-                id="referralSummary"
-                maxLength={500}
-                inputProps={{
-                  value: methods?.referral
-                    ? methods?.referral?.externalReference
-                    : defaultReferralText,
-                  onChange: (e) => {
-                    setMethods({
-                      ...methods,
-                      referral: {
-                        ...methods.referral,
-                        externalReference: e.target?.value,
+                    }}
+                  />
+                </Grid.Cell>
+                <Grid.Cell className="seeds-grid-span-2">
+                  <Textarea
+                    label={t("listings.referralSummary")}
+                    rows={3}
+                    fullWidth={true}
+                    placeholder={""}
+                    name="referralSummary"
+                    id="referralSummary"
+                    maxLength={500}
+                    inputProps={{
+                      value: methods?.referral
+                        ? methods?.referral?.externalReference
+                        : defaultReferralText,
+                      onChange: (e) => {
+                        setMethods({
+                          ...methods,
+                          referral: {
+                            ...methods.referral,
+                            externalReference: e.target?.value,
+                          },
+                        })
                       },
-                    })
+                    }}
+                  />
+                </Grid.Cell>
+              </Grid.Row>
+            )}
+          </>
+        )}
+        {enableAccessibleUnitWaitlistOnly && (
+          <Grid.Row columns={1}>
+            <Grid.Cell className={accessibleUnitWaitlistOnlyError ? styles["label-error"] : ""}>
+              <FieldGroup
+                name="openToAllHousingSeekersChoice"
+                type="radio"
+                register={register}
+                groupLabel={getLabel(
+                  "accessibleUnitWaitlistOnly",
+                  requiredFields,
+                  t("listings.openToAllHousingSeekers")
+                )}
+                error={accessibleUnitWaitlistOnlyError}
+                errorMessage={fieldMessage(errors?.accessibleUnitWaitlistOnly)}
+                fieldGroupClassName="grid grid-cols-1"
+                fieldClassName="ml-0"
+                fieldLabelClassName={`${styles["label-option"]} seeds-m-bs-2`}
+                fields={[
+                  {
+                    label: t("listings.openToAllHousingSeekersYes"),
+                    value: YesNoEnum.yes,
+                    id: "openToAllHousingSeekersYes",
+                    defaultChecked: listing?.accessibleUnitWaitlistOnly === false,
                   },
-                }}
+                  {
+                    label: t("listings.openToAllHousingSeekersNo"),
+                    value: YesNoEnum.no,
+                    id: "openToAllHousingSeekersNo",
+                    defaultChecked: listing?.accessibleUnitWaitlistOnly === true,
+                  },
+                ]}
               />
             </Grid.Cell>
           </Grid.Row>

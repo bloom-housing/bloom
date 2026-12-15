@@ -12,7 +12,7 @@ import {
 import { TabView } from "@bloom-housing/shared-helpers/src/views/components/TabView"
 import Layout from "../../layouts"
 import { NavigationHeader } from "../../components/shared/NavigationHeader"
-import { useSettingsTabs, SettingsIndexEnum } from "../../components/settings/SettingsViewHelpers"
+import { useAdminTabs, AdminIndexEnum } from "../../components/admin/AdminViewHelpers"
 import { useJurisdictionContent, useUnsavedChangesWarning } from "../../lib/hooks"
 import {
   addListItem,
@@ -36,19 +36,16 @@ import {
   valueAt,
 } from "../../lib/contentEditor"
 import { ContentConflictDialog } from "../../components/settings/ContentConflictDialog"
-import { ContentFieldCard } from "../../components/settings/ContentFieldCard"
+import { ContentFieldCard, ContentImageCard } from "../../components/settings/ContentFieldCard"
 import { ContentItemDrawer, ItemField } from "../../components/settings/ContentItemDrawer"
 import { ContentList } from "../../components/settings/ContentList"
 import { ContentWarningDialog } from "../../components/settings/ContentWarningDialog"
 import { TextEditorContent } from "../../components/shared/TextEditor"
 import styles from "./content.module.scss"
 
-type FieldConfig = {
-  path: string
-  labelKey: string
-  type: "text" | "html"
-  noteKey?: string
-}
+type FieldConfig =
+  | { path: string; labelKey: string; type: "text" | "html"; noteKey?: string }
+  | { path: string; labelKey: string; type: "image"; fileIdPath: string }
 
 type ListConfig = {
   listPath: string
@@ -68,7 +65,6 @@ type DocumentConfig = {
   key: ContentDocument
   fields?: FieldConfig[]
   lists?: ListConfig[]
-  /** Positional rich text, which a language row replaces whole rather than merging by id. */
   textSections?: { path: string; labelKey: string; addLabelKey: string }
 }
 
@@ -175,7 +171,12 @@ const DOCUMENTS: DocumentConfig[] = [
       addLabelKey: "content.addTextSection",
     },
     fields: [
-      { path: "footer.logo.logoSrc", labelKey: "content.logoSrc", type: "text" },
+      {
+        path: "footer.logo.logoSrc",
+        fileIdPath: "footer.logo.logoFileId",
+        labelKey: "content.logoSrc",
+        type: "image",
+      },
       { path: "footer.logo.logoAltText", labelKey: "content.logoAlt", type: "text" },
       {
         path: "footer.logo.logoUrl",
@@ -229,21 +230,18 @@ const hidablePaths = (draft: ContentDraft, englishDraft: ContentDraft): string[]
   ])
 }
 
-// Positional sections are checked separately, since a deleted one leaves no value behind.
 const hiddenTextSections = (draft: ContentDraft, englishDraft: ContentDraft): string[] =>
   DOCUMENTS.flatMap((entry) =>
     entry.textSections ? textSectionsThatHide(draft, englishDraft, entry.textSections.path) : []
   )
 
-const SettingsContent = () => {
+const AdminContent = () => {
   const router = useRouter()
   const { mutate } = useSWRConfig()
   const { addToast } = useContext(MessageContext)
   const { mutate: saveContent, isLoading: isSaving } = useMutate()
   const { profile, jurisdictionContentService } = useContext(AuthContext)
-  const { enableContent, hideTabs, tabs } = useSettingsTabs(SettingsIndexEnum.content)
-
-  const authorized = enableContent && !!profile?.userRoles?.isAdmin
+  const { authorized, hideTabs, tabs } = useAdminTabs(AdminIndexEnum.content)
 
   const jurisdictions = useMemo(
     () =>
@@ -262,6 +260,7 @@ const SettingsContent = () => {
   const [conflict, setConflict] = useState(false)
   const [resetCount, setResetCount] = useState(0)
   const [hidingPaths, setHidingPaths] = useState<string[]>([])
+  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>({})
 
   const selectedJurisdiction = jurisdictions.find(
     (jurisdiction) => jurisdiction.id === (jurisdictionId || jurisdictions[0]?.id)
@@ -316,7 +315,6 @@ const SettingsContent = () => {
     fields: ItemField[]
   } | null>(null)
 
-  // A new item lives in the drawer until Done, so closing the drawer adds nothing.
   const [pending, setPending] = useState<{ start: ContentDraft; draft: ContentDraft } | null>(null)
 
   const openPending = (
@@ -354,6 +352,7 @@ const SettingsContent = () => {
           language: activeLanguage,
           body: buildUpdate(toSave, languageRow?.updatedAt),
         })
+        await mutate(cacheKey)
         setConflict(false)
         setDraftState(null)
         setResetCount((count) => count + 1)
@@ -365,7 +364,6 @@ const SettingsContent = () => {
           addToast(t("errors.alert.badRequest"), { variant: "alert" })
           console.log(error)
         }
-      } finally {
         await mutate(cacheKey)
       }
     })
@@ -394,10 +392,10 @@ const SettingsContent = () => {
     <Layout>
       <Head>
         <title>
-          {`${t("t.settings")} - ${t("settings.content")} - ${t("nav.siteTitlePartners")}`}
+          {`${t("nav.admin")} - ${t("settings.content")} - ${t("nav.siteTitlePartners")}`}
         </title>
       </Head>
-      <NavigationHeader className="relative" title={t("t.settings")} />
+      <NavigationHeader className="relative" title={t("nav.admin")} />
       <TabView hideTabs={hideTabs} tabs={tabs}>
         <div className={styles["toolbar"]}>
           <div className={styles["scope-controls"]}>
@@ -461,7 +459,11 @@ const SettingsContent = () => {
             </Button>
             <Button
               variant="primary"
-              disabled={!hasUnsavedChanges || loading}
+              disabled={
+                !hasUnsavedChanges ||
+                loading ||
+                Object.values(uploadProgress).some((progress) => progress > 0)
+              }
               loadingMessage={isSaving && t("t.loading")}
               onClick={handleSave}
             >
@@ -480,23 +482,45 @@ const SettingsContent = () => {
 
         {!loading &&
           !loadError &&
-          activeFields.map((field) => (
-            <ContentFieldCard
-              key={field.path}
-              className={styles["field-card"]}
-              path={field.path}
-              labelKey={field.labelKey}
-              noteKey={field.noteKey}
-              type={field.type}
-              draft={draft}
-              englishDraft={englishDraft}
-              isEnglish={isEnglish}
-              stale={isStale(languageRow?.staleFields, field.path)}
-              direction={direction}
-              resetKey={`${scope}|${resetCount}`}
-              onChange={(next) => setDraft(() => next)}
-            />
-          ))}
+          activeFields.map((field) =>
+            field.type === "image" ? (
+              <ContentImageCard
+                key={field.path}
+                className={styles["field-card"]}
+                path={field.path}
+                fileIdPath={field.fileIdPath}
+                labelKey={field.labelKey}
+                draft={draft}
+                englishDraft={englishDraft}
+                isEnglish={isEnglish}
+                stale={
+                  isStale(languageRow?.staleFields, field.path) ||
+                  isStale(languageRow?.staleFields, field.fileIdPath)
+                }
+                progress={uploadProgress[field.fileIdPath] ?? 0}
+                onUpdate={setDraft}
+                onProgress={(progress) =>
+                  setUploadProgress((current) => ({ ...current, [field.fileIdPath]: progress }))
+                }
+              />
+            ) : (
+              <ContentFieldCard
+                key={field.path}
+                className={styles["field-card"]}
+                path={field.path}
+                labelKey={field.labelKey}
+                noteKey={field.noteKey}
+                type={field.type}
+                draft={draft}
+                englishDraft={englishDraft}
+                isEnglish={isEnglish}
+                stale={isStale(languageRow?.staleFields, field.path)}
+                direction={direction}
+                resetKey={`${scope}|${resetCount}`}
+                onChange={(next) => setDraft(() => next)}
+              />
+            )
+          )}
         {!loading &&
           !loadError &&
           activeDocument?.textSections &&
@@ -698,4 +722,4 @@ const SettingsContent = () => {
   )
 }
 
-export default SettingsContent
+export default AdminContent

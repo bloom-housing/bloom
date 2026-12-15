@@ -1,4 +1,11 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { of, throwError } from 'rxjs';
 import { Test, TestingModule } from '@nestjs/testing';
 import { LanguagesEnum, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -13,17 +20,27 @@ describe('Testing jurisdiction content service', () => {
   let service: JurisdictionContentService;
   let prisma: PrismaService;
   let permissionServiceMock;
+  let httpServiceMock;
   let mockConsoleWarn;
-  const adminUser = { id: 'admin-user' } as User;
+  const adminUser = {
+    id: 'admin-user',
+    userRoles: { isAdmin: true, isSuperAdmin: true },
+  } as User;
+  const adminOnlyUser = {
+    id: 'admin-only-user',
+    userRoles: { isAdmin: true },
+  } as User;
 
   beforeEach(async () => {
     permissionServiceMock = { canOrThrow: jest.fn() };
+    httpServiceMock = { post: jest.fn().mockReturnValue(of({ data: {} })) };
     mockConsoleWarn = jest.spyOn(console, 'warn').mockImplementation();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         JurisdictionContentService,
         PrismaService,
         { provide: PermissionService, useValue: permissionServiceMock },
+        { provide: HttpService, useValue: httpServiceMock },
       ],
     }).compile();
 
@@ -35,10 +52,15 @@ describe('Testing jurisdiction content service', () => {
     prisma.jurisdictions.findFirst = jest
       .fn()
       .mockResolvedValue({ id: 'jurisdiction' });
+    // revalidatePublicSite does nothing without a secret and a target, and CI has no api/.env.
+    process.env.PUBLIC_SITE_REVALIDATE_SECRET = 'test-secret';
+    process.env.PUBLIC_SITE_REVALIDATE_URLS = 'http://site';
   });
 
   afterEach(() => {
     mockConsoleWarn.mockRestore();
+    delete process.env.PUBLIC_SITE_REVALIDATE_SECRET;
+    delete process.env.PUBLIC_SITE_REVALIDATE_URLS;
   });
 
   describe('getMergedContent', () => {
@@ -330,6 +352,78 @@ describe('Testing jurisdiction content service', () => {
       );
     });
 
+    it('asks the public site to rebuild after a save', async () => {
+      const jurisdictionId = randomUUID();
+      prisma.jurisdictions.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: jurisdictionId });
+      prisma.jurisdictionContent.create = jest.fn().mockResolvedValueOnce({});
+      prisma.jurisdictionContent.findFirst = jest
+        .fn()
+        .mockResolvedValueOnce({ id: 'row' });
+
+      await service.updateContent(
+        jurisdictionId,
+        LanguagesEnum.en,
+        { contact: { phone: '555-0100' } },
+        adminUser,
+      );
+
+      expect(httpServiceMock.post).toHaveBeenCalledWith(
+        'http://site/api/revalidate',
+        {},
+        expect.anything(),
+      );
+    });
+
+    it('saves the content even when the public site cannot be reached', async () => {
+      const jurisdictionId = randomUUID();
+      prisma.jurisdictions.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: jurisdictionId });
+      prisma.jurisdictionContent.create = jest.fn().mockResolvedValueOnce({});
+      prisma.jurisdictionContent.findFirst = jest
+        .fn()
+        .mockResolvedValueOnce({ id: 'row' });
+      httpServiceMock.post = jest
+        .fn()
+        .mockReturnValue(throwError(() => ({ message: 'ECONNREFUSED' })));
+
+      const row = await service.updateContent(
+        jurisdictionId,
+        LanguagesEnum.en,
+        { contact: { phone: '555-0100' } },
+        adminUser,
+      );
+
+      expect(row.id).toEqual('row');
+    });
+
+    it('does not rebuild when the save conflicted', async () => {
+      const jurisdictionId = randomUUID();
+      prisma.jurisdictions.findFirst = jest
+        .fn()
+        .mockResolvedValue({ id: jurisdictionId });
+      prisma.jurisdictionContent.create = jest.fn().mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('exists', {
+          code: 'P2002',
+          clientVersion: '5',
+        }),
+      );
+      prisma.jurisdictionContent.findFirst = jest.fn();
+
+      await expect(
+        service.updateContent(
+          jurisdictionId,
+          LanguagesEnum.en,
+          { contact: { phone: '555-0100' } },
+          adminUser,
+        ),
+      ).rejects.toThrow(ConflictException);
+
+      expect(httpServiceMock.post).not.toHaveBeenCalled();
+    });
+
     it('updates the row when the optimistic lock matches', async () => {
       const lastUpdatedAt = new Date('2026-01-01');
       prisma.jurisdictionContent.updateMany = jest
@@ -605,6 +699,164 @@ describe('Testing jurisdiction content service', () => {
         where: { jurisdictionId },
         orderBy: { language: 'asc' },
       });
+    });
+  });
+
+  describe('footer logo upload', () => {
+    const uploadedLogoSrc =
+      'https://res.cloudinary.com/exygy/image/upload/w_400,c_limit,q_90,f_png/footer-logo';
+
+    beforeEach(() => {
+      process.env.CLOUDINARY_CLOUD_NAME = 'exygy';
+      delete process.env.S3_PUBLIC_BUCKET;
+      delete process.env.S3_REGION;
+    });
+
+    it('derives the public logo image from the uploaded file', async () => {
+      prisma.jurisdictionContent.findMany = jest.fn().mockResolvedValueOnce([
+        {
+          language: LanguagesEnum.en,
+          footer: { logo: { logoFileId: 'footer-logo', logoAltText: 'Seal' } },
+        },
+        {
+          language: LanguagesEnum.es,
+          footer: { logo: { logoAltText: 'Sello' } },
+        },
+      ]);
+
+      const merged = await service.getMergedContent(
+        randomUUID(),
+        LanguagesEnum.es,
+      );
+
+      expect(merged.footer.logo.logoSrc).toEqual(uploadedLogoSrc);
+      expect(merged.footer.logo.logoAltText).toEqual('Sello');
+    });
+
+    // Resolving the logo after the merge instead of per row would let the English upload win here.
+    it("uses a language row's own logo over the English upload", async () => {
+      prisma.jurisdictionContent.findMany = jest.fn().mockResolvedValueOnce([
+        {
+          language: LanguagesEnum.en,
+          footer: { logo: { logoFileId: 'footer-logo' } },
+        },
+        {
+          language: LanguagesEnum.es,
+          footer: { logo: { logoSrc: 'https://example.test/logo-es.png' } },
+        },
+      ]);
+
+      const merged = await service.getMergedContent(
+        randomUUID(),
+        LanguagesEnum.es,
+      );
+
+      expect(merged.footer.logo.logoSrc).toEqual(
+        'https://example.test/logo-es.png',
+      );
+    });
+
+    it('derives the logo image for every row the editor lists', async () => {
+      prisma.jurisdictionContent.findMany = jest.fn().mockResolvedValueOnce([
+        {
+          id: 'row-en',
+          language: 'en',
+          footer: { logo: { logoFileId: 'footer-logo' } },
+        },
+      ]);
+
+      const rows = await service.listContent(randomUUID(), adminUser);
+
+      expect(rows[0].footer.logo.logoSrc).toEqual(uploadedLogoSrc);
+    });
+
+    it('returns the file id and the derived image to the editor', async () => {
+      prisma.jurisdictionContent.findFirst = jest.fn().mockResolvedValueOnce({
+        id: 'row',
+        language: 'en',
+        footer: { logo: { logoFileId: 'footer-logo' } },
+      });
+
+      const row = await service.getContent(
+        randomUUID(),
+        LanguagesEnum.en,
+        adminUser,
+      );
+
+      expect(row.footer.logo).toEqual({
+        logoFileId: 'footer-logo',
+        logoSrc: uploadedLogoSrc,
+      });
+    });
+
+    it('stores the file id without the derived image', async () => {
+      prisma.jurisdictionContent.create = jest.fn().mockResolvedValueOnce({});
+      prisma.jurisdictionContent.findFirst = jest
+        .fn()
+        .mockResolvedValueOnce({ id: 'row' });
+
+      await service.updateContent(
+        randomUUID(),
+        LanguagesEnum.en,
+        {
+          footer: {
+            logo: { logoFileId: 'footer-logo', logoSrc: uploadedLogoSrc },
+          },
+        },
+        adminUser,
+      );
+
+      expect(prisma.jurisdictionContent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          footer: { logo: { logoFileId: 'footer-logo' } },
+        }),
+      });
+    });
+
+    it('stores a typed logo image when there is no upload', async () => {
+      prisma.jurisdictionContent.create = jest.fn().mockResolvedValueOnce({});
+      prisma.jurisdictionContent.findFirst = jest
+        .fn()
+        .mockResolvedValueOnce({ id: 'row' });
+
+      await service.updateContent(
+        randomUUID(),
+        LanguagesEnum.en,
+        { footer: { logo: { logoSrc: '/images/logo.svg' } } },
+        adminUser,
+      );
+
+      expect(prisma.jurisdictionContent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          footer: { logo: { logoSrc: '/images/logo.svg' } },
+        }),
+      });
+    });
+
+    it('refuses a file id that is not a usable storage key', async () => {
+      prisma.jurisdictionContent.create = jest.fn();
+
+      await expect(
+        service.updateContent(
+          randomUUID(),
+          LanguagesEnum.en,
+          { footer: { logo: { logoFileId: '../secret' } } },
+          adminUser,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.jurisdictionContent.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('superadmin access', () => {
+    it('refuses an admin who is not a superadmin', async () => {
+      prisma.jurisdictionContent.findFirst = jest.fn();
+
+      await expect(
+        service.getContent(randomUUID(), LanguagesEnum.en, adminOnlyUser),
+      ).rejects.toThrow(ForbiddenException);
+      expect(permissionServiceMock.canOrThrow).not.toHaveBeenCalled();
+      expect(prisma.jurisdictionContent.findFirst).not.toHaveBeenCalled();
     });
   });
 });

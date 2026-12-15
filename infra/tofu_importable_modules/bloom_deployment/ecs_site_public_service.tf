@@ -8,15 +8,29 @@ locals {
     LISTINGS_QUERY                = "/listings"
     MAX_BROWSE_LISTINGS           = "10"
     HOUSING_COUNSELOR_SERVICE_URL = "/get-assistance"
-    IDLE_TIMEOUT                  = "5"  # seconds
-    CACHE_REVALIDATE              = "30" # seconds
+    IDLE_TIMEOUT                  = "5"    # seconds
+    CACHE_REVALIDATE              = "3600" # seconds; a save asks for a rebuild rather than waiting this out.
+    LISTING_CACHE_REVALIDATE      = "30"   # seconds; listing paths cannot be named for a rebuild.
     SHOW_PUBLIC_LOTTERY           = "TRUE"
     SHOW_MANDATED_ACCOUNTS        = "FALSE"
     SHOW_PWDLESS                  = "FALSE"
     SHOW_NEW_SEEDS_DESIGNS        = "TRUE"
-    OTEL_EXPORTER_OTLP_ENDPOINT   = "http://127.0.0.1:4317"
     NON_PROD_BANNER               = "FALSE"
   }
+}
+# One A record per running task, so the api can post the revalidation call to each of them.
+resource "aws_service_discovery_service" "site_public" {
+  region = var.aws_region
+  name   = "site-public"
+  dns_config {
+    namespace_id   = aws_service_discovery_private_dns_namespace.bloom.id
+    routing_policy = "MULTIVALUE"
+    dns_records {
+      type = "A"
+      ttl  = 10
+    }
+  }
+  health_check_custom_config {}
 }
 resource "aws_ecs_task_definition" "bloom_site_public" {
   region                   = var.aws_region
@@ -34,7 +48,7 @@ resource "aws_ecs_task_definition" "bloom_site_public" {
   cpu    = var.bloom_site_public_resource_limits.vcpu
   memory = var.bloom_site_public_resource_limits.memory_mib
 
-  container_definitions = jsonencode([
+  container_definitions = jsonencode(concat([
     {
       Name        = "bloom-site-public"
       essential   = true
@@ -44,6 +58,10 @@ resource "aws_ecs_task_definition" "bloom_site_public" {
         {
           name      = "MAPBOX_TOKEN",
           valueFrom = aws_secretsmanager_secret.mapbox_api_key.arn
+        },
+        {
+          name      = "PUBLIC_SITE_REVALIDATE_SECRET",
+          valueFrom = aws_secretsmanager_secret.public_site_revalidate_secret.arn
         }
       ]
       portMappings = [
@@ -55,7 +73,17 @@ resource "aws_ecs_task_definition" "bloom_site_public" {
       restartPolicy = {
         enabled = false
       }
-      # TODO healthCheck https://github.com/bloom-housing/bloom/issues/5583
+      healthCheck = {
+        command = [
+          "curl",
+          "--fail",
+          "http://127.0.0.1:3000/"
+        ]
+        interval    = 5 # seconds
+        timeout     = 2
+        retries     = 10
+        startPeriod = 120 # takes about 60s to startup, padding with 2x
+      }
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -64,37 +92,10 @@ resource "aws_ecs_task_definition" "bloom_site_public" {
           "awslogs-stream-prefix" = "bloom-site-public"
         }
       }
-    },
-    {
-      name      = "otel-sidecar"
-      image     = var.bloom_otel_collector_image
-      essential = false
-      command   = ["--config", "/etc/sites-ecs-sidecar-config.yaml"]
-      environment = [
-        {
-          name  = "PROMETHEUS_REMOTE_WRITE_ENDPOINT",
-          value = "${aws_prometheus_workspace.bloom.prometheus_endpoint}api/v1/remote_write"
-        }
-      ]
-      portMappings = [
-        {
-          containerPort = 4317
-          appProtocol   = "grpc"
-        }
-      ]
-      restartPolicy = {
-        enabled = true
-      }
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          "awslogs-region"        = var.aws_region
-          "awslogs-group"         = aws_cloudwatch_log_group.task_logs["bloom-site-public"].name
-          "awslogs-stream-prefix" = "otel-sidecar"
-        }
-      }
     }
-  ])
+    ],
+    local.otel_sidecar_container
+  ))
 }
 resource "aws_ecs_service" "bloom_site_public" {
   depends_on = [
@@ -108,12 +109,29 @@ resource "aws_ecs_service" "bloom_site_public" {
   force_delete          = true # allow deletion of the service without scaling down tasks to 0 first.
   task_definition       = aws_ecs_task_definition.bloom_site_public.arn
   wait_for_steady_state = true
+  desired_count         = var.service_task_autoscaling_config.public_service_min_tasks
+
+  lifecycle {
+    ignore_changes = [desired_count] # tells terraform to ignore changes to desired_count so it does not fight with the auto scaler
+  }
+
+  deployment_configuration {
+    strategy = "ROLLING"
+  }
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+  deployment_controller {
+    type = "ECS"
+  }
 
   network_configuration {
     security_groups  = [aws_security_group.bloom["site-public"].id]
     subnets          = [for s in aws_subnet.private : s.id]
     assign_public_ip = false
   }
+
   service_connect_configuration {
     enabled   = true
     namespace = aws_service_discovery_http_namespace.bloom.arn
@@ -126,6 +144,9 @@ resource "aws_ecs_service" "bloom_site_public" {
       }
     }
   }
+  service_registries {
+    registry_arn = aws_service_discovery_service.site_public.arn
+  }
   load_balancer {
     target_group_arn = aws_lb_target_group.site_public.arn
     container_name   = "bloom-site-public"
@@ -136,16 +157,52 @@ resource "aws_ecs_service" "bloom_site_public" {
   launch_type                   = "FARGATE"
   scheduling_strategy           = "REPLICA"
   availability_zone_rebalancing = "ENABLED"
-  desired_count                 = local.bloom_site_public_task_count
-  deployment_configuration {
-    strategy = "ROLLING"
+}
+
+
+resource "aws_appautoscaling_target" "bloom_site_public_autoscaling_target" {
+  max_capacity       = var.service_task_autoscaling_config.public_service_max_tasks
+  min_capacity       = var.service_task_autoscaling_config.public_service_min_tasks
+  resource_id        = "service/${aws_ecs_cluster.bloom.name}/${aws_ecs_service.bloom_site_public.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  service_namespace  = "ecs"
+}
+
+resource "aws_appautoscaling_policy" "bloom_site_public_appautoscaling_policy_request_cpu" {
+  name               = "${aws_ecs_service.bloom_site_public.name}-cpu-request-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.bloom_site_public_autoscaling_target.resource_id
+  scalable_dimension = aws_appautoscaling_target.bloom_site_public_autoscaling_target.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.bloom_site_public_autoscaling_target.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    target_value = var.service_task_autoscaling_config.cpu_target
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+
+    scale_in_cooldown  = 300 # Wait 5 minutes before scaling in
+    scale_out_cooldown = 60  # Wait 1 minute before scaling out
   }
-  deployment_circuit_breaker {
-    enable   = true
-    rollback = true
+}
+
+# Scale based on memory utilization
+resource "aws_appautoscaling_policy" "bloom_site_public_appautoscaling_policy_request_memory" {
+  name               = "${aws_ecs_service.bloom_site_public.name}-memory-request-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.bloom_site_public_autoscaling_target.resource_id
+  scalable_dimension = aws_appautoscaling_target.bloom_site_public_autoscaling_target.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.bloom_site_public_autoscaling_target.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    target_value = var.service_task_autoscaling_config.memory_target
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageMemoryUtilization"
+    }
+
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 60
   }
-  deployment_controller {
-    type = "ECS"
-  }
-  deployment_maximum_percent = 200 # allow surge of up to twice desired task count.
 }

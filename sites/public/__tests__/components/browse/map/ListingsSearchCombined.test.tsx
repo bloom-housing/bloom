@@ -5,6 +5,12 @@ import ListingsSearchCombined from "../../../../src/components/browse/map/Listin
 import { ListingsSearchConfigContext } from "../../../../src/components/browse/map/ListingsSearchConfigContext"
 import { searchListings, searchMapMarkers } from "../../../../src/lib/hooks"
 import userEvent from "@testing-library/user-event"
+import {
+  FeatureFlagEnum,
+  ListingFilterKeys,
+  ListingFilterParams,
+  UnitAccessibilityPriorityTypeEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 
 window.scrollTo = jest.fn()
 Element.prototype.scrollTo = jest.fn()
@@ -257,6 +263,29 @@ describe("ListingsSearchCombined", () => {
       expect(screen.getByText("Clear")).toBeInTheDocument()
     })
 
+    it("shows the accessible units filter when the jurisdiction has enableFilterByAccessibleUnits true and visible accessibility priority types", async () => {
+      renderComponent({
+        activeFeatureFlags: [FeatureFlagEnum.enableFilterByAccessibleUnits],
+        visibleAccessibilityPriorityTypes: [
+          UnitAccessibilityPriorityTypeEnum.mobility,
+          UnitAccessibilityPriorityTypeEnum.hearing,
+        ],
+      })
+      await openFilterDrawer()
+
+      expect(screen.getByRole("group", { name: "Accessible units" })).toBeInTheDocument()
+      expect(screen.getByRole("checkbox", { name: "Mobility" })).not.toBeChecked()
+      expect(screen.getByRole("checkbox", { name: "Hearing" })).not.toBeChecked()
+      expect(screen.queryByRole("checkbox", { name: "Vision" })).not.toBeInTheDocument()
+    })
+
+    it("does not show the accessible units filter when the jurisdiction has no visible accessibility priority types", async () => {
+      renderComponent()
+      await openFilterDrawer()
+
+      expect(screen.queryByRole("group", { name: "Accessible units" })).not.toBeInTheDocument()
+    })
+
     it("navigates to /listings (no query) on filter clear", async () => {
       const { pushMock } = mockNextRouter()
 
@@ -359,6 +388,149 @@ describe("ListingsSearchCombined", () => {
       await waitFor(() => {
         expect(screen.getByTestId("google-map")).toBeInTheDocument()
         expect(screen.getByRole("button", { name: /list view/i })).toBeInTheDocument()
+      })
+    })
+  })
+
+  describe("listing status filter", () => {
+    const statusClosedFilter = { $comparison: "=", status: "closed" }
+
+    const markerFilterCalls = (): ListingFilterParams[][] =>
+      mockSearchMapMarkers.mock.calls.map((call) => call[3] as ListingFilterParams[])
+
+    const lastMarkerFilters = () => {
+      const calls = markerFilterCalls()
+      return calls[calls.length - 1]
+    }
+
+    const hasKey = (filters: ListingFilterParams[], key: ListingFilterKeys) =>
+      filters.some((filter) => filter[key] !== undefined)
+
+    const queryBuilderStatuses = (call: unknown[]) =>
+      ((call[0] as { whereEqual: jest.Mock }).whereEqual.mock.calls as [string, string][])
+        .filter(([field]) => field === ListingFilterKeys.status)
+        .map(([, value]) => value)
+
+    it("passes the closed status filter to the marker search", async () => {
+      renderComponent({}, { status: "closed" })
+
+      await waitFor(() => {
+        expect(markerFilterCalls().some((filters) => filters.length > 0)).toBe(true)
+      })
+      expect(lastMarkerFilters()).toContainEqual(statusClosedFilter)
+    })
+
+    it("drops availabilities from a closed status URL and counts only the status filter", async () => {
+      renderComponent({}, { status: "closed", availabilities: "unitsAvailable" })
+
+      await waitFor(() => {
+        expect(markerFilterCalls().some((filters) => filters.length > 0)).toBe(true)
+      })
+      expect(lastMarkerFilters()).toStrictEqual([statusClosedFilter])
+      expect(hasKey(lastMarkerFilters(), ListingFilterKeys.availabilities)).toBe(false)
+      expect(screen.getAllByRole("button", { name: "Filters 1" }).length).toBeGreaterThan(0)
+    })
+
+    it("keeps availabilities and adds no status filter when status is not in the URL", async () => {
+      renderComponent({}, { availabilities: "unitsAvailable" })
+
+      await waitFor(() => {
+        expect(markerFilterCalls().some((filters) => filters.length > 0)).toBe(true)
+      })
+      expect(hasKey(lastMarkerFilters(), ListingFilterKeys.availabilities)).toBe(true)
+      expect(hasKey(lastMarkerFilters(), ListingFilterKeys.status)).toBe(false)
+    })
+
+    it("ignores an active status in the URL", async () => {
+      renderComponent({}, { status: "active" })
+
+      await waitFor(() => {
+        expect(mockSearchMapMarkers).toHaveBeenCalled()
+      })
+      markerFilterCalls().forEach((filters) => {
+        expect(hasKey(filters, ListingFilterKeys.status)).toBe(false)
+      })
+      mockSearchMapMarkers.mock.calls.forEach((call) => {
+        expect(queryBuilderStatuses(call)).toEqual(["active"])
+      })
+    })
+
+    it("ignores a non public status in the URL", async () => {
+      renderComponent({}, { status: "pendingReview" })
+
+      await waitFor(() => {
+        expect(mockSearchMapMarkers).toHaveBeenCalled()
+      })
+      markerFilterCalls().forEach((filters) => {
+        expect(hasKey(filters, ListingFilterKeys.status)).toBe(false)
+      })
+      mockSearchMapMarkers.mock.calls.forEach((call) => {
+        expect(queryBuilderStatuses(call)).toEqual(["active"])
+      })
+    })
+
+    it("restricts the marker search to active listings when no status is selected", async () => {
+      renderComponent()
+
+      await waitFor(() => {
+        expect(mockSearchMapMarkers).toHaveBeenCalled()
+      })
+      mockSearchMapMarkers.mock.calls.forEach((call) => {
+        expect(queryBuilderStatuses(call)).toEqual(["active"])
+      })
+    })
+
+    it("passes the closed status filter to the mobile listings search", async () => {
+      Object.defineProperty(window, "innerWidth", { value: 600 })
+      renderComponent({}, { status: "closed" })
+
+      await waitFor(() => {
+        expect(
+          mockSearchListings.mock.calls.some((call) =>
+            (call[6] as ListingFilterParams[]).some((filter) => filter.status === "closed")
+          )
+        ).toBe(true)
+      })
+    })
+
+    it("restricts the mobile listings search to active listings when no status is selected", async () => {
+      Object.defineProperty(window, "innerWidth", { value: 600 })
+      renderComponent()
+
+      await waitFor(() => {
+        expect(mockSearchListings).toHaveBeenCalled()
+      })
+      const lastCall = mockSearchListings.mock.calls[mockSearchListings.mock.calls.length - 1]
+      expect(queryBuilderStatuses(lastCall)).toEqual(["active"])
+      expect(hasKey(lastCall[6] as ListingFilterParams[], ListingFilterKeys.status)).toBe(false)
+    })
+
+    it("navigates to /listings?status=closed when submitting the drawer with 'Closed'", async () => {
+      const { pushMock } = mockNextRouter()
+
+      render(
+        <ListingsSearchConfigContext.Provider
+          value={{ ...defaultConfig, activeFeatureFlags: [FeatureFlagEnum.enableFilterByStatus] }}
+        >
+          <ListingsSearchCombined />
+        </ListingsSearchConfigContext.Provider>
+      )
+
+      await waitFor(() => {
+        expect(screen.getByText("Filters")).toBeInTheDocument()
+      })
+      act(() => {
+        screen.getAllByText("Filters")[0].closest("button").click()
+      })
+      await waitFor(() => {
+        expect(screen.getByRole("radio", { name: "Closed" })).toBeInTheDocument()
+      })
+
+      await userEvent.click(screen.getByRole("radio", { name: "Closed" }))
+      await userEvent.click(screen.getByRole("button", { name: "Show matching listings" }))
+
+      await waitFor(() => {
+        expect(pushMock).toHaveBeenCalledWith("/listings?status=closed")
       })
     })
   })

@@ -1,7 +1,6 @@
 import React, { ChangeEvent, useContext, useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
-import { FieldGroup, t } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { useRouter } from "next/router"
 import {
   AuthContext,
   Form,
@@ -9,15 +8,20 @@ import {
   PageView,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import FormsLayout from "../../../layouts/forms"
-import { HouseholdSizeField } from "../../../components/applications/HouseholdSizeField"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
+import { FieldGroup, t } from "@bloom-housing/ui-components"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
+import HouseholdSizeField from "../../../components/applications/HouseholdSizeField"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   onFormError,
 } from "../../../layouts/application-form"
+import FormsLayout from "../../../layouts/forms"
+import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
 const ApplicationLiveAlone = () => {
   const { profile } = useContext(AuthContext)
@@ -27,12 +31,33 @@ const ApplicationLiveAlone = () => {
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const { handleSubmit, register, errors, clearErrors, trigger } = useForm()
+  const router = useRouter()
+  const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
+  const { guardSubmit, stopLights } = useStopLightGate(
+    "liveAlone",
+    application,
+    listing,
+    enabledRuleKeys,
+    router.query.blockedRule as string | undefined
+  )
+  // passing empty object as getValues because the form's householdSize is the radio string ("liveAlone"/"withOthers"),
+  // not the number;
+  // the radio's onChange already wrote the real householdSize onto application
+  const { onFieldBlur } = useStopLightBanners(
+    "liveAlone",
+    application,
+    listing,
+    enabledRuleKeys,
+    () => ({})
+  )
 
   const onSubmit = async () => {
     const validation = await trigger()
     if (!validation) return
-    conductor.sync()
-    conductor.routeToNextOrReturnUrl()
+    guardSubmit({}, () => {
+      conductor.sync()
+      conductor.routeToNextOrReturnUrl()
+    })
   }
 
   const onError = () => {
@@ -70,7 +95,8 @@ const ApplicationLiveAlone = () => {
         listing?.name
       }`}
     >
-      <Form className="mb-4" onSubmit={handleSubmit(onSubmit, onError)}>
+      <Form className="mb-4" onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.household.liveAlone.title")}
@@ -84,6 +110,7 @@ const ApplicationLiveAlone = () => {
             url: conductor.determinePreviousUrl(),
           }}
           conductor={conductor}
+          stopLights={stopLights}
         >
           <ApplicationAlertBox errors={errors} />
           <div>

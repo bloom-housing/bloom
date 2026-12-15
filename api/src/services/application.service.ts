@@ -467,13 +467,31 @@ export class ApplicationService {
       }
     }
 
-    const buildCountWhereClause = (filterType: ApplicationsFilterEnum) =>
+    const rawJurisdictionIds = await this.prisma.featureFlags.findUnique({
+      select: {
+        jurisdictions: {
+          select: {
+            id: true,
+          },
+        },
+      },
+      where: {
+        name: FeatureFlagEnum.enablePublicLotteryExpiration,
+      },
+    });
+    const expirationJurisdictionIds = rawJurisdictionIds?.jurisdictions;
+
+    const buildCountWhereClause = (
+      filterType: ApplicationsFilterEnum,
+      expirationJurisdictionIds?: IdDTO[],
+    ) =>
       this.buildPublicAppsViewWhereClause(
         {
           ...normalizedParams,
           filterType,
         },
         whereClause,
+        expirationJurisdictionIds,
       );
 
     const [openCount, closedCount, lotteryCount] = await Promise.all([
@@ -481,11 +499,17 @@ export class ApplicationService {
         where: buildCountWhereClause(ApplicationsFilterEnum.open),
       }),
       this.prisma.applications.count({
-        where: buildCountWhereClause(ApplicationsFilterEnum.closed),
+        where: buildCountWhereClause(
+          ApplicationsFilterEnum.closed,
+          expirationJurisdictionIds,
+        ),
       }),
       params.includeLotteryApps
         ? this.prisma.applications.count({
-            where: buildCountWhereClause(ApplicationsFilterEnum.lottery),
+            where: buildCountWhereClause(
+              ApplicationsFilterEnum.lottery,
+              expirationJurisdictionIds,
+            ),
           })
         : Promise.resolve(0),
     ]);
@@ -495,6 +519,7 @@ export class ApplicationService {
     const displayWhereClause = this.buildPublicAppsViewWhereClause(
       normalizedParams,
       whereClause,
+      expirationJurisdictionIds,
     );
 
     let displayCount = totalCount;
@@ -552,6 +577,11 @@ export class ApplicationService {
               },
               where: { type: ListingEventsTypeEnum.publicLottery },
             },
+            jurisdictions: {
+              select: {
+                id: true,
+              },
+            },
           },
         },
         applicationLotteryPositions: {
@@ -594,6 +624,7 @@ export class ApplicationService {
   buildPublicAppsViewWhereClause(
     params: PublicAppsViewQueryParams,
     baseWhereClause: Prisma.ApplicationsWhereInput,
+    expirationJurisdictionIds: IdDTO[] = [],
   ): Prisma.ApplicationsWhereInput {
     const conditions: Prisma.ApplicationsWhereInput[] = Array.isArray(
       baseWhereClause.AND,
@@ -602,6 +633,12 @@ export class ApplicationService {
           Array.isArray(condition.AND) ? condition.AND : [condition],
         )
       : [baseWhereClause];
+
+    const enablePublicLotteryExpirationIds = expirationJurisdictionIds.map(
+      (juris) => {
+        return juris.id;
+      },
+    );
 
     if (params.filterType === ApplicationsFilterEnum.open) {
       conditions.push({
@@ -618,7 +655,23 @@ export class ApplicationService {
         listings: {
           is: {
             status: { not: ListingsStatusEnum.active },
-            lotteryStatus: LotteryStatusEnum.publishedToPublic,
+            OR: [
+              {
+                lotteryStatus: LotteryStatusEnum.publishedToPublic,
+              },
+              {
+                AND: [
+                  { lotteryStatus: LotteryStatusEnum.expired },
+                  {
+                    jurisdictionId: {
+                      not: {
+                        in: enablePublicLotteryExpirationIds,
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           },
         },
       });
@@ -632,10 +685,27 @@ export class ApplicationService {
               status: { not: ListingsStatusEnum.active },
               OR: [
                 {
-                  lotteryStatus: { not: LotteryStatusEnum.publishedToPublic },
+                  lotteryStatus: null,
                 },
                 {
-                  lotteryStatus: null,
+                  lotteryStatus: {
+                    not: {
+                      in: [
+                        LotteryStatusEnum.publishedToPublic,
+                        LotteryStatusEnum.expired,
+                      ],
+                    },
+                  },
+                },
+                {
+                  AND: [
+                    { lotteryStatus: LotteryStatusEnum.expired },
+                    {
+                      jurisdictionId: {
+                        in: enablePublicLotteryExpirationIds,
+                      },
+                    },
+                  ],
                 },
               ],
             },
@@ -826,6 +896,11 @@ export class ApplicationService {
       },
     });
 
+    const disableWorkInRegion = doJurisdictionHaveFeatureFlagSet(
+      listing?.jurisdictions as unknown as Jurisdiction,
+      FeatureFlagEnum.disableWorkInRegion,
+    );
+
     const enableV2MSQ = doJurisdictionHaveFeatureFlagSet(
       listing?.jurisdictions as unknown as Jurisdiction,
       FeatureFlagEnum.enableV2MSQ,
@@ -939,11 +1014,15 @@ export class ApplicationService {
                       ...dto.applicant.applicantAddress,
                     },
                   },
-                  applicantWorkAddress: {
-                    create: {
-                      ...dto.applicant.applicantWorkAddress,
-                    },
-                  },
+                  applicantWorkAddress:
+                    !disableWorkInRegion &&
+                    dto.applicant.workInRegion === YesNoEnum.yes
+                      ? {
+                          create: {
+                            ...dto.applicant.applicantWorkAddress,
+                          },
+                        }
+                      : undefined,
                   firstName: dto.applicant.firstName?.trim(),
                   lastName: dto.applicant.lastName?.trim(),
                   birthDay: dto.applicant.birthDay
@@ -988,17 +1067,27 @@ export class ApplicationService {
                 create: dto.householdMember.map((member) => ({
                   ...member,
                   sameAddress: member.sameAddress || YesNoEnum.no,
-                  workInRegion: member.workInRegion || YesNoEnum.no,
-                  householdMemberAddress: {
-                    create: {
-                      ...member.householdMemberAddress,
-                    },
-                  },
-                  householdMemberWorkAddress: {
-                    create: {
-                      ...member.householdMemberWorkAddress,
-                    },
-                  },
+                  workInRegion: !disableWorkInRegion
+                    ? member.workInRegion || YesNoEnum.no
+                    : undefined,
+                  householdMemberAddress:
+                    member.sameAddress === YesNoEnum.no
+                      ? {
+                          create: {
+                            ...member.householdMemberAddress,
+                          },
+                        }
+                      : undefined,
+                  householdMemberWorkAddress:
+                    !disableWorkInRegion &&
+                    member.workInRegion === YesNoEnum.yes &&
+                    member.householdMemberWorkAddress
+                      ? {
+                          create: {
+                            ...member.householdMemberWorkAddress,
+                          },
+                        }
+                      : undefined,
                   firstName: member.firstName?.trim(),
                   lastName: member.lastName?.trim(),
                   birthDay: member.birthDay
@@ -1158,6 +1247,11 @@ export class ApplicationService {
     });
 
     await this.snapshotCreateService.createApplicationSnapshot(dto.id);
+
+    const disableWorkInRegion = doJurisdictionHaveFeatureFlagSet(
+      listing?.jurisdictions as unknown as Jurisdiction,
+      FeatureFlagEnum.disableWorkInRegion,
+    );
 
     const enableV2MSQ = doJurisdictionHaveFeatureFlagSet(
       listing?.jurisdictions as unknown as Jurisdiction,
@@ -1417,11 +1511,15 @@ export class ApplicationService {
                       ...dto.applicant.applicantAddress,
                     },
                   },
-                  applicantWorkAddress: {
-                    create: {
-                      ...dto.applicant.applicantWorkAddress,
-                    },
-                  },
+                  applicantWorkAddress:
+                    !disableWorkInRegion &&
+                    dto.applicant.workInRegion === YesNoEnum.yes
+                      ? {
+                          create: {
+                            ...dto.applicant.applicantWorkAddress,
+                          },
+                        }
+                      : undefined,
                   firstName: dto.applicant.firstName?.trim(),
                   lastName: dto.applicant.lastName?.trim(),
                   birthDay: dto.applicant.birthDay
@@ -1465,19 +1563,29 @@ export class ApplicationService {
                   ...member,
                   id: undefined,
                   sameAddress: member.sameAddress || YesNoEnum.no,
-                  workInRegion: member.workInRegion || YesNoEnum.no,
-                  householdMemberAddress: {
-                    create: {
-                      ...member.householdMemberAddress,
-                      id: undefined,
-                    },
-                  },
-                  householdMemberWorkAddress: {
-                    create: {
-                      ...member.householdMemberWorkAddress,
-                      id: undefined,
-                    },
-                  },
+                  workInRegion: !disableWorkInRegion
+                    ? member.workInRegion || YesNoEnum.no
+                    : undefined,
+                  householdMemberAddress:
+                    member.sameAddress === YesNoEnum.no
+                      ? {
+                          create: {
+                            ...member.householdMemberAddress,
+                            id: undefined,
+                          },
+                        }
+                      : undefined,
+                  householdMemberWorkAddress:
+                    !disableWorkInRegion &&
+                    member.workInRegion === YesNoEnum.yes &&
+                    member.householdMemberWorkAddress
+                      ? {
+                          create: {
+                            ...member.householdMemberWorkAddress,
+                            id: undefined,
+                          },
+                        }
+                      : undefined,
                   firstName: member.firstName?.trim(),
                   lastName: member.lastName?.trim(),
                   birthDay: member.birthDay
@@ -1516,16 +1624,26 @@ export class ApplicationService {
     });
 
     const results = [];
-    await this.prisma.$transaction(
-      async (transaction) =>
-        await new Promise(async (resolve) => {
+    const runTransaction = () =>
+      this.prisma.$transaction(
+        async (transaction) => {
           for (let i = 0; i < transactions.length; i++) {
             results[i] = await transactions[i](transaction);
           }
-          resolve(true);
-        }),
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      );
+    // Postgres aborts all but one of overlapping serializable transactions (Prisma P2034),
+    // so retry after a short random delay to let the competing updates finish
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await runTransaction();
+        break;
+      } catch (e) {
+        if (e?.code !== 'P2034' || attempt >= 5) throw e;
+        await new Promise((r) => setTimeout(r, Math.random() * 100 * attempt));
+      }
+    }
 
     const rawApplication = results[transactions.length - 1];
     if (!rawApplication) {

@@ -1,9 +1,7 @@
 import React, { useContext, useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
+import dayjs from "dayjs"
 import { useRouter } from "next/router"
-import { Alert, Button } from "@bloom-housing/ui-seeds"
-import { t } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AuthContext,
   Form,
@@ -20,21 +18,24 @@ import {
   ListingsStatusEnum,
   MultiselectQuestionsApplicationSectionEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import FormsLayout from "../../../layouts/forms"
+import { t } from "@bloom-housing/ui-components"
+import { Alert, Button } from "@bloom-housing/ui-seeds"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import FormSummaryDetails from "../../../components/shared/FormSummaryDetails"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
 import ApplicationFormLayout from "../../../layouts/application-form"
 import styles from "../../../layouts/application-form.module.scss"
-import dayjs from "dayjs"
+import FormsLayout from "../../../layouts/forms"
+import { UserStatus } from "../../../lib/constants"
 import { isFeatureFlagOn } from "../../../lib/helpers"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
 const ApplicationSummary = () => {
   const router = useRouter()
   const { profile, applicationsService } = useContext(AuthContext)
   const toastyRef = useToastyRef()
-  const [validationError, setValidationError] = useState(false)
+  const [validationError, setValidationError] = useState("")
   const [loading, setLoading] = useState(false)
   const { conductor, application, listing } = useFormConductor("summary")
   let currentPageSection = 4
@@ -46,6 +47,8 @@ const ApplicationSummary = () => {
     currentPageSection += 1
 
   const { handleSubmit } = useForm()
+
+  const disableWorkInRegion = isFeatureFlagOn(conductor.config, FeatureFlagEnum.disableWorkInRegion)
 
   useEffect(() => {
     pushGtmEvent<PageView>({
@@ -62,7 +65,7 @@ const ApplicationSummary = () => {
       const currentDate = dayjs()
       if (
         !(listing.digitalApplication && listing.commonDigitalApplication) ||
-        listing?.status !== ListingsStatusEnum.active ||
+        (!conductor.config.isPreview && listing?.status !== ListingsStatusEnum.active) ||
         (listing?.applicationDueDate && currentDate > dayjs(listing.applicationDueDate))
       ) {
         addToast(t("listings.applicationsClosedRedirect"), { variant: "alert" })
@@ -86,11 +89,16 @@ const ApplicationSummary = () => {
             application.alternateContact?.type === "noContact"
               ? null
               : application.alternateContact,
-          reviewStatus: ApplicationReviewStatusEnum.pending,
-          listing: {
+          appUrl: window.location.origin,
+          householdMember: !disableWorkInRegion
+            ? application.householdMember
+            : application.householdMember?.map((member) => {
+                return { ...member, householdMemberWorkAddress: undefined, workInRegion: null }
+              }),
+          listings: {
             id: listing.id,
           },
-          appUrl: window.location.origin,
+          reviewStatus: ApplicationReviewStatusEnum.pending,
           ...(profile && {
             user: {
               id: profile.id,
@@ -101,8 +109,13 @@ const ApplicationSummary = () => {
       .then(() => {
         conductor.routeToNextOrReturnUrl()
       })
-      .catch(() => {
-        setValidationError(true)
+      .catch((error) => {
+        const status = (error as { response?: { status?: number } })?.response?.status
+        setValidationError(
+          status === 401
+            ? t("errors.alert.applicationSubmissionSessionExpired")
+            : t("errors.alert.applicationSubmissionVerificationError")
+        )
         window.scrollTo(0, 0)
       })
   }
@@ -114,6 +127,7 @@ const ApplicationSummary = () => {
       }`}
     >
       <Form onSubmit={handleSubmit(onSubmit)}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.review.takeAMomentToReview")}
@@ -135,7 +149,7 @@ const ApplicationSummary = () => {
               fullwidth
               id={"application-alert-box"}
             >
-              {t("errors.alert.applicationSubmissionVerificationError")}
+              {validationError}
             </Alert>
           )}
 
@@ -153,7 +167,7 @@ const ApplicationSummary = () => {
                 ?.length === 0
             }
             editMode
-            validationError={validationError}
+            validationError={!!validationError}
             enableUnitGroups={isFeatureFlagOn(conductor.config, FeatureFlagEnum.enableUnitGroups)}
             enableFullTimeStudentQuestion={isFeatureFlagOn(
               conductor.config,
@@ -182,7 +196,7 @@ const ApplicationSummary = () => {
             <Button
               variant={"primary"}
               id={"app-summary-confirm"}
-              disabled={validationError}
+              disabled={!!validationError || conductor.config.isPreview}
               type={"submit"}
               loadingMessage={loading ? t("t.loading") : undefined}
             >

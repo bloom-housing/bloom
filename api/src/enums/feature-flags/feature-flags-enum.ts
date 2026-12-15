@@ -10,13 +10,16 @@ export enum FeatureFlagEnum {
   disableJurisdictionalAdmin = 'disableJurisdictionalAdmin',
   disableListingPreferences = 'disableListingPreferences',
   disablePartnerPublicListingEdits = 'disablePartnerPublicListingEdits',
+  disableReferralOpportunity = 'disableReferralOpportunity',
   disableReservedCommunityTypeEdit = 'disableReservedCommunityTypeEdit',
   disableWorkInRegion = 'disableWorkInRegion',
   enableAccessibilityFeatures = 'enableAccessibilityFeatures',
+  enableAccessibleUnitWaitlistOnly = 'enableAccessibleUnitWaitlistOnly',
   enableAdditionalResources = 'enableAdditionalResources',
   enableApplicationBulkCSVUpdates = 'enableApplicationBulkCSVUpdates',
   enableApplicationExpirationNonAdmins = 'enableApplicationExpirationNonAdmins',
   enableApplicationStatus = 'enableApplicationStatus',
+  enableApproveAndPublishOnEdit = 'enableApproveAndPublishOnEdit',
   enableAutoOpenDate = 'enableAutoOpenDate',
   enableAutopublish = 'enableAutopublish',
   enableCompanyWebsite = 'enableCompanyWebsite',
@@ -28,8 +31,10 @@ export enum FeatureFlagEnum {
   enableDuplicatesDetailsInEmail = 'enableDuplicatesDetailsInEmail',
   enableExportTerms = 'enableExportTerms',
   enableFaq = 'enableFaq',
+  enableFilterByAccessibleUnits = 'enableFilterByAccessibleUnits',
   enableFilterByBathroom = 'enableFilterByBathroom',
   enableFilterByCounty = 'enableFilterByCounty',
+  enableFilterByStatus = 'enableFilterByStatus',
   enableFullTimeStudentQuestion = 'enableFullTimeStudentQuestion',
   enableGenderQuestion = 'enableGenderQuestion',
   enableGeocodingPreferences = 'enableGeocodingPreferences',
@@ -72,11 +77,13 @@ export enum FeatureFlagEnum {
   enablePetPolicyCheckbox = 'enablePetPolicyCheckbox',
   enableProfessionalPartnersPage = 'enableProfessionalPartnersPage',
   enableProperties = 'enableProperties',
+  enablePublicLotteryExpiration = 'enablePublicLotteryExpiration',
   enablePublicTermsOfUse = 'enablePublicTermsOfUse',
   enableReasonableAccommodations = 'enableReasonableAccommodations',
   enableReceivedAtAndByFields = 'enableReceivedAtAndByFields',
   enableReferralQuestionUnits = 'enableReferralQuestionUnits',
   enableRegions = 'enableRegions',
+  enableRentsOnClosedListings = 'enableRentsOnClosedListings',
   enableResources = 'enableResources',
   enableResourcesCard = 'enableResourcesCard',
   enableSection8Question = 'enableSection8Question',
@@ -148,6 +155,11 @@ export const featureFlagMap: {
       'When true, partner users cannot edit open or closed listings, or unpublish open listings',
   },
   {
+    name: FeatureFlagEnum.disableReferralOpportunity,
+    description:
+      'When true, disables the referral opportunity question on the listing edit and detail pages on partner site',
+  },
+  {
     name: FeatureFlagEnum.disableReservedCommunityTypeEdit,
     description:
       'When true, disables editing of reserved community type description in the partners site (shows as plaintext only).',
@@ -161,6 +173,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableAccessibilityFeatures,
     description:
       "When true, the 'accessibility features' section is displayed in listing creation/edit and the public listing view",
+  },
+  {
+    name: FeatureFlagEnum.enableAccessibleUnitWaitlistOnly,
+    description:
+      "When true, the 'Is this listing open to all housing seekers?' question is displayed and required in the application types section of the listing form",
   },
   {
     name: FeatureFlagEnum.enableAdditionalResources,
@@ -181,6 +198,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableApplicationStatus,
     description:
       'When true, the application status and notifications feature is enabled on public and partners',
+  },
+  {
+    name: FeatureFlagEnum.enableApproveAndPublishOnEdit,
+    description:
+      'When true, allows listings to be approved and published directly from the edit form allowing edits to be made while approving',
   },
   {
     name: FeatureFlagEnum.enableAutoOpenDate,
@@ -236,6 +258,11 @@ export const featureFlagMap: {
       'When true, a link to the FAQ page is displayed on the get assistance page',
   },
   {
+    name: FeatureFlagEnum.enableFilterByAccessibleUnits,
+    description:
+      'When true, the filter drawer on the public site includes the option to filter listings by accessible units types',
+  },
+  {
     name: FeatureFlagEnum.enableFilterByBathroom,
     description:
       'When true, the filter drawer on the public site includes the option to filter listings by number of bathrooms',
@@ -244,6 +271,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableFilterByCounty,
     description:
       'When true, the filter drawer on the public site includes the option to filter listings by county',
+  },
+  {
+    name: FeatureFlagEnum.enableFilterByStatus,
+    description:
+      'When true, the filter drawer on the public site includes the option to filter listings by their status',
   },
   {
     name: FeatureFlagEnum.enableFullTimeStudentQuestion,
@@ -441,6 +473,11 @@ export const featureFlagMap: {
     description: 'When true, the properties feature is enabled',
   },
   {
+    name: FeatureFlagEnum.enablePublicLotteryExpiration,
+    description:
+      'When true, public user lottery results will expire after a set amount of time',
+  },
+  {
     name: FeatureFlagEnum.enablePublicTermsOfUse,
     description:
       'When true, creating a user account on the public site will require the user to review and accept terms of use',
@@ -457,12 +494,17 @@ export const featureFlagMap: {
   },
   {
     name: FeatureFlagEnum.enableReferralQuestionUnits,
-    description: 'when true, updates the the referral details question labels',
+    description:
+      'When true, updates the the referral opportunity question to be specifically about units',
   },
   {
     name: FeatureFlagEnum.enableRegions,
     description:
       'When true, the region can be defined for the building address',
+  },
+  {
+    name: FeatureFlagEnum.enableRentsOnClosedListings,
+    description: 'When true, rents will appear on closed listings',
   },
   {
     name: FeatureFlagEnum.enableResources,

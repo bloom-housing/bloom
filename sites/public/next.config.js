@@ -29,6 +29,8 @@ const bloomTheme = require("./tailwind.config.js")
 const tailwindVars = require("@bloom-housing/ui-components/tailwind.tosass.js")(bloomTheme)
 
 module.exports = withBundleAnalyzer({
+  // Tasks built from one image must share a build ID, or page data requests fail across tasks.
+  generateBuildId: () => process.env.GIT_SHA || null,
   typescript: {
     ignoreBuildErrors: process.env.DISABLE_NEXT_TYPECHECK === "TRUE",
   },
@@ -51,6 +53,9 @@ module.exports = withBundleAnalyzer({
     jurisdictionName: process.env.JURISDICTION_NAME,
     timeZone: process.env.TIME_ZONE || "America/Los_Angeles",
     cacheRevalidate: process.env.CACHE_REVALIDATE ? process.env.CACHE_REVALIDATE : "30",
+    listingCacheRevalidate: process.env.LISTING_CACHE_REVALIDATE
+      ? process.env.LISTING_CACHE_REVALIDATE
+      : "30",
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
     showPublicLottery: process.env.SHOW_PUBLIC_LOTTERY === "TRUE" ? "TRUE" : "",
     showNewSeedsDesigns: process.env.SHOW_NEW_SEEDS_DESIGNS === "TRUE" ? "TRUE" : "",

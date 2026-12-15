@@ -1,6 +1,6 @@
 import React from "react"
 import { setupServer } from "msw/lib/node"
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { rest } from "msw"
 import { addTranslation } from "@bloom-housing/ui-components"
@@ -12,7 +12,13 @@ import {
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { user } from "@bloom-housing/shared-helpers/__tests__/testHelpers"
 import { mockNextRouter, mockTipTapEditor, render } from "../../testUtils"
-import SettingsContent from "../../../src/pages/settings/content"
+import AdminContent from "../../../src/pages/admin/content"
+import * as helpers from "../../../src/lib/helpers"
+
+jest.mock("../../../src/lib/helpers", () => ({
+  ...jest.requireActual("../../../src/lib/helpers"),
+  fileUploader: jest.fn(),
+}))
 
 // The suite supplies the strings it asserts on, so editing the shipped copy cannot break it.
 const CONTENT_STRINGS = {
@@ -35,6 +41,9 @@ const CONTENT_STRINGS = {
   "content.linkHref": "test:linkHref",
   "content.linkHrefNote": "test:linkHrefNote",
   "content.logoUrl": "test:logoUrl",
+  "content.logoSrc": "test:logoSrc",
+  "content.logoAlt": "test:logoAlt",
+  "content.clear": "test:clear",
   "content.cardLink": "test:cardLink",
   "content.cardTitle": "test:cardTitle",
   "content.resourceCard": "test:resourceCard",
@@ -104,7 +113,7 @@ afterAll(() => server.close())
 
 const adminProfile = {
   ...user,
-  userRoles: { isAdmin: true },
+  userRoles: { isAdmin: true, isSuperAdmin: true },
   jurisdictions: [
     {
       id: "jurisdiction1",
@@ -144,17 +153,17 @@ const renderPage = (profileOverrides = {}, flagOn = true) =>
             flagOn && featureFlag === FeatureFlagEnum.enableDbDrivenContent,
         }}
       >
-        <SettingsContent />
+        <AdminContent />
       </AuthContext.Provider>
     </MessageContext.Provider>
   )
 
-describe("<SettingsContent>", () => {
+describe("<AdminContent>", () => {
   describe("page access", () => {
-    it("renders the settings page with a content tab", async () => {
+    it("renders the Admin page with a content tab", async () => {
       renderPage()
 
-      expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument()
+      expect(await screen.findByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument()
       expect(screen.getByRole("link", { name: "Content" })).toBeInTheDocument()
     })
 
@@ -167,12 +176,18 @@ describe("<SettingsContent>", () => {
     it("shows the translations tab alongside it, since both ride the same flag", async () => {
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       expect(screen.getByRole("link", { name: "Translations" })).toBeInTheDocument()
     })
 
-    it("redirects a jurisdictional admin, since editing is limited to admins", () => {
+    it("redirects a jurisdictional admin", () => {
       renderPage({ userRoles: { isJurisdictionalAdmin: true } })
+
+      expect(pushMock).toHaveBeenCalledWith("/unauthorized")
+    })
+
+    it("redirects an admin who is not a superadmin", () => {
+      renderPage({ userRoles: { isAdmin: true } })
 
       expect(pushMock).toHaveBeenCalledWith("/unauthorized")
     })
@@ -194,7 +209,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
       expect(await screen.findAllByText("test:usingEnglish")).toHaveLength(2)
@@ -211,7 +226,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
       expect(await screen.findByText("test:stale")).toBeInTheDocument()
@@ -233,7 +248,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "faq")
 
       expect(await screen.findByText("Applying")).toBeInTheDocument()
@@ -251,7 +266,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       expect(await screen.findByRole("button", { name: "Delete" })).toBeInTheDocument()
 
@@ -270,7 +285,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       expect(await screen.findByText("About")).toBeInTheDocument()
 
@@ -288,7 +303,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -304,7 +319,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.click(await screen.findByRole("button", { name: "Edit" }))
 
@@ -331,7 +346,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "resources")
       const editButtons = await screen.findAllByRole("button", { name: "Edit" })
       await userEvent.click(editButtons[editButtons.length - 1])
@@ -345,7 +360,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([row(LanguagesEnum.en, { footer: { logo: { logoUrl: "/" } } })])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
 
       expect(await screen.findByLabelText("test:logoUrl")).toBeInTheDocument()
@@ -362,7 +377,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -397,7 +412,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "faq")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -409,7 +424,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([row(LanguagesEnum.en, { footer: { textSectionsHtml: ["<p>First</p>"] } })])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await screen.findByText("First")
 
@@ -430,7 +445,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -452,7 +467,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
       await screen.findByText("Added in English")
@@ -475,7 +490,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -486,7 +501,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([row(LanguagesEnum.en)])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
 
       expect(await screen.findByText("test:contactPhone")).toBeInTheDocument()
@@ -501,7 +516,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
 
       // Building the editor empty and setting content afterwards left this at the full limit until
       // the first keystroke.
@@ -512,7 +527,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([row(LanguagesEnum.en, { disclaimers: { privacyHtml: "<p>one</p>" } })])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       const host = await screen.findByTestId("disclaimers.privacyHtml")
       const editable = host.querySelector('[contenteditable="true"]')
       ;(editable as HTMLElement).focus()
@@ -531,6 +546,40 @@ describe("<SettingsContent>", () => {
         disclaimers: { privacyHtml: "<p>Privacy</p>" },
       })
 
+    // A rich text editor reads its content once, when it mounts, so it has to mount with the saved row.
+    it("shows the saved value in a rich text field after saving", async () => {
+      let stored = englishRow()
+      let saved = false
+      server.use(
+        // The reload after a save is slow, so the fields would remount before it arrives.
+        ...CONTENT_PATHS.map((path) =>
+          rest.get(path, (_req, res, ctx) => res(ctx.delay(saved ? 300 : 0), ctx.json([stored])))
+        ),
+        ...SAVE_PATHS.map((path) =>
+          rest.put(path, async (req, res, ctx) => {
+            const body = await req.json()
+            saved = true
+            stored = row(LanguagesEnum.en, {
+              contact: body.contact,
+              disclaimers: body.disclaimers,
+              updatedAt: new Date("2026-02-02").toISOString(),
+            })
+            return res(ctx.json({}))
+          })
+        )
+      )
+      renderPage()
+
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
+      await typeInEditor("disclaimers.privacyHtml", "Updated privacy")
+      await userEvent.click(screen.getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(toasts).toContain("test:alertSaved"))
+      await waitFor(() =>
+        expect(screen.getByTestId("disclaimers.privacyHtml")).toHaveTextContent("Updated privacy")
+      )
+    })
+
     it("sends every document for the language, not only the one on screen", async () => {
       const bodies: Record<string, unknown>[] = []
       respondWithRows([englishRow()])
@@ -544,7 +593,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       await userEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -574,7 +623,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
 
@@ -589,7 +638,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([englishRow()])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       expect(screen.getByLabelText("test:contactPhone")).toHaveValue("555-01009")
@@ -611,7 +660,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       await userEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -655,7 +704,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       await userEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -695,7 +744,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.click(await screen.findByRole("button", { name: "test:addLink" }))
       await userEvent.click(await screen.findByRole("button", { name: "Close" }))
@@ -719,7 +768,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       await userEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -738,7 +787,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       expect(await screen.findByText("test:alertLoadFailed")).toBeInTheDocument()
       expect(screen.queryByText("test:notSet")).toBeNull()
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
@@ -761,7 +810,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.click(await screen.findByRole("button", { name: "Edit" }))
 
@@ -791,7 +840,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "faq")
       await userEvent.click(await screen.findByRole("button", { name: "test:addCategory" }))
 
@@ -827,7 +876,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "faq")
       await userEvent.click(await screen.findByRole("button", { name: "test:addQuestion" }))
 
@@ -867,7 +916,7 @@ describe("<SettingsContent>", () => {
       ])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
 
@@ -895,7 +944,7 @@ describe("<SettingsContent>", () => {
       respondWithRows([englishRow()])
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
       await userEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -928,7 +977,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
       await userEvent.click(await screen.findByRole("button", { name: "Edit" }))
@@ -953,7 +1002,7 @@ describe("<SettingsContent>", () => {
       )
       renderPage()
 
-      await screen.findByRole("heading", { level: 1, name: "Settings" })
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
       await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
       await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
       await userEvent.clear(await screen.findByLabelText("test:contactPhone"))
@@ -966,6 +1015,167 @@ describe("<SettingsContent>", () => {
       await userEvent.click(within(dialog).getByRole("button", { name: "Save" }))
 
       await waitFor(() => expect(bodies).toHaveLength(1))
+    })
+  })
+
+  describe("footer logo", () => {
+    const logoSrc = "https://example.test/footer-logo.png"
+
+    const captureSaves = (bodies: Record<string, unknown>[]) =>
+      server.use(
+        ...SAVE_PATHS.map((path) =>
+          rest.put(path, async (req, res, ctx) => {
+            bodies.push(await req.json())
+            return res(ctx.json({}))
+          })
+        )
+      )
+
+    const openFooter = async () => {
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
+      await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
+    }
+
+    it("keeps save disabled during an upload, then saves the file with edits made meanwhile", async () => {
+      let finishUpload: (() => void) | undefined
+      const uploader = helpers.fileUploader as jest.MockedFunction<typeof helpers.fileUploader>
+      uploader.mockImplementation(({ setFileUploadData, setProgressValue }) => {
+        setProgressValue(3)
+        finishUpload = () => {
+          setProgressValue(100)
+          setFileUploadData({ id: "footer-logo", url: logoSrc, fileId: "footer-logo" })
+        }
+        return Promise.resolve()
+      })
+      const bodies: Record<string, unknown>[] = []
+      respondWithRows([row(LanguagesEnum.en, { footer: { logo: { logoAltText: "Seal" } } })])
+      captureSaves(bodies)
+      renderPage()
+
+      await openFooter()
+      await userEvent.upload(
+        document.getElementById("footer.logo.logoFileId") as HTMLInputElement,
+        new File(["x"], "logo.png", { type: "image/png" })
+      )
+      await userEvent.type(await screen.findByLabelText("test:logoAlt"), "!")
+
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+
+      act(() => finishUpload?.())
+      expect(await screen.findByRole("img", { name: "test:logoSrc" })).toHaveAttribute(
+        "src",
+        logoSrc
+      )
+      await userEvent.click(screen.getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(bodies).toHaveLength(1))
+      expect((bodies[0].footer as { logo: unknown }).logo).toEqual({
+        logoAltText: "Seal!",
+        logoFileId: "footer-logo",
+        logoSrc,
+      })
+    })
+
+    it("clears an uploaded logo", async () => {
+      const bodies: Record<string, unknown>[] = []
+      respondWithRows([
+        row(LanguagesEnum.en, {
+          footer: { logo: { logoFileId: "footer-logo", logoSrc, logoAltText: "Seal" } },
+        }),
+      ])
+      captureSaves(bodies)
+      renderPage()
+
+      await openFooter()
+      const preview = await screen.findByRole("img", { name: "test:logoSrc" })
+      await userEvent.click(
+        within(preview.parentElement).getByRole("button", { name: "test:clear" })
+      )
+      await userEvent.click(screen.getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(bodies).toHaveLength(1))
+      expect((bodies[0].footer as { logo: unknown }).logo).toEqual({ logoAltText: "Seal" })
+    })
+
+    it("shows the English logo on a language row that has none", async () => {
+      respondWithRows([
+        row(LanguagesEnum.en, { footer: { logo: { logoFileId: "footer-logo", logoSrc } } }),
+        row(LanguagesEnum.es),
+      ])
+      renderPage()
+
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
+      await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
+      await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
+
+      const englishLogo = await screen.findByRole("img", { name: "test:logoSrc" })
+      expect(englishLogo).toHaveAttribute("src", logoSrc)
+      expect(
+        within(englishLogo.closest<HTMLElement>(".field-card")).getByText("test:usingEnglish")
+      ).toBeInTheDocument()
+    })
+
+    it("keeps save disabled when the admin changes document during an upload", async () => {
+      const uploader = helpers.fileUploader as jest.MockedFunction<typeof helpers.fileUploader>
+      uploader.mockImplementation(({ setProgressValue }) => {
+        setProgressValue(3)
+        return Promise.resolve()
+      })
+      respondWithRows([row(LanguagesEnum.en, { contact: { phone: "555-0100" } })])
+      renderPage()
+
+      await openFooter()
+      await userEvent.upload(
+        document.getElementById("footer.logo.logoFileId") as HTMLInputElement,
+        new File(["x"], "logo.png", { type: "image/png" })
+      )
+      await userEvent.selectOptions(screen.getByLabelText("test:document"), "contact")
+      await userEvent.type(await screen.findByLabelText("test:contactPhone"), "9")
+
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+    })
+
+    it("uploads a logo for one language only", async () => {
+      const spanishLogoSrc = "https://example.test/footer-logo-es.png"
+      const uploader = helpers.fileUploader as jest.MockedFunction<typeof helpers.fileUploader>
+      uploader.mockImplementation(({ setFileUploadData, setProgressValue }) => {
+        setProgressValue(100)
+        setFileUploadData({ id: "footer-logo-es", url: spanishLogoSrc, fileId: "footer-logo-es" })
+        return Promise.resolve()
+      })
+      const saves: { language: string; body: Record<string, unknown> }[] = []
+      server.use(
+        ...SAVE_PATHS.map((path) =>
+          rest.put(path, async (req, res, ctx) => {
+            saves.push({ language: req.params.language as string, body: await req.json() })
+            return res(ctx.json({}))
+          })
+        )
+      )
+      respondWithRows([
+        row(LanguagesEnum.en, { footer: { logo: { logoFileId: "footer-logo", logoSrc } } }),
+        row(LanguagesEnum.es),
+      ])
+      renderPage()
+
+      await screen.findByRole("heading", { level: 1, name: "Admin" })
+      await userEvent.selectOptions(screen.getByLabelText("Language"), LanguagesEnum.es)
+      await userEvent.selectOptions(screen.getByLabelText("test:document"), "footer")
+      await userEvent.upload(
+        document.getElementById("footer.logo.logoFileId") as HTMLInputElement,
+        new File(["x"], "logo-es.png", { type: "image/png" })
+      )
+      await waitFor(() =>
+        expect(screen.getAllByRole("img", { name: "test:logoSrc" })).toHaveLength(2)
+      )
+      await userEvent.click(screen.getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(saves).toHaveLength(1))
+      expect(saves[0].language).toEqual(LanguagesEnum.es)
+      expect((saves[0].body.footer as { logo: unknown }).logo).toEqual({
+        logoFileId: "footer-logo-es",
+        logoSrc: spanishLogoSrc,
+      })
     })
   })
 })

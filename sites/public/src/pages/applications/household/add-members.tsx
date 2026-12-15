@@ -1,8 +1,6 @@
 import React, { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/router"
-import { Button } from "@bloom-housing/ui-seeds"
-import { t } from "@bloom-housing/ui-components"
 import {
   AuthContext,
   Form,
@@ -10,14 +8,19 @@ import {
   PageView,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import FormsLayout from "../../../layouts/forms"
-import { HouseholdSizeField } from "../../../components/applications/HouseholdSizeField"
+import { t } from "@bloom-housing/ui-components"
 import { HouseholdMemberForm } from "../../../components/applications/HouseholdMemberForm"
+import { HouseholdSizeField } from "../../../components/applications/HouseholdSizeField"
+import { Button } from "@bloom-housing/ui-seeds"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
+import ApplicationFormLayout from "../../../layouts/application-form"
+import FormsLayout from "../../../layouts/forms"
+import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
-import ApplicationFormLayout from "../../../layouts/application-form"
 
 const ApplicationAddMembers = () => {
   const { profile } = useContext(AuthContext)
@@ -27,12 +30,28 @@ const ApplicationAddMembers = () => {
   const householdSize = parseInt(application.householdMember.length) + 1
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { errors, handleSubmit, register, clearErrors } = useForm()
+  const { errors, handleSubmit, register, clearErrors, getValues } = useForm()
+  const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
+  const { guardSubmit, stopLights } = useStopLightGate(
+    "addMembers",
+    application,
+    listing,
+    enabledRuleKeys,
+    router.query.blockedRule as string | undefined
+  )
+  const { onFieldBlur } = useStopLightBanners(
+    "addMembers",
+    application,
+    listing,
+    enabledRuleKeys,
+    getValues
+  )
   const onSubmit = () => {
-    conductor.currentStep.save({
-      householdSize: parseInt(application.householdMember.length) + 1,
+    const pendingSave = { householdSize: parseInt(application.householdMember.length) + 1 }
+    guardSubmit(pendingSave, () => {
+      conductor.currentStep.save(pendingSave)
+      conductor.routeToNextOrReturnUrl()
     })
-    conductor.routeToNextOrReturnUrl()
   }
 
   const onError = () => {
@@ -87,7 +106,8 @@ const ApplicationAddMembers = () => {
         listing?.name
       }`}
     >
-      <Form onSubmit={handleSubmit(onSubmit, onError)}>
+      <Form onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.household.addMembers.title")}
@@ -104,6 +124,7 @@ const ApplicationAddMembers = () => {
             url: conductor.determinePreviousUrl(),
           }}
           conductor={conductor}
+          stopLights={stopLights}
         >
           <HouseholdSizeField
             assistanceUrl={t("application.household.assistanceUrl")}

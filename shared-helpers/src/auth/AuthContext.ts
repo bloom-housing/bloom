@@ -27,6 +27,7 @@ import {
   ReservedCommunityTypesService,
   TranslationsService,
   JurisdictionContentService,
+  ContentTransferService,
   UnitTypesService,
   User,
   UserService,
@@ -63,6 +64,7 @@ type ContextProps = {
   agencyService: AgencyService
   translationsService: TranslationsService
   jurisdictionContentService: JurisdictionContentService
+  contentTransferService: ContentTransferService
   loadProfile: (redirect?: string) => void
   login: (
     email: string,
@@ -198,6 +200,12 @@ export const AuthProvider: FunctionComponent<React.PropsWithChildren> = ({ child
           })
           .catch((e) => {
             console.error(e)
+            const status = (e as { response?: { status?: number } })?.response?.status
+            if (status === 401) {
+              // the server rejected the refresh (e.g. a dead/invalidated session) --
+              // clear the stale profile so the UI stops acting as if we're signed in
+              dispatch(saveProfile(null))
+            }
           })
       }
     }, 1000 * 60 * 59) // runs once every 59 minutes
@@ -260,6 +268,7 @@ export const AuthProvider: FunctionComponent<React.PropsWithChildren> = ({ child
     agencyService: new AgencyService(),
     translationsService: new TranslationsService(),
     jurisdictionContentService: new JurisdictionContentService(),
+    contentTransferService: new ContentTransferService(),
     loading: state?.loading,
     initialStateLoaded: state?.initialStateLoaded,
     profile: state?.profile,

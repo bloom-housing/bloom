@@ -60,6 +60,7 @@ export const ListingMap = (props: ListingBrowseProps) => {
       ...props.jurisdiction.subJurisdictions,
     ],
     subJurisdictions: props.jurisdiction.subJurisdictions,
+    visibleAccessibilityPriorityTypes: props.jurisdiction?.visibleAccessibilityPriorityTypes,
   }
 
   return (
