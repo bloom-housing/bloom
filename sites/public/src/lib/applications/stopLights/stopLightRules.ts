@@ -14,4 +14,22 @@ export interface StopLightRule {
 }
 
 // For each new rule make sure to add `StopLightBanner` for a field that triggers the rule.
-export const stopLightRules: StopLightRule[] = []
+export const stopLightRules: StopLightRule[] = [
+  {
+    key: "accessibleUnitWaitlistOnly",
+    step: "adaHouseholdMembers",
+    light: "red",
+    evaluate: (application, listing) => {
+      if (!listing.accessibleUnitWaitlistOnly) {
+        return false
+      }
+      return !Object.entries(application.accessibility ?? {}).some(
+        ([key, value]) => key !== "id" && !!value
+      )
+    },
+    modalTitle: "application.stopLight.accessibleUnitWaitlistOnly.modalTitle",
+    alertTitle: "application.stopLight.accessibleUnitWaitlistOnly.alertTitle",
+    body: "application.stopLight.accessibleUnitWaitlistOnly.body",
+    editFieldAnchor: "app-accessibility",
+  },
+]
