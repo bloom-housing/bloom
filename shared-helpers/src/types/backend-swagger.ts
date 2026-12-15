@@ -11961,6 +11961,7 @@ export enum FeatureFlagEnum {
   "enableDuplicatesDetailsInEmail" = "enableDuplicatesDetailsInEmail",
   "enableExportTerms" = "enableExportTerms",
   "enableFaq" = "enableFaq",
+  "enableFilterByAccessibleUnits" = "enableFilterByAccessibleUnits",
   "enableFilterByBathroom" = "enableFilterByBathroom",
   "enableFilterByCounty" = "enableFilterByCounty",
   "enableFilterByStatus" = "enableFilterByStatus",
