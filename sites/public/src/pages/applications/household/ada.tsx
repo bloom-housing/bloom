@@ -31,6 +31,15 @@ type AdaFeature = keyof Omit<Accessibility, "id">
 type AdaHouseholdMembersFormValues = Partial<
   Record<`app-accessibility-${AdaFeature | "no-features"}`, string | boolean>
 > & { none?: boolean }
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
+
+function buildPendingSave(data: AdaHouseholdMembersFormValues): AdaHouseholdMembersSave {
+  const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
+    acc[feature] = !!data[`app-accessibility-${feature}`]
+    return acc
+  }, {})
+  return { accessibility }
+}
 
 const ApplicationAda = () => {
   const { profile } = useContext(AuthContext)
@@ -61,21 +70,13 @@ const ApplicationAda = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "adaHouseholdMembers",
     application,
     listing,
     enabledRuleKeys,
     () => buildPendingSave(getValues())
   )
-
-  function buildPendingSave(data: AdaHouseholdMembersFormValues): AdaHouseholdMembersSave {
-    const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
-      acc[feature] = !!data[`app-accessibility-${feature}`]
-      return acc
-    }, {})
-    return { accessibility }
-  }
 
   const onSubmit = async (data: AdaHouseholdMembersFormValues) => {
     const validation = await trigger()
@@ -169,7 +170,7 @@ const ApplicationAda = () => {
         >
           <ApplicationAlertBox errors={errors} />
           <CardSection divider={"flush"} className={"border-none"}>
-            <fieldset>
+            <fieldset id="app-accessibility" tabIndex={-1}>
               <legend className="sr-only">{t("application.details.adaPriorities")}</legend>
               <FieldGroup
                 type="checkbox"
@@ -195,6 +196,7 @@ const ApplicationAda = () => {
                 {t("errors.selectOption")}
               </FormErrorMessage>
             )}
+            <StopLightBanner rule={banner} />
           </CardSection>
         </ApplicationFormLayout>
       </Form>
