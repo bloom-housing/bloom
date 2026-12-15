@@ -75,6 +75,11 @@ variable "aws_service_discovery_http_namespace_arn" {
   description = "value"
 }
 
+variable "aws_service_discovery_private_dns_namespace_id" {
+  type        = string
+  description = "Private DNS namespace resolving each bloom task individually."
+}
+
 variable "otel_sidecar_container" {
   type        = list(map(any))
   description = "OpenTelemetry Sidecar Container definition"
@@ -123,3 +128,9 @@ variable "secretsmanager_mapbox_api_key_arn" {
   type        = string
   description = "ARN for the Mapbox API key"
 }
+
+variable "secretsmanager_public_site_revalidate_secret_arn" {
+  type        = string
+  description = "ARN for the public site revalidation secret"
+}
+

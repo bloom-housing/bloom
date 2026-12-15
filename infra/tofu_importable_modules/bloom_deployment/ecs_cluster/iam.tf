@@ -29,6 +29,11 @@ locals {
           Action   = "secretsmanager:GetSecretValue"
           Effect   = "Allow"
           Resource = var.secretsmanager_google_translate_api_key_arn
+        },
+        {
+          Action   = "secretsmanager:GetSecretValue"
+          Effect   = "Allow"
+          Resource = var.secretsmanager_public_site_revalidate_secret_arn
         }
       ]
       container_policy = jsonencode({
@@ -80,6 +85,11 @@ locals {
           Action   = "secretsmanager:GetSecretValue"
           Effect   = "Allow"
           Resource = var.secretsmanager_mapbox_api_key_arn
+        },
+        {
+          Action   = "secretsmanager:GetSecretValue"
+          Effect   = "Allow"
+          Resource = var.secretsmanager_public_site_revalidate_secret_arn
         }
       ]
       container_policy = jsonencode({

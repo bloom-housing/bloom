@@ -40,6 +40,7 @@ data "aws_iam_policy_document" "data_stores" {
       "arn:aws:secretsmanager:${local.region_account}:secret:bloom-api-jwt-signing-key*",
       "arn:aws:secretsmanager:${local.region_account}:secret:bloom-google-translate-api-key*",
       "arn:aws:secretsmanager:${local.region_account}:secret:bloom-mapbox-api-key*",
+      "arn:aws:secretsmanager:${local.region_account}:secret:bloom-public-site-revalidate-secret*",
     ]
   }
   statement {

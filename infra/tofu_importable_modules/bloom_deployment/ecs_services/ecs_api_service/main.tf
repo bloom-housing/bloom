@@ -16,6 +16,7 @@ locals {
     SMS_PROVIDER               = var.bloom_api_sms_config == null ? "" : "aws"
     AWS_SMS_REGION             = var.bloom_api_sms_config == null ? "" : var.aws_region
     AWS_SMS_ORIGINATION_NUMBER = var.bloom_api_sms_config == null ? "" : var.sms_phone_number
+    PUBLIC_SITE_DISCOVERY_NAME = "${var.aws_service_discovery_http_namespace.name}.${var.aws_service_discovery_private_dns_namespace.name}"
   }
 }
 
@@ -55,7 +56,7 @@ resource "aws_ecs_service" "bloom_api" {
 
   service_connect_configuration {
     enabled   = true
-    namespace = var.aws_service_discovery_http_namespace_arn
+    namespace = var.aws_service_discovery_http_namespace.arn
     service {
       port_name = "http"
       client_alias {

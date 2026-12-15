@@ -16,6 +16,7 @@ data "aws_iam_policy_document" "network" {
   statement {
     # Describe calls are not scoped to a specific resource.
     actions = [
+      "route53:CreateHostedZone",
       "acm:ListCertificates",
       "ec2:Describe*",
       "elasticloadbalancing:Describe*",

@@ -48,10 +48,12 @@ data "aws_iam_policy_document" "compute" {
       "logs:ListTagsForResource",
       "logs:PutRetentionPolicy",
       "servicediscovery:CreateHttpNamespace",
+      "servicediscovery:CreatePrivateDnsNamespace",
       "servicediscovery:DeleteNamespace",
       "servicediscovery:GetNamespace",
       "servicediscovery:GetOperation",
       "servicediscovery:ListTagsForResource",
+      "servicediscovery:CreateService",
     ]
     resources = [
       "arn:aws:ecs:${local.region_account}:cluster/bloom",

@@ -15,7 +15,25 @@ locals {
     SHOW_PWDLESS                  = "FALSE"
     SHOW_NEW_SEEDS_DESIGNS        = "TRUE"
     NON_PROD_BANNER               = "FALSE"
+    IDLE_TIMEOUT                  = "5"    # seconds
+    CACHE_REVALIDATE              = "3600" # seconds; a save asks for a rebuild rather than waiting this out.Expand commentComment on line R12Resolved as Won't fix
+    LISTING_CACHE_REVALIDATE      = "30"   # seconds; listing paths cannot be named for a rebuild.
   }
+}
+
+# One A record per running task, so the api can post the revalidation call to each of them.
+resource "aws_service_discovery_service" "site_public" {
+  region = var.aws_region
+  name   = "site-public"
+  dns_config {
+    namespace_id   = var.aws_service_discovery_private_dns_namespace_id
+    routing_policy = "MULTIVALUE"
+    dns_records {
+      type = "A"
+      ttl  = 10
+    }
+  }
+  health_check_custom_config {}
 }
 
 resource "aws_ecs_service" "bloom_site_public" {
@@ -59,6 +77,10 @@ resource "aws_ecs_service" "bloom_site_public" {
         "awslogs-stream-prefix" = "service-connect-proxy"
       }
     }
+  }
+
+  service_registries {
+    registry_arn = aws_service_discovery_service.site_public.arn
   }
 
   load_balancer {

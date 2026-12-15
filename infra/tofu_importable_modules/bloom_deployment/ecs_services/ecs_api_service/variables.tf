@@ -88,9 +88,14 @@ variable "google_translate_settings" {
   }
 }
 
-variable "aws_service_discovery_http_namespace_arn" {
-  type        = string
+variable "aws_service_discovery_http_namespace" {
+  type        = any
   description = "value"
+}
+
+variable "aws_service_discovery_private_dns_namespace" {
+  type        = any
+  description = "Private DNS namespace resolving each bloom task individually."
 }
 
 variable "otel_sidecar_container" {
@@ -172,3 +177,9 @@ variable "secretsmanager_google_translate_api_key_arn" {
   type        = string
   description = "ARN for the Google Translate API key"
 }
+
+variable "secretsmanager_public_site_revalidate_secret_arn" {
+  type        = string
+  description = "ARN for the public site revalidation secret"
+}
+

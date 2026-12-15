@@ -35,3 +35,10 @@ resource "aws_cloudwatch_log_group" "task_logs" {
   log_group_class   = "STANDARD"
   retention_in_days = var.ecs_logs_retention_days
 }
+
+resource "aws_service_discovery_private_dns_namespace" "bloom" {
+  region      = var.aws_region
+  name        = "bloom.internal"
+  description = "Private DNS namespace resolving each bloom task individually."
+  vpc         = var.aws_vpc_id
+}

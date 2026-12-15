@@ -88,13 +88,13 @@ module "bloom_deployment" {
     cpu_target    = 50
     memory_target = 50
 
-    api_service_min_tasks = 1
+    api_service_min_tasks = 2
     api_service_max_tasks = 2
 
-    partners_service_min_tasks = 1
+    partners_service_min_tasks = 2
     partners_service_max_tasks = 2
 
-    public_service_min_tasks = 1
+    public_service_min_tasks = 2
     public_service_max_tasks = 2
   }
   db_high_availability = false
@@ -107,7 +107,7 @@ module "bloom_deployment" {
   #}
 
   bloom_dbinit_image = "ghcr.io/bloom-housing/bloom/dbinit:gitsha-${var.git_sha}"
-  bloom_dbseed_image = "ghcr.io/bloom-housing/bloom/dbseed:gitsha-${var.git_sha}"
+  bloom_dbseed_image = "" // "ghcr.io/bloom-housing/bloom/dbseed:gitsha-${var.git_sha}"
 
   # gitleaks thinks this is an API key, which it isn't. Adding an ingore to this line
   bloom_api_image           = "ghcr.io/bloom-housing/bloom/api:gitsha-${var.git_sha}" # gitleaks:allow

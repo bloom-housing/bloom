@@ -36,16 +36,18 @@ module "ecs_cluster" {
   aws_db_master_user_secret = module.rds.master_user_secret
   aws_db_instance_id        = module.rds.aws_db_instance_id
 
+  aws_vpc_id = module.vpc.aws_vpc_id
+
   aws_prometheus_workspace_arn = module.observability.aws_prometheus_workspace_arn
 
   bloom_dbseed_image = var.bloom_dbseed_image
 
   ecs_logs_retention_days = local.ecs_logs_retention_days
 
-
-  secretsmanager_api_jwt_signing_key_arn      = module.secretsmanager.api_key_secret_arns["api_jwt_signing_key"]
-  secretsmanager_mapbox_api_key_arn           = module.secretsmanager.api_key_secret_arns["mapbox_api_key"]
-  secretsmanager_google_translate_api_key_arn = module.secretsmanager.api_key_secret_arns["google_translate_api_key"]
+  secretsmanager_api_jwt_signing_key_arn           = module.secretsmanager.api_key_secret_arns["api_jwt_signing_key"]
+  secretsmanager_mapbox_api_key_arn                = module.secretsmanager.api_key_secret_arns["mapbox_api_key"]
+  secretsmanager_google_translate_api_key_arn      = module.secretsmanager.api_key_secret_arns["google_translate_api_key"]
+  secretsmanager_public_site_revalidate_secret_arn = module.secretsmanager.api_key_secret_arns["public_site_revalidate_secret"]
 }
 
 module "ecs_api_service" {
@@ -81,8 +83,8 @@ module "ecs_api_service" {
 
   google_translate_settings = var.google_translate_settings
 
-
-  aws_service_discovery_http_namespace_arn = module.ecs_cluster.aws_service_discovery_http_namespace_arn
+  aws_service_discovery_http_namespace        = module.ecs_cluster.aws_service_discovery_http_namespace
+  aws_service_discovery_private_dns_namespace = module.ecs_cluster.aws_service_discovery_private_dns_namespace
 
   # otel_sidecar_container = []
   # otel_sidecar_env_vars  = {}
@@ -103,8 +105,9 @@ module "ecs_api_service" {
   bloom_api_sms_config = var.bloom_api_sms_config
   sms_phone_number     = module.sms.sms_phone_number
 
-  secretsmanager_api_jwt_signing_key_arn      = module.secretsmanager.api_key_secret_arns["api_jwt_signing_key"]
-  secretsmanager_google_translate_api_key_arn = module.secretsmanager.api_key_secret_arns["google_translate_api_key"]
+  secretsmanager_api_jwt_signing_key_arn           = module.secretsmanager.api_key_secret_arns["api_jwt_signing_key"]
+  secretsmanager_google_translate_api_key_arn      = module.secretsmanager.api_key_secret_arns["google_translate_api_key"]
+  secretsmanager_public_site_revalidate_secret_arn = module.secretsmanager.api_key_secret_arns["public_site_revalidate_secret"]
 }
 
 module "ecs_site_partners_service" {
@@ -183,7 +186,8 @@ module "ecs_site_public_service" {
 
   env_vars = var.bloom_site_public_env_vars
 
-  aws_service_discovery_http_namespace_arn = module.ecs_cluster.aws_service_discovery_http_namespace_arn
+  aws_service_discovery_http_namespace_arn       = module.ecs_cluster.aws_service_discovery_http_namespace_arn
+  aws_service_discovery_private_dns_namespace_id = module.ecs_cluster.aws_service_discovery_private_dns_namespace.id
 
   # otel_sidecar_container = []
   # otel_sidecar_env_vars  = {}
@@ -203,7 +207,8 @@ module "ecs_site_public_service" {
     max_tasks = var.service_task_autoscaling_config.public_service_max_tasks
   }
 
-  secretsmanager_mapbox_api_key_arn = module.secretsmanager.api_key_secret_arns["mapbox_api_key"]
+  secretsmanager_mapbox_api_key_arn                = module.secretsmanager.api_key_secret_arns["mapbox_api_key"]
+  secretsmanager_public_site_revalidate_secret_arn = module.secretsmanager.api_key_secret_arns["public_site_revalidate_secret"]
 }
 
 resource "time_sleep" "on_dbinit_container_role_creation" {

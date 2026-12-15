@@ -37,6 +37,11 @@ variable "aws_db_instance_id" {
   description = "AWS database instance id"
 }
 
+variable "aws_vpc_id" {
+  type        = string
+  description = "AWS VPC Id"
+}
+
 variable "aws_prometheus_workspace_arn" {
   type        = string
   description = "ARN pointing to the prometheus workspace"
@@ -67,4 +72,9 @@ variable "secretsmanager_mapbox_api_key_arn" {
 variable "secretsmanager_google_translate_api_key_arn" {
   type        = string
   description = "ARN for the Google Translate api key"
+}
+
+variable "secretsmanager_public_site_revalidate_secret_arn" {
+  type        = string
+  description = "ARN for the public site revalidation secret"
 }

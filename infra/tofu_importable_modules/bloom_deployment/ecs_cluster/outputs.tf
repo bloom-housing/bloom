@@ -34,5 +34,15 @@ output "aws_task_log_group_names" {
 
 output "aws_service_discovery_http_namespace_arn" {
   value       = aws_service_discovery_http_namespace.bloom.arn
-  description = "TODO"
+  description = "Service namespace the bloom services use."
+}
+
+output "aws_service_discovery_http_namespace" {
+  value       = aws_service_discovery_http_namespace.bloom
+  description = "Service namespace the bloom services use."
+}
+
+output "aws_service_discovery_private_dns_namespace" {
+  value       = aws_service_discovery_private_dns_namespace.bloom
+  description = "Private DNS namespace resolving each bloom task individually."
 }

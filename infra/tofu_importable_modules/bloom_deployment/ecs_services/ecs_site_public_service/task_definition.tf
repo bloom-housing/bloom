@@ -25,6 +25,10 @@ resource "aws_ecs_task_definition" "bloom_site_public" {
         {
           name      = "MAPBOX_TOKEN",
           valueFrom = var.secretsmanager_mapbox_api_key_arn
+        },
+        {
+          name      = "PUBLIC_SITE_REVALIDATE_SECRET",
+          valueFrom = var.secretsmanager_public_site_revalidate_secret_arn
         }
       ]
       portMappings = [
