@@ -19,13 +19,15 @@ import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type HouseholdMemberInfoFormValues = Record<string, never>
+
 const ApplicationMembersInfo = () => {
   const { profile } = useContext(AuthContext)
   const { conductor, application, listing } = useFormConductor("householdMemberInfo")
   const router = useRouter()
   const currentPageSection = 2
 
-  const { handleSubmit, errors } = useForm({
+  const { handleSubmit, errors } = useForm<HouseholdMemberInfoFormValues>({
     shouldFocusError: false,
   })
   const onSubmit = () => {

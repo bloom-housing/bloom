@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Application, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { ApplicationStepName, ApplicationStepPendingSave } from "../stepSaveTypes"
 import { StopLightRule, stopLightRules } from "./stopLightRules"
 
 export interface StopLightsProps {
@@ -9,18 +10,18 @@ export interface StopLightsProps {
   onAcknowledgeYellow: () => void
 }
 
-export interface StopLightGate {
-  guardSubmit: (pendingSave: Partial<Application>, proceed: () => void) => void
+export interface StopLightGate<S extends ApplicationStepName> {
+  guardSubmit: (pendingSave: ApplicationStepPendingSave<S>, proceed: () => void) => void
   stopLights: StopLightsProps
 }
 
-export const useStopLightGate = (
-  stepName: string,
+export const useStopLightGate = <S extends ApplicationStepName>(
+  stepName: S,
   application: Application,
   listing: Listing,
   enabledRuleKeys: string[],
   deepLinkRuleKey?: string
-): StopLightGate => {
+): StopLightGate<S> => {
   // a step has at most one rule
   const rule = stopLightRules.find(
     (candidate) => candidate.step === stepName && enabledRuleKeys.includes(candidate.key)
@@ -45,13 +46,13 @@ export const useStopLightGate = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deepLinkRuleKey])
 
-  const guardSubmit = (pendingSave: Partial<Application>, proceed: () => void) => {
+  const guardSubmit = (pendingSave: ApplicationStepPendingSave<S>, proceed: () => void) => {
     if (!rule) {
       proceed()
       return
     }
 
-    const draftApplication = { ...application, ...pendingSave }
+    const draftApplication = { ...application, ...pendingSave } as Application
 
     if (!rule.evaluate(draftApplication, listing)) {
       proceed()

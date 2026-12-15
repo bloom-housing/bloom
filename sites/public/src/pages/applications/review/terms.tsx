@@ -35,6 +35,8 @@ import {
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
+type TermsFormValues = { agree?: "agree" | false }
+
 const ApplicationTerms = () => {
   const router = useRouter()
   const { conductor, application, listing } = useFormConductor("terms")
@@ -71,8 +73,8 @@ const ApplicationTerms = () => {
   const disableWorkInRegion = isFeatureFlagOn(conductor.config, FeatureFlagEnum.disableWorkInRegion)
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors } = useForm()
-  const onSubmit = (data) => {
+  const { register, handleSubmit, errors } = useForm<TermsFormValues>()
+  const onSubmit = (data: TermsFormValues) => {
     // blocks multiple clicks and previously submitted applications
     if (!submitting && !application.confirmationCode) {
       guardFinalSubmit(conductor, () => {
@@ -251,7 +253,7 @@ const ApplicationTerms = () => {
                   fields={agreeField}
                   register={register}
                   validation={{ required: true }}
-                  error={errors.agree}
+                  error={!!errors.agree}
                   errorMessage={t("errors.agreeError")}
                   fieldLabelClassName={"text-primary"}
                   dataTestId={"app-terms-agree"}

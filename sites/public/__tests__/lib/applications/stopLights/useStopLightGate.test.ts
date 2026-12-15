@@ -6,9 +6,10 @@ import {
   stopLightRules,
 } from "../../../../src/lib/applications/stopLights/stopLightRules"
 import { useStopLightGate } from "../../../../src/lib/applications/stopLights/useStopLightGate"
+import { ApplicationStepName } from "../../../../src/lib/applications/stepSaveTypes"
 
-const STEP = "primaryApplicantName"
-const OTHER_STEP = "income"
+const STEP: ApplicationStepName = "primaryApplicantName"
+const OTHER_STEP: ApplicationStepName = "income"
 
 const registrySnapshot = [...stopLightRules]
 
@@ -41,7 +42,7 @@ const buildRule = (
 const renderGate = (
   rules: RuleFixture[],
   overrides: {
-    step?: string
+    step?: ApplicationStepName
     application?: Application
     listing?: Listing
     enabledRuleKeys?: string[]

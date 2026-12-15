@@ -21,6 +21,9 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { AddMembersSave } from "../../../lib/applications/stepSaveTypes"
+
+type AddMembersFormValues = { householdSize?: string }
 
 const ApplicationAddMembers = () => {
   const { profile } = useContext(AuthContext)
@@ -30,7 +33,7 @@ const ApplicationAddMembers = () => {
   const householdSize = parseInt(application.householdMember.length) + 1
 
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { errors, handleSubmit, register, clearErrors, getValues } = useForm()
+  const { errors, handleSubmit, register, clearErrors } = useForm<AddMembersFormValues>()
   const enabledRuleKeys = conductor.config.enabledStopLightRuleKeys ?? []
   const { guardSubmit, stopLights } = useStopLightGate(
     "addMembers",
@@ -44,10 +47,13 @@ const ApplicationAddMembers = () => {
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    buildPendingSave
   )
+  function buildPendingSave(): AddMembersSave {
+    return { householdSize: parseInt(application.householdMember.length) + 1 }
+  }
   const onSubmit = () => {
-    const pendingSave = { householdSize: parseInt(application.householdMember.length) + 1 }
+    const pendingSave = buildPendingSave()
     guardSubmit(pendingSave, () => {
       conductor.currentStep.save(pendingSave)
       conductor.routeToNextOrReturnUrl()
