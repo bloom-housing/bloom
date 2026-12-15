@@ -55,10 +55,10 @@ const CreateAccount = () => {
 
   const featureFlags = useJurisdictionFeatureFlags()
   const enablePublicTermsOfUse = featureFlags?.some(
-    (flag) => flag.name === FeatureFlagEnum.enablePublicTermsOfUse
+    (flag) => flag.name === FeatureFlagEnum.enablePublicTermsOfUse && flag.active
   )
   const enableSmsAccounts = featureFlags?.some(
-    (flag) => flag.name === FeatureFlagEnum.enableSmsAccounts
+    (flag) => flag.name === FeatureFlagEnum.enableSmsAccounts && flag.active
   )
   const phoneEnabled = enableSmsAccounts && usePhoneNumber
   const phoneNumber: string = watch("phoneNumber")
