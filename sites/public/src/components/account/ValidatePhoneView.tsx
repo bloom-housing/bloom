@@ -58,7 +58,7 @@ export const ValidatePhoneView = () => {
             </div>
           </div>
 
-          <Button>{t("t.submit")}</Button>
+          <Button type="submit">{t("t.submit")}</Button>
         </Form>
       </CardSection>
     </BloomCard>
