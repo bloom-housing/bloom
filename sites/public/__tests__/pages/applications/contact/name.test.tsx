@@ -173,9 +173,7 @@ describe("applications pages", () => {
 
         const banner = await findByText(alertTitle)
         expect(banner).toBeInTheDocument()
-        expect(getByTestId("dob-field-year").closest("fieldset").parentElement).toContainElement(
-          banner
-        )
+        expect(getByTestId("test-div-id").parentElement).toContainElement(banner)
       })
 
       it("clears the banner once the date of birth is corrected", async () => {

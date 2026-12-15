@@ -169,7 +169,7 @@ const ApplicationName = () => {
             </div>
           </CardSection>
           <CardSection divider={"inset"}>
-            <div id="applicant-date-of-birth" tabIndex={-1}>
+            <div id="applicant-date-of-birth" tabIndex={-1} data-testid={"test-div-id"}>
               <DOBField
                 defaultDOB={{
                   birthDay: application.applicant.birthDay,
