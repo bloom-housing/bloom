@@ -42,10 +42,10 @@ export const WAITLIST_CHUNK_SIZE = 100;
  * Runs `worker` over `items` in sequential chunks of WAITLIST_CHUNK_SIZE, in parallel within a
  * chunk. Reports each outcome, then throws the first failure of a chunk so later chunks never run.
  */
-export const runInChunks = async <T>(
+export const runInChunks = async <T, R = void>(
   items: T[],
-  worker: (item: T) => Promise<void>,
-  onSuccess: (item: T) => void,
+  worker: (item: T) => Promise<R>,
+  onSuccess: (item: T, result: R) => void,
   onFailure: (item: T, reason: unknown) => void,
 ): Promise<void> => {
   for (let start = 0; start < items.length; start += WAITLIST_CHUNK_SIZE) {
@@ -54,7 +54,7 @@ export const runInChunks = async <T>(
     let firstFailure: PromiseRejectedResult | undefined;
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') {
-        onSuccess(chunk[i]);
+        onSuccess(chunk[i], result.value);
       } else {
         onFailure(chunk[i], result.reason);
         firstFailure ??= result;

@@ -1075,6 +1075,30 @@ describe('Testing email service', () => {
       });
     });
 
+    describe('automatedWaitlistFailed', () => {
+      it('should tell the requester how many applications were moved before the error', async () => {
+        await service.automatedWaitlistFailed(
+          user,
+          jurisdictionId,
+          'Example Listing',
+          2,
+        );
+
+        expect(sendMock).toHaveBeenCalledTimes(1);
+        const emailMock = sendMock.mock.calls[0][0];
+        expect(emailMock.to).toEqual(user.email);
+        expect(emailMock.subject).toEqual(
+          'Automated waitlist for Example Listing failed',
+        );
+        expect(emailMock.body).toContain(
+          'Something went wrong while moving applications for Example Listing to the waitlist. You can run it again to move the remaining applications.',
+        );
+        expect(emailMock.body).toContain(
+          'Applications moved to the waitlist before the error: 2',
+        );
+      });
+    });
+
     describe('automatedWaitlistBulkUpdateComplete', () => {
       it('should send the updated and skipped counts to the requester', async () => {
         await service.automatedWaitlistBulkUpdateComplete(

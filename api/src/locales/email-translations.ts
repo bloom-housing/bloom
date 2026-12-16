@@ -2544,6 +2544,13 @@ export const translations = (
           message:
             'The automated waitlist for %{listingName} has finished processing.',
           count: 'Applications moved to the waitlist: %{movedCount}',
+          failed: {
+            subject: 'Automated waitlist for %{listingName} failed',
+            message:
+              'Something went wrong while moving applications for %{listingName} to the waitlist. You can run it again to move the remaining applications.',
+            count:
+              'Applications moved to the waitlist before the error: %{movedCount}',
+          },
         },
         automatedWaitlistBulkUpdate: {
           complete: {

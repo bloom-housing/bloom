@@ -1345,6 +1345,7 @@ model Listings {
   utilitiesId                          String?                     @unique() @map("utilities_id") @db.Uuid
   verifiedAt                           DateTime?                   @map("verified_at") @db.Timestamptz(6)
   waitlistCurrentSize                  Int?                        @map("waitlist_current_size")
+  waitlistJobStartedAt                 DateTime?                   @map("waitlist_job_started_at") @db.Timestamptz(6)
   waitlistMaxSize                      Int?                        @map("waitlist_max_size")
   waitlistOpenSpots                    Int?                        @map("waitlist_open_spots")
   wasCreatedExternally                 Boolean                     @default(false) @map("was_created_externally") // Used to denote when a listing was transferred from another jurisdiction

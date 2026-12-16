@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -30,6 +31,8 @@ import {
   WaitlistPosition,
 } from '../utilities/automated-waitlist-utilities';
 
+export const WAITLIST_JOB_STALE_AFTER_MS = 60 * 60 * 1000; // 1 hour
+
 export const waitlistApplicationSelect = {
   id: true,
   status: true,
@@ -54,6 +57,19 @@ export const waitlistApplicationSelect = {
     where: { status: { not: FlaggedSetStatusEnum.resolved } },
   },
 } satisfies Prisma.ApplicationsSelect;
+
+export const stillEligibleForWaitlistWhere = (
+  applicationId: string,
+): Prisma.ApplicationsWhereInput => ({
+  id: applicationId,
+  deletedAt: null,
+  status: ApplicationStatusEnum.submitted,
+  markedAsDuplicate: false,
+  reviewStatus: { not: ApplicationReviewStatusEnum.duplicate },
+  applicationFlaggedSet: {
+    none: { status: { not: FlaggedSetStatusEnum.resolved } },
+  },
+});
 
 export type WaitlistApplicationRow = Prisma.ApplicationsGetPayload<{
   select: typeof waitlistApplicationSelect;
@@ -215,6 +231,8 @@ export class AutomatedWaitlistService {
       );
     }
 
+    const jobStartedAt = await this.claimWaitlistJob(listing.id);
+
     this.runWaitlistJob(
       {
         id: listing.id,
@@ -223,17 +241,66 @@ export class AutomatedWaitlistService {
       },
       dto.applicationIds,
       requestingUser,
-    ).catch((e) =>
-      console.error(
-        `Automated waitlist job crashed for listing ${listing.id}:`,
-        e,
-      ),
-    );
+    )
+      .catch((e) =>
+        console.error(
+          `Automated waitlist job crashed for listing ${listing.id}:`,
+          e,
+        ),
+      )
+      .finally(() => this.releaseWaitlistJob(listing.id, jobStartedAt));
     return { success: true };
   }
 
   /**
+   * Marks the listing as having a waitlist job running, so only one job at a time reads and
+   * numbers its applications, across API instances.
+   * Throws 409 when another job is running or the flag is not stale.
+   */
+  private async claimWaitlistJob(listingId: string): Promise<Date> {
+    const startedAt = new Date();
+    const { count } = await this.prisma.listings.updateMany({
+      where: {
+        id: listingId,
+        OR: [
+          { waitlistJobStartedAt: null },
+          {
+            waitlistJobStartedAt: {
+              lt: new Date(startedAt.getTime() - WAITLIST_JOB_STALE_AFTER_MS),
+            },
+          },
+        ],
+      },
+      data: { waitlistJobStartedAt: startedAt },
+    });
+    if (count === 0) {
+      throw new ConflictException(
+        'An automated waitlist job is already running for this listing',
+      );
+    }
+    return startedAt;
+  }
+
+  private async releaseWaitlistJob(
+    listingId: string,
+    startedAt: Date,
+  ): Promise<void> {
+    try {
+      await this.prisma.listings.updateMany({
+        where: { id: listingId, waitlistJobStartedAt: startedAt },
+        data: { waitlistJobStartedAt: null },
+      });
+    } catch (e) {
+      console.error(
+        `Failed to clear the automated waitlist job flag for listing ${listingId}:`,
+        e,
+      );
+    }
+  }
+
+  /**
    * Moves the affected applications to the waitlist in rank order, then emails the requester the count.
+   * If the job fails, it emails the requester how many applications were moved before the error.
    */
   async runWaitlistJob(
     listing: WaitlistListing,
@@ -263,8 +330,10 @@ export class AutomatedWaitlistService {
             application.id,
             affectedPositions.get(application.id),
           ),
-        () => {
-          movedCount++;
+        (_application, moved) => {
+          if (moved) {
+            movedCount++;
+          }
         },
         (application, reason) =>
           console.error(
@@ -277,16 +346,33 @@ export class AutomatedWaitlistService {
         `Automated waitlist failed for listing ${listing.id} after moving ${movedCount} applications:`,
         e,
       );
+      await this.sendWaitlistEmail(listing, () =>
+        this.emailService.automatedWaitlistFailed(
+          requestingUser,
+          { id: listing.jurisdictionId },
+          listing.name,
+          movedCount,
+        ),
+      );
       return;
     }
 
-    try {
-      await this.emailService.automatedWaitlistComplete(
+    await this.sendWaitlistEmail(listing, () =>
+      this.emailService.automatedWaitlistComplete(
         requestingUser,
         { id: listing.jurisdictionId },
         listing.name,
         movedCount,
-      );
+      ),
+    );
+  }
+
+  private async sendWaitlistEmail(
+    listing: WaitlistListing,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await send();
     } catch (e) {
       console.error(
         `Failed to send the automated waitlist email for listing ${listing.id}:`,
@@ -470,18 +556,31 @@ export class AutomatedWaitlistService {
     }
   }
 
+  /**
+   * Snapshots and waitlists one application if it is still eligible. Returns false, without
+   * writing, when it stopped being eligible after the job loaded it.
+   */
   private async moveToWaitlist(
     applicationId: string,
     position: WaitlistPosition,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    const where = stillEligibleForWaitlistWhere(applicationId);
+    const stillEligible = await this.prisma.applications.findFirst({
+      select: { id: true },
+      where,
+    });
+    if (!stillEligible) {
+      return false;
+    }
     await this.snapshotService.createApplicationSnapshot(applicationId);
-    await this.prisma.applications.update({
-      where: { id: applicationId, status: ApplicationStatusEnum.submitted },
+    const { count } = await this.prisma.applications.updateMany({
+      where,
       data: {
         status: ApplicationStatusEnum.waitlist,
         conventionalUnitWaitlistNumber: position.cuwl,
         accessibleUnitWaitlistNumber: position.auwl,
       },
     });
+    return count === 1;
   }
 }
