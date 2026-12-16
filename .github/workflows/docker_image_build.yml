@@ -93,8 +93,13 @@ jobs:
             bloom.git.built-from-branch=${{ github.ref_name }}
             bloom.git.built-from-sha=${{ github.sha }}
 
-      - name: Trigger prod image deploy
-        if: github.event_name == 'push' # only run this step on pushes to main
+  trigger-prod-deploy:
+    name: Trigger prod image deploy
+    needs: build-image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch image deployment
         env:
           GH_TOKEN: ${{ secrets.BLOOM_EXYGY_DISPATCH_TOKEN }}
         run: |
