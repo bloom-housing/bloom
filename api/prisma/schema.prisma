@@ -2426,6 +2426,7 @@ enum LanguagesEnum {
   ko
   hy
   fa
+  ru
 
   @@map("languages_enum")
 }
