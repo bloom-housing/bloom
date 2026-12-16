@@ -66,6 +66,7 @@ describe('Testing automated waitlist service', () => {
   const canOrThrowMock = jest.fn();
   const createApplicationSnapshotMock = jest.fn();
   const automatedWaitlistCompleteMock = jest.fn();
+  const automatedWaitlistFailedMock = jest.fn();
   const requestingUser = {
     id: randomUUID(),
     email: 'partner@example.com',
@@ -101,6 +102,7 @@ describe('Testing automated waitlist service', () => {
           provide: EmailService,
           useValue: {
             automatedWaitlistComplete: automatedWaitlistCompleteMock,
+            automatedWaitlistFailed: automatedWaitlistFailedMock,
           },
         },
       ],
@@ -500,6 +502,7 @@ describe('Testing automated waitlist service', () => {
         listing.name,
         3,
       );
+      expect(automatedWaitlistFailedMock).not.toHaveBeenCalled();
     });
 
     it('should email a zero count when nothing is eligible', async () => {
@@ -515,7 +518,7 @@ describe('Testing automated waitlist service', () => {
       );
     });
 
-    it('should log the partial count and send no email when an update fails', async () => {
+    it('should log and email the partial count when an update fails', async () => {
       prisma.applications.updateMany = jest
         .fn()
         .mockImplementation(async (args) => {
@@ -530,13 +533,19 @@ describe('Testing automated waitlist service', () => {
       ).resolves.toBeUndefined();
 
       expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        2,
+      );
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 2 applications'),
         expect.any(Error),
       );
     });
 
-    it('should log and send no email when loading fails', async () => {
+    it('should log and email a zero count when loading fails', async () => {
       prisma.applications.findMany = jest
         .fn()
         .mockRejectedValue(new Error('database unavailable'));
@@ -546,13 +555,19 @@ describe('Testing automated waitlist service', () => {
       ).resolves.toBeUndefined();
 
       expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        0,
+      );
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 0 applications'),
         expect.any(Error),
       );
     });
 
-    it('should not update, email or count an application whose snapshot fails', async () => {
+    it('should not update or count an application whose snapshot fails, and email the failure', async () => {
       createApplicationSnapshotMock.mockImplementation(async (id: string) => {
         if (id === rank40.id) {
           throw new Error('snapshot failed');
@@ -569,6 +584,12 @@ describe('Testing automated waitlist service', () => {
         }),
       );
       expect(automatedWaitlistCompleteMock).not.toHaveBeenCalled();
+      expect(automatedWaitlistFailedMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        2,
+      );
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining('after moving 2 applications'),
         expect.any(Error),

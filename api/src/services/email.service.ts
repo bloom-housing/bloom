@@ -709,6 +709,24 @@ export class EmailService {
     );
   }
 
+  public async automatedWaitlistFailed(
+    user: User,
+    jurisdictionId: IdDTO,
+    listingName: string,
+    movedCount: number,
+  ) {
+    const jurisdiction = await this.getJurisdiction([jurisdictionId]);
+    await this.loadTranslations(jurisdiction, user.language);
+    await this.send(
+      user.email,
+      jurisdiction.emailFromAddress,
+      this.polyglot.t('automatedWaitlist.failed.subject', { listingName }),
+      this.template('automated-waitlist-failed')({
+        waitlistOptions: { listingName, movedCount },
+      }),
+    );
+  }
+
   public async applicationsBulkSuccessWithErrors(
     user: User,
     jurisdictionId: IdDTO,

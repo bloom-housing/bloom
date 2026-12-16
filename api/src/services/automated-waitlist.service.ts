@@ -309,6 +309,7 @@ export class AutomatedWaitlistService {
 
   /**
    * Moves the affected applications to the waitlist in rank order, then emails the requester the count.
+   * If the job fails, it emails the requester how many applications were moved before the error.
    */
   async runWaitlistJob(
     listing: WaitlistListing,
@@ -367,16 +368,33 @@ export class AutomatedWaitlistService {
         `Automated waitlist failed for listing ${listing.id} after moving ${movedCount} applications:`,
         e,
       );
+      await this.sendWaitlistEmail(listing, () =>
+        this.emailService.automatedWaitlistFailed(
+          requestingUser,
+          { id: listing.jurisdictionId },
+          listing.name,
+          movedCount,
+        ),
+      );
       return;
     }
 
-    try {
-      await this.emailService.automatedWaitlistComplete(
+    await this.sendWaitlistEmail(listing, () =>
+      this.emailService.automatedWaitlistComplete(
         requestingUser,
         { id: listing.jurisdictionId },
         listing.name,
         movedCount,
-      );
+      ),
+    );
+  }
+
+  private async sendWaitlistEmail(
+    listing: WaitlistListing,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      await send();
     } catch (e) {
       console.error(
         `Failed to send the automated waitlist email for listing ${listing.id}:`,
