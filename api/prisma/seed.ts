@@ -21,8 +21,9 @@ async function main() {
   const publicSiteBaseURL = env.DBSEED_PUBLIC_SITE_BASE_URL;
   const seedJurisdiction = env.DBSEED_JURISDICTION;
   const seedJurisdictionName = env.DBSEED_JURISDICTION_NAME ?? jurisdictionName;
+  const seedEnvironmentType = env.DBSEED_ENVIRONMENT_TYPE ?? environment;
 
-  switch (environment) {
+  switch (seedEnvironmentType) {
     case 'production':
       // Setting up a production database we would just need the bare minimum such as jurisdiction
       const jurisdictionId = await prisma.jurisdictions.create({
