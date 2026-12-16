@@ -1,4 +1,8 @@
-import { Application, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import {
+  Application,
+  HouseholdMemberRelationship,
+  Listing,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import dayjs from "dayjs"
 import { ReservedCommunityTypes } from "../../../components/browse/FilterDrawerHelpers"
 
@@ -13,6 +17,24 @@ export interface StopLightRule {
   alertTitle: string // translation key
   body: string // translation key
   editFieldAnchor?: string // element id to scroll/focus on "Update my answer", red light only
+}
+
+function validateAge(
+  birthDay: string,
+  birthMonth: string,
+  birthYear: string,
+  asOf: dayjs.Dayjs
+): boolean {
+  if (!birthDay || !birthMonth || !birthYear) {
+    return false
+  }
+
+  const dateOfBirth = dayjs(`${birthMonth}/${birthDay}/${birthYear}`, "M/D/YYYY")
+  if (!dateOfBirth.isValid()) {
+    return false
+  }
+
+  return dateOfBirth.isAfter(asOf)
 }
 
 // For each new rule make sure to add `StopLightBanner` for a field that triggers the rule.
@@ -44,20 +66,41 @@ export const stopLightRules: StopLightRule[] = [
       }
 
       const { birthDay, birthMonth, birthYear } = application.applicant
-      if (!birthDay || !birthMonth || !birthYear) {
-        return false
-      }
-
-      const dateOfBirth = dayjs(`${birthMonth}/${birthDay}/${birthYear}`, "M/D/YYYY")
-      if (!dateOfBirth.isValid()) {
-        return false
-      }
-
-      return dateOfBirth.isAfter(dayjs().subtract(62, "years"))
+      return validateAge(birthDay, birthMonth, birthYear, dayjs().subtract(62, "years"))
     },
     modalTitle: "application.stopLight.senior62PrimaryApplicant.modalTitle",
     alertTitle: "application.stopLight.senior62PrimaryApplicant.alertTitle",
     body: "application.stopLight.senior62PrimaryApplicant.body",
     editFieldAnchor: "applicant-date-of-birth",
+  },
+  {
+    key: "senior62HouseholdMembers",
+    step: "addMembers",
+    light: "red",
+    evaluate: (application, listing) => {
+      if (listing.reservedCommunityTypes?.name !== ReservedCommunityTypes.senior62) {
+        return false
+      }
+
+      for (const member of application.householdMember) {
+        const { birthDay, birthMonth, birthYear, relationship } = member
+        if (
+          relationship === HouseholdMemberRelationship.aideOrAttendant ||
+          relationship === HouseholdMemberRelationship.liveInAide
+        ) {
+          continue
+        }
+
+        if (validateAge(birthDay, birthMonth, birthYear, dayjs().subtract(62, "years"))) {
+          return true
+        }
+      }
+
+      return false
+    },
+    modalTitle: "application.stopLight.senior62HouseholdMembers.modalTitle",
+    alertTitle: "application.stopLight.senior62HouseholdMembers.alertTitle",
+    body: "application.stopLight.senior62HouseholdMembers.body",
+    editFieldAnchor: "household-members-list",
   },
 ]
