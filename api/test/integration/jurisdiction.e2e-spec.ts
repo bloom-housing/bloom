@@ -2,7 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
 import { of, throwError } from 'rxjs';
 import { INestApplication } from '@nestjs/common';
-import { LanguagesEnum, NeighborhoodAmenitiesEnum } from '@prisma/client';
+import {
+  LanguagesEnum,
+  NeighborhoodAmenitiesEnum,
+  UserRoleEnum,
+} from '@prisma/client';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
@@ -534,13 +538,74 @@ describe('Jurisdiction Controller Tests', () => {
           adminOnlyCookies,
         ).expect(403);
       });
+    });
 
-      it('allows a jurisdiction update with no brand fields', async () => {
+    describe('configuration fields', () => {
+      it('forbids a jurisdictional admin from updating a jurisdiction', async () => {
         const jurisdiction = await prisma.jurisdictions.create({
           data: jurisdictionFactory(),
         });
 
-        await put(jurisdiction.id, {}, adminOnlyCookies).expect(200);
+        await put(jurisdiction.id, {}, jurisAdminCookies).expect(403);
+      });
+
+      it('lets a superadmin save the configuration with the jurisdiction name', async () => {
+        const jurisdiction = await prisma.jurisdictions.create({
+          data: jurisdictionFactory(),
+        });
+
+        await put(
+          jurisdiction.id,
+          {
+            name: jurisdiction.name,
+            regions: ['North'],
+            emailFromAddress: 'Bloomington <no-reply@example.com>',
+            whatToExpectUnderConstruction: '<p>Coming soon</p>',
+            allowSingleUseCodeLogin: false,
+            duplicateListingPermissions: [UserRoleEnum.admin],
+            raceEthnicityConfiguration: { options: [{ id: 'asian' }] },
+          },
+          cookies,
+        ).expect(200);
+
+        const stored = await prisma.jurisdictions.findUnique({
+          where: { id: jurisdiction.id },
+        });
+        expect(stored.name).toEqual(jurisdiction.name);
+        expect(stored.regions).toEqual(['North']);
+        expect(stored.emailFromAddress).toEqual(
+          'Bloomington <no-reply@example.com>',
+        );
+        expect(stored.whatToExpectUnderConstruction).toEqual(
+          '<p>Coming soon</p>',
+        );
+        expect(stored.allowSingleUseCodeLogin).toEqual(false);
+        expect(stored.duplicateListingPermissions).toEqual([
+          UserRoleEnum.admin,
+        ]);
+        expect(stored.raceEthnicityConfiguration).toEqual({
+          options: [{ id: 'asian' }],
+        });
+      });
+
+      it('clears json configurations sent as null', async () => {
+        const jurisdiction = await prisma.jurisdictions.create({
+          data: {
+            ...jurisdictionFactory(),
+            raceEthnicityConfiguration: { options: [{ id: 'asian' }] },
+          },
+        });
+
+        await put(
+          jurisdiction.id,
+          { name: jurisdiction.name, raceEthnicityConfiguration: null },
+          cookies,
+        ).expect(200);
+
+        const stored = await prisma.jurisdictions.findUnique({
+          where: { id: jurisdiction.id },
+        });
+        expect(stored.raceEthnicityConfiguration).toBeNull();
       });
     });
 

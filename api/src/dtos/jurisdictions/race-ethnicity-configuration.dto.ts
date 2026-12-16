@@ -7,21 +7,22 @@ import {
 } from 'class-validator';
 import { Type, Expose } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ValidationsGroupsEnum } from '../../enums/shared/validation-groups-enum';
 
 export class RaceEthnicitySubOption {
   @Expose()
   @ApiProperty({
     example: 'chinese',
   })
-  @IsString()
+  @IsString({ groups: [ValidationsGroupsEnum.default] })
   id: string;
 
   @Expose()
   @ApiPropertyOptional({
     example: true,
   })
-  @IsBoolean()
-  @IsOptional()
+  @IsBoolean({ groups: [ValidationsGroupsEnum.default] })
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
   allowOtherText?: boolean;
 }
 
@@ -30,7 +31,7 @@ export class RaceEthnicityOption {
   @ApiProperty({
     example: 'asian',
   })
-  @IsString()
+  @IsString({ groups: [ValidationsGroupsEnum.default] })
   id: string;
 
   @Expose()
@@ -39,10 +40,10 @@ export class RaceEthnicityOption {
     isArray: true,
     description: 'The list of suboptions if this option has them',
   })
-  @ValidateNested({ each: true })
+  @ValidateNested({ each: true, groups: [ValidationsGroupsEnum.default] })
   @Type(() => RaceEthnicitySubOption)
-  @IsArray()
-  @IsOptional()
+  @IsArray({ groups: [ValidationsGroupsEnum.default] })
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
   subOptions?: RaceEthnicitySubOption[];
 
   @Expose()
@@ -50,8 +51,8 @@ export class RaceEthnicityOption {
     example: true,
     description: 'Whether this option allows free text input',
   })
-  @IsBoolean()
-  @IsOptional()
+  @IsBoolean({ groups: [ValidationsGroupsEnum.default] })
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
   allowOtherText?: boolean;
 }
 
@@ -63,8 +64,8 @@ export class RaceEthnicityConfiguration {
     description:
       'List of race/ethnicity options available for this jurisdiction',
   })
-  @ValidateNested({ each: true })
+  @ValidateNested({ each: true, groups: [ValidationsGroupsEnum.default] })
   @Type(() => RaceEthnicityOption)
-  @IsArray()
+  @IsArray({ groups: [ValidationsGroupsEnum.default] })
   options: RaceEthnicityOption[];
 }

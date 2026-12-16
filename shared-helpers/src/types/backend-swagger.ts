@@ -8681,7 +8681,7 @@ export interface JurisdictionCreate {
   duplicateListingPermissions: UserRoleEnum[]
 
   /**  */
-  requiredListingFields: []
+  requiredListingFields: string[]
 
   /**  */
   visibleNeighborhoodAmenities: NeighborhoodAmenitiesEnum[]
@@ -8699,7 +8699,7 @@ export interface JurisdictionCreate {
   visibleHouseholdMemberRelationships: HouseholdMemberRelationship[]
 
   /**  */
-  regions: []
+  regions: string[]
 
   /**  */
   enabledStopLightRuleKeys?: string[]
@@ -8786,7 +8786,7 @@ export interface JurisdictionUpdate {
   duplicateListingPermissions: UserRoleEnum[]
 
   /**  */
-  requiredListingFields: []
+  requiredListingFields: string[]
 
   /**  */
   visibleNeighborhoodAmenities: NeighborhoodAmenitiesEnum[]
@@ -8804,7 +8804,7 @@ export interface JurisdictionUpdate {
   visibleHouseholdMemberRelationships: HouseholdMemberRelationship[]
 
   /**  */
-  regions: []
+  regions: string[]
 
   /**  */
   enabledStopLightRuleKeys?: string[]
@@ -8939,7 +8939,7 @@ export interface Jurisdiction {
   featureFlags: FeatureFlag[]
 
   /**  */
-  requiredListingFields: []
+  requiredListingFields: string[]
 
   /**  */
   visibleNeighborhoodAmenities: NeighborhoodAmenitiesEnum[]
@@ -8957,7 +8957,7 @@ export interface Jurisdiction {
   visibleHouseholdMemberRelationships: HouseholdMemberRelationship[]
 
   /**  */
-  regions: []
+  regions: string[]
 
   /**  */
   enabledStopLightRuleKeys?: string[]

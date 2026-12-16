@@ -562,6 +562,70 @@ describe('Testing jurisdiction service', () => {
     });
   });
 
+  it('testing update() only writes the fields that are sent', async () => {
+    const id = randomUUID();
+    prisma.jurisdictions.findFirst = jest.fn().mockResolvedValue({ id });
+    prisma.jurisdictions.update = jest
+      .fn()
+      .mockResolvedValue(mockJurisdiction(0, new Date()));
+
+    await service.update({
+      id,
+      regions: ['North', 'South'],
+      minimumListingPublishImagesRequired: 3,
+    } as unknown as JurisdictionUpdate);
+
+    const written = (prisma.jurisdictions.update as jest.Mock).mock.calls[0][0]
+      .data;
+    expect(written.regions).toEqual(['North', 'South']);
+    expect(written.minimumListingPublishImagesRequired).toEqual(3);
+    expect(written.name).toBeUndefined();
+    expect(written.brand).toBeUndefined();
+    expect(written.brandLogo).toBeUndefined();
+    expect(written.brandFavicon).toBeUndefined();
+    expect(written.listingFeaturesConfiguration).toBeUndefined();
+    expect(written.raceEthnicityConfiguration).toBeUndefined();
+  });
+
+  it('testing update() clears json configurations sent as null', async () => {
+    const id = randomUUID();
+    prisma.jurisdictions.findFirst = jest.fn().mockResolvedValue({ id });
+    prisma.jurisdictions.update = jest
+      .fn()
+      .mockResolvedValue(mockJurisdiction(0, new Date()));
+
+    await service.update({
+      id,
+      listingFeaturesConfiguration: null,
+      raceEthnicityConfiguration: null,
+    } as unknown as JurisdictionUpdate);
+
+    const written = (prisma.jurisdictions.update as jest.Mock).mock.calls[0][0]
+      .data;
+    expect(written.listingFeaturesConfiguration).toEqual(Prisma.DbNull);
+    expect(written.raceEthnicityConfiguration).toEqual(Prisma.DbNull);
+  });
+
+  it('testing update() stores json configurations', async () => {
+    const id = randomUUID();
+    prisma.jurisdictions.findFirst = jest.fn().mockResolvedValue({ id });
+    prisma.jurisdictions.update = jest
+      .fn()
+      .mockResolvedValue(mockJurisdiction(0, new Date()));
+
+    const raceEthnicityConfiguration = { options: [{ id: 'asian' }] };
+    await service.update({
+      id,
+      raceEthnicityConfiguration,
+    } as unknown as JurisdictionUpdate);
+
+    const written = (prisma.jurisdictions.update as jest.Mock).mock.calls[0][0]
+      .data;
+    expect(written.raceEthnicityConfiguration).toEqual(
+      raceEthnicityConfiguration,
+    );
+  });
+
   it('testing delete()', async () => {
     const date = new Date();
     const mockedValue = mockJurisdiction(3, date);
