@@ -46,6 +46,19 @@ export const waitlistApplicationSelect = {
   },
 } satisfies Prisma.ApplicationsSelect;
 
+export const stillEligibleForWaitlistWhere = (
+  applicationId: string,
+): Prisma.ApplicationsWhereInput => ({
+  id: applicationId,
+  deletedAt: null,
+  status: ApplicationStatusEnum.submitted,
+  markedAsDuplicate: false,
+  reviewStatus: { not: ApplicationReviewStatusEnum.duplicate },
+  applicationFlaggedSet: {
+    none: { status: { not: FlaggedSetStatusEnum.resolved } },
+  },
+});
+
 export type WaitlistApplicationRow = Prisma.ApplicationsGetPayload<{
   select: typeof waitlistApplicationSelect;
 }>;
@@ -281,7 +294,7 @@ export class AutomatedWaitlistService {
           ),
         );
         movedCount += results.filter(
-          (result) => result.status === 'fulfilled',
+          (result) => result.status === 'fulfilled' && result.value,
         ).length;
         let firstFailure: PromiseRejectedResult | undefined;
         results.forEach((result, i) => {
@@ -320,18 +333,32 @@ export class AutomatedWaitlistService {
     }
   }
 
+  /**
+   * Snapshots and waitlists one application if it is still eligible. Returns false, without
+   * writing, when it stopped being eligible after the job loaded it. Its precomputed number is
+   * then left unused rather than renumbering the rest.
+   */
   private async moveToWaitlist(
     applicationId: string,
     position: WaitlistPosition,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    const where = stillEligibleForWaitlistWhere(applicationId);
+    const stillEligible = await this.prisma.applications.findFirst({
+      select: { id: true },
+      where,
+    });
+    if (!stillEligible) {
+      return false;
+    }
     await this.snapshotService.createApplicationSnapshot(applicationId);
-    await this.prisma.applications.update({
-      where: { id: applicationId, status: ApplicationStatusEnum.submitted },
+    const { count } = await this.prisma.applications.updateMany({
+      where,
       data: {
         status: ApplicationStatusEnum.waitlist,
         conventionalUnitWaitlistNumber: position.cuwl,
         accessibleUnitWaitlistNumber: position.auwl,
       },
     });
+    return count === 1;
   }
 }

@@ -17,6 +17,7 @@ import {
   assignWaitlistPositions,
   AutomatedWaitlistService,
   selectAffectedApplications,
+  stillEligibleForWaitlistWhere,
   WaitlistApplicationRow,
   WaitlistCandidate,
   WaitlistHolder,
@@ -245,7 +246,12 @@ describe('Testing automated waitlist service', () => {
       prisma.applications.findMany = jest
         .fn()
         .mockResolvedValue([rank100, holderRank5, rank40, rank20]);
-      prisma.applications.update = jest.fn().mockResolvedValue({});
+      prisma.applications.findFirst = jest
+        .fn()
+        .mockImplementation(async (args) => ({ id: args.where.id }));
+      prisma.applications.updateMany = jest
+        .fn()
+        .mockResolvedValue({ count: 1 });
       createApplicationSnapshotMock.mockResolvedValue({ success: true });
     });
 
@@ -287,11 +293,11 @@ describe('Testing automated waitlist service', () => {
         calls.push(`snapshot:${id}`);
         return { success: true };
       });
-      prisma.applications.update = jest
+      prisma.applications.updateMany = jest
         .fn()
         .mockImplementation(async (args) => {
           calls.push(`update:${args.where.id}`);
-          return {};
+          return { count: 1 };
         });
 
       await service.runWaitlistJob(listing, undefined, requestingUser);
@@ -310,25 +316,25 @@ describe('Testing automated waitlist service', () => {
     it('should update only status, CUWL and AUWL', async () => {
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
-      expect(prisma.applications.update).toHaveBeenCalledTimes(3);
-      expect(prisma.applications.update).toHaveBeenCalledWith({
-        where: { id: rank20.id, status: ApplicationStatusEnum.submitted },
+      expect(prisma.applications.updateMany).toHaveBeenCalledTimes(3);
+      expect(prisma.applications.updateMany).toHaveBeenCalledWith({
+        where: stillEligibleForWaitlistWhere(rank20.id),
         data: {
           status: ApplicationStatusEnum.waitlist,
           conventionalUnitWaitlistNumber: 2,
           accessibleUnitWaitlistNumber: null,
         },
       });
-      expect(prisma.applications.update).toHaveBeenCalledWith({
-        where: { id: rank40.id, status: ApplicationStatusEnum.submitted },
+      expect(prisma.applications.updateMany).toHaveBeenCalledWith({
+        where: stillEligibleForWaitlistWhere(rank40.id),
         data: {
           status: ApplicationStatusEnum.waitlist,
           conventionalUnitWaitlistNumber: 3,
           accessibleUnitWaitlistNumber: 1,
         },
       });
-      expect(prisma.applications.update).toHaveBeenCalledWith({
-        where: { id: rank100.id, status: ApplicationStatusEnum.submitted },
+      expect(prisma.applications.updateMany).toHaveBeenCalledWith({
+        where: stillEligibleForWaitlistWhere(rank100.id),
         data: {
           status: ApplicationStatusEnum.waitlist,
           conventionalUnitWaitlistNumber: 4,
@@ -356,15 +362,17 @@ describe('Testing automated waitlist service', () => {
         await new Promise((resolve) => setImmediate(resolve));
         return { success: true };
       });
-      prisma.applications.update = jest.fn().mockImplementation(async () => {
-        inFlight--;
-        return {};
-      });
+      prisma.applications.updateMany = jest
+        .fn()
+        .mockImplementation(async () => {
+          inFlight--;
+          return { count: 1 };
+        });
 
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
       expect(maxInFlight).toBe(100);
-      expect(prisma.applications.update).toHaveBeenCalledTimes(150);
+      expect(prisma.applications.updateMany).toHaveBeenCalledTimes(150);
     });
 
     it('should email the requester the moved count on success', async () => {
@@ -393,13 +401,13 @@ describe('Testing automated waitlist service', () => {
     });
 
     it('should log the partial count and send no email when an update fails', async () => {
-      prisma.applications.update = jest
+      prisma.applications.updateMany = jest
         .fn()
         .mockImplementation(async (args) => {
           if (args.where.id === rank40.id) {
             throw new Error('database unavailable');
           }
-          return {};
+          return { count: 1 };
         });
 
       await expect(
@@ -439,8 +447,8 @@ describe('Testing automated waitlist service', () => {
 
       await service.runWaitlistJob(listing, undefined, requestingUser);
 
-      expect(prisma.applications.update).toHaveBeenCalledTimes(2);
-      expect(prisma.applications.update).not.toHaveBeenCalledWith(
+      expect(prisma.applications.updateMany).toHaveBeenCalledTimes(2);
+      expect(prisma.applications.updateMany).not.toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ id: rank40.id }),
         }),
@@ -452,13 +460,74 @@ describe('Testing automated waitlist service', () => {
       );
     });
 
+    it('should recheck eligibility at write time with the selection rules', () => {
+      expect(stillEligibleForWaitlistWhere('app-id')).toEqual({
+        id: 'app-id',
+        deletedAt: null,
+        status: ApplicationStatusEnum.submitted,
+        markedAsDuplicate: false,
+        reviewStatus: { not: ApplicationReviewStatusEnum.duplicate },
+        applicationFlaggedSet: {
+          none: { status: { not: FlaggedSetStatusEnum.resolved } },
+        },
+      });
+    });
+
+    it('should skip, without a snapshot or update, an application no longer eligible when its turn comes', async () => {
+      prisma.applications.findFirst = jest
+        .fn()
+        .mockImplementation(async (args) =>
+          args.where.id === rank40.id ? null : { id: args.where.id },
+        );
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(prisma.applications.findFirst).toHaveBeenCalledWith({
+        select: { id: true },
+        where: stillEligibleForWaitlistWhere(rank40.id),
+      });
+      expect(createApplicationSnapshotMock).not.toHaveBeenCalledWith(rank40.id);
+      expect(prisma.applications.updateMany).toHaveBeenCalledTimes(2);
+      expect(prisma.applications.updateMany).toHaveBeenCalledWith({
+        where: stillEligibleForWaitlistWhere(rank100.id),
+        data: {
+          status: ApplicationStatusEnum.waitlist,
+          conventionalUnitWaitlistNumber: 4,
+          accessibleUnitWaitlistNumber: null,
+        },
+      });
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        2,
+      );
+    });
+
+    it('should not count an application that stops being eligible between its snapshot and update', async () => {
+      prisma.applications.updateMany = jest
+        .fn()
+        .mockImplementation(async (args) => ({
+          count: args.where.id === rank40.id ? 0 : 1,
+        }));
+
+      await service.runWaitlistJob(listing, undefined, requestingUser);
+
+      expect(automatedWaitlistCompleteMock).toHaveBeenCalledWith(
+        requestingUser,
+        { id: listing.jurisdictionId },
+        listing.name,
+        2,
+      );
+    });
+
     it('should move only the requested applications', async () => {
       await service.runWaitlistJob(listing, [rank20.id], requestingUser);
 
-      expect(prisma.applications.update).toHaveBeenCalledTimes(1);
-      expect(prisma.applications.update).toHaveBeenCalledWith(
+      expect(prisma.applications.updateMany).toHaveBeenCalledTimes(1);
+      expect(prisma.applications.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: rank20.id, status: ApplicationStatusEnum.submitted },
+          where: stillEligibleForWaitlistWhere(rank20.id),
         }),
       );
       expect(createApplicationSnapshotMock.mock.calls).toEqual([[rank20.id]]);
