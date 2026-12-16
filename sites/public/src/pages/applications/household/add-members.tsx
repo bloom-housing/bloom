@@ -21,6 +21,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
 
 const ApplicationAddMembers = () => {
   const { profile } = useContext(AuthContext)
@@ -39,13 +40,21 @@ const ApplicationAddMembers = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "addMembers",
     application,
     listing,
     enabledRuleKeys,
     getValues
   )
+
+  useEffect(() => {
+    if (application.householdMember.length > 0) {
+      onFieldBlur()
+    }
+    //eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const onSubmit = () => {
     const pendingSave = { householdSize: parseInt(application.householdMember.length) + 1 }
     guardSubmit(pendingSave, () => {
@@ -106,7 +115,7 @@ const ApplicationAddMembers = () => {
         listing?.name
       }`}
     >
-      <Form onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+      <Form onSubmit={handleSubmit(onSubmit, onError)}>
         {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
@@ -147,7 +156,10 @@ const ApplicationAddMembers = () => {
                 />
               </li>
             </CardSection>
-            {membersSection}
+            <div id="household-members-list" data-testid="household-members-list">
+              {membersSection}
+              <StopLightBanner rule={banner} />
+            </div>
           </ul>
           <CardSection divider={"flush"} className={"border-none"}>
             <Button
