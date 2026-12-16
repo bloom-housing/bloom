@@ -145,22 +145,22 @@ const ApplicationAddMembers = () => {
             register={register}
             validate={true}
           />
-          <ul>
-            <CardSection divider="inset">
-              <li>
-                <HouseholdMemberForm
-                  editMember={editMember}
-                  memberFirstName={applicant.firstName}
-                  memberLastName={applicant.lastName}
-                  subtitle={t("application.household.primaryApplicant")}
-                />
-              </li>
-            </CardSection>
-            <div id="household-members-list" data-testid="household-members-list">
+          <div id="household-members-list" data-testid="household-members-list" tabIndex={-1}>
+            <ul>
+              <CardSection divider="inset">
+                <li>
+                  <HouseholdMemberForm
+                    editMember={editMember}
+                    memberFirstName={applicant.firstName}
+                    memberLastName={applicant.lastName}
+                    subtitle={t("application.household.primaryApplicant")}
+                  />
+                </li>
+              </CardSection>
               {membersSection}
               <StopLightBanner rule={banner} />
-            </div>
-          </ul>
+            </ul>
+          </div>
           <CardSection divider={"flush"} className={"border-none"}>
             <Button
               onClick={onAddMember}
