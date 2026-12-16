@@ -82,21 +82,17 @@ export const stopLightRules: StopLightRule[] = [
         return false
       }
 
-      for (const member of application.householdMember) {
-        const { birthDay, birthMonth, birthYear, relationship } = member
-        if (
-          relationship === HouseholdMemberRelationship.aideOrAttendant ||
-          relationship === HouseholdMemberRelationship.liveInAide
-        ) {
-          continue
-        }
-
-        if (validateAge(birthDay, birthMonth, birthYear, dayjs().subtract(62, "years"))) {
-          return true
-        }
-      }
-
-      return false
+      return (application.householdMember ?? []).some(
+        (member) =>
+          member.relationship !== HouseholdMemberRelationship.aideOrAttendant &&
+          member.relationship !== HouseholdMemberRelationship.liveInAide &&
+          validateAge(
+            member.birthDay,
+            member.birthMonth,
+            member.birthYear,
+            dayjs().subtract(62, "years")
+          )
+      )
     },
     modalTitle: "application.stopLight.senior62HouseholdMembers.modalTitle",
     alertTitle: "application.stopLight.senior62HouseholdMembers.alertTitle",
