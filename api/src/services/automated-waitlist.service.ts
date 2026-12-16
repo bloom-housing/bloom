@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { SuccessDTO } from '../dtos/shared/success.dto';
 import { User } from '../dtos/users/user.dto';
 
 export const WAITLIST_CHUNK_SIZE = 100;
+export const WAITLIST_JOB_STALE_AFTER_MS = 60 * 60 * 1000; // 1 hour
 
 export const waitlistApplicationSelect = {
   id: true,
@@ -238,6 +240,8 @@ export class AutomatedWaitlistService {
       );
     }
 
+    const jobStartedAt = await this.claimWaitlistJob(listing.id);
+
     this.runWaitlistJob(
       {
         id: listing.id,
@@ -246,13 +250,61 @@ export class AutomatedWaitlistService {
       },
       dto.applicationIds,
       requestingUser,
-    ).catch((e) =>
-      console.error(
-        `Automated waitlist job crashed for listing ${listing.id}:`,
-        e,
-      ),
-    );
+    )
+      .catch((e) =>
+        console.error(
+          `Automated waitlist job crashed for listing ${listing.id}:`,
+          e,
+        ),
+      )
+      .finally(() => this.releaseWaitlistJob(listing.id, jobStartedAt));
     return { success: true };
+  }
+
+  /**
+   * Marks the listing as having a waitlist job running, so only one job at a time reads and
+   * numbers its applications, across API instances.
+   * Throws 409 when another job is running or the flag is not stale.
+   */
+  private async claimWaitlistJob(listingId: string): Promise<Date> {
+    const startedAt = new Date();
+    const { count } = await this.prisma.listings.updateMany({
+      where: {
+        id: listingId,
+        OR: [
+          { waitlistJobStartedAt: null },
+          {
+            waitlistJobStartedAt: {
+              lt: new Date(startedAt.getTime() - WAITLIST_JOB_STALE_AFTER_MS),
+            },
+          },
+        ],
+      },
+      data: { waitlistJobStartedAt: startedAt },
+    });
+    if (count === 0) {
+      throw new ConflictException(
+        'An automated waitlist job is already running for this listing',
+      );
+    }
+    return startedAt;
+  }
+
+  private async releaseWaitlistJob(
+    listingId: string,
+    startedAt: Date,
+  ): Promise<void> {
+    try {
+      await this.prisma.listings.updateMany({
+        where: { id: listingId, waitlistJobStartedAt: startedAt },
+        data: { waitlistJobStartedAt: null },
+      });
+    } catch (e) {
+      console.error(
+        `Failed to clear the automated waitlist job flag for listing ${listingId}:`,
+        e,
+      );
+    }
   }
 
   /**
@@ -335,8 +387,7 @@ export class AutomatedWaitlistService {
 
   /**
    * Snapshots and waitlists one application if it is still eligible. Returns false, without
-   * writing, when it stopped being eligible after the job loaded it. Its precomputed number is
-   * then left unused rather than renumbering the rest.
+   * writing, when it stopped being eligible after the job loaded it.
    */
   private async moveToWaitlist(
     applicationId: string,

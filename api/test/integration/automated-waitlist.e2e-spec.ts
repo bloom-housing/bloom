@@ -22,6 +22,7 @@ import { reservedCommunityTypeFactoryAll } from '../../prisma/seed-helpers/reser
 import { userFactory } from '../../prisma/seed-helpers/user-factory';
 import { Login } from '../../src/dtos/auth/login.dto';
 import { waitForMockCall } from './permission-tests/helpers';
+import { WAITLIST_JOB_STALE_AFTER_MS } from '../../src/services/automated-waitlist.service';
 
 describe('Automated Waitlist Controller Tests', () => {
   let app: INestApplication;
@@ -105,6 +106,21 @@ describe('Automated Waitlist Controller Tests', () => {
       .set({ passkey: process.env.API_PASS_KEY || '' })
       .set('Cookie', cookies)
       .send(body);
+
+  const waitForJobFlagCleared = async (listingId: string) => {
+    const startedAt = Date.now();
+    for (;;) {
+      const listing = await prisma.listings.findUnique({
+        select: { waitlistJobStartedAt: true },
+        where: { id: listingId },
+      });
+      if (listing.waitlistJobStartedAt === null) return;
+      if (Date.now() - startedAt > 4_000) {
+        throw new Error('The waitlist job flag was not cleared within 4000ms');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
 
   const loadWaitlistFields = async (listingId: string) => {
     const applications = await prisma.applications.findMany({
@@ -309,6 +325,63 @@ describe('Automated Waitlist Controller Tests', () => {
       }
       expect(testEmailService.automatedWaitlistComplete.mock.calls[0][3]).toBe(
         1,
+      );
+    });
+
+    it('should clear the job flag once the job finishes', async () => {
+      const listingId = await createListing();
+      await createApplication(listingId, { rank: 1 });
+
+      await waitlist({ listingId }).expect(200);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
+
+      await waitForJobFlagCleared(listingId);
+    });
+
+    it('should return 409 and change nothing while another job holds the listing', async () => {
+      const listingId = await createListing();
+      const applicationId = await createApplication(listingId, { rank: 1 });
+      const heldSince = new Date();
+      await prisma.listings.update({
+        where: { id: listingId },
+        data: { waitlistJobStartedAt: heldSince },
+      });
+
+      const res = await waitlist({ listingId }).expect(409);
+      expect(res.body.message).toEqual(
+        'An automated waitlist job is already running for this listing',
+      );
+
+      const fields = await loadWaitlistFields(listingId);
+      expect(fields.get(applicationId).status).toBe(
+        ApplicationStatusEnum.submitted,
+      );
+      const listing = await prisma.listings.findUnique({
+        select: { waitlistJobStartedAt: true },
+        where: { id: listingId },
+      });
+      expect(listing.waitlistJobStartedAt).toEqual(heldSince);
+    });
+
+    it('should take over a stale job flag', async () => {
+      const listingId = await createListing();
+      const applicationId = await createApplication(listingId, { rank: 1 });
+      await prisma.listings.update({
+        where: { id: listingId },
+        data: {
+          waitlistJobStartedAt: new Date(
+            Date.now() - WAITLIST_JOB_STALE_AFTER_MS - 60_000,
+          ),
+        },
+      });
+
+      await waitlist({ listingId }).expect(200);
+      await waitForMockCall(testEmailService.automatedWaitlistComplete);
+      await waitForJobFlagCleared(listingId);
+
+      const fields = await loadWaitlistFields(listingId);
+      expect(fields.get(applicationId).status).toBe(
+        ApplicationStatusEnum.waitlist,
       );
     });
 

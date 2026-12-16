@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import {
   AutomatedWaitlistService,
   selectAffectedApplications,
   stillEligibleForWaitlistWhere,
+  WAITLIST_JOB_STALE_AFTER_MS,
   WaitlistApplicationRow,
   WaitlistCandidate,
   WaitlistHolder,
@@ -115,6 +117,7 @@ describe('Testing automated waitlist service', () => {
   describe('waitlistApplications', () => {
     beforeEach(() => {
       prisma.listings.findUnique = jest.fn().mockResolvedValue(storedListing);
+      prisma.listings.updateMany = jest.fn().mockResolvedValue({ count: 1 });
     });
 
     it('should throw 404 for an unknown listing', async () => {
@@ -152,6 +155,7 @@ describe('Testing automated waitlist service', () => {
       ).rejects.toThrow(
         new BadRequestException('Lottery has not been run for this listing'),
       );
+      expect(prisma.listings.updateMany).not.toHaveBeenCalled();
     });
 
     it('should throw 400 when the last lottery run errored', async () => {
@@ -197,6 +201,117 @@ describe('Testing automated waitlist service', () => {
         listing,
         applicationIds,
         requestingUser,
+      );
+    });
+
+    it('should claim the listing only when no fresh job flag is set', async () => {
+      jest
+        .spyOn(service, 'runWaitlistJob')
+        .mockReturnValue(new Promise(() => undefined));
+
+      await service.waitlistApplications(
+        { listingId: listing.id },
+        requestingUser,
+      );
+
+      expect(prisma.listings.updateMany).toHaveBeenCalledTimes(1);
+      const { where, data } = (prisma.listings.updateMany as jest.Mock).mock
+        .calls[0][0];
+      expect(data.waitlistJobStartedAt).toBeInstanceOf(Date);
+      expect(where).toEqual({
+        id: listing.id,
+        OR: [
+          { waitlistJobStartedAt: null },
+          {
+            waitlistJobStartedAt: {
+              lt: new Date(
+                data.waitlistJobStartedAt.getTime() -
+                  WAITLIST_JOB_STALE_AFTER_MS,
+              ),
+            },
+          },
+        ],
+      });
+    });
+
+    it('should throw 409 and not start a job when another job holds the listing', async () => {
+      prisma.listings.updateMany = jest.fn().mockResolvedValue({ count: 0 });
+      const jobSpy = jest.spyOn(service, 'runWaitlistJob');
+
+      await expect(
+        service.waitlistApplications({ listingId: listing.id }, requestingUser),
+      ).rejects.toThrow(
+        new ConflictException(
+          'An automated waitlist job is already running for this listing',
+        ),
+      );
+      expect(jobSpy).not.toHaveBeenCalled();
+    });
+
+    it('should clear its own job flag once the job finishes', async () => {
+      let finishJob: () => void;
+      jest.spyOn(service, 'runWaitlistJob').mockReturnValue(
+        new Promise<void>((resolve) => {
+          finishJob = resolve;
+        }),
+      );
+
+      await service.waitlistApplications(
+        { listingId: listing.id },
+        requestingUser,
+      );
+      expect(prisma.listings.updateMany).toHaveBeenCalledTimes(1);
+      const startedAt = (prisma.listings.updateMany as jest.Mock).mock
+        .calls[0][0].data.waitlistJobStartedAt;
+
+      finishJob();
+      await new Promise(setImmediate);
+
+      expect(prisma.listings.updateMany).toHaveBeenCalledTimes(2);
+      expect(prisma.listings.updateMany).toHaveBeenLastCalledWith({
+        where: { id: listing.id, waitlistJobStartedAt: startedAt },
+        data: { waitlistJobStartedAt: null },
+      });
+    });
+
+    it('should clear the job flag when the job rejects', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest
+        .spyOn(service, 'runWaitlistJob')
+        .mockRejectedValue(new Error('boom'));
+
+      await service.waitlistApplications(
+        { listingId: listing.id },
+        requestingUser,
+      );
+      await new Promise(setImmediate);
+
+      expect(prisma.listings.updateMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { waitlistJobStartedAt: null } }),
+      );
+    });
+
+    it('should log when clearing the job flag fails', async () => {
+      const consoleErrorSpy = jest
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      jest.spyOn(service, 'runWaitlistJob').mockResolvedValue(undefined);
+      prisma.listings.updateMany = jest
+        .fn()
+        .mockResolvedValueOnce({ count: 1 })
+        .mockRejectedValueOnce(new Error('database unavailable'));
+
+      await service.waitlistApplications(
+        { listingId: listing.id },
+        requestingUser,
+      );
+      await new Promise(setImmediate);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining(
+          'Failed to clear the automated waitlist job flag',
+        ),
+        expect.any(Error),
       );
     });
 
