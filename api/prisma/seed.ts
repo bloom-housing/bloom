@@ -27,7 +27,7 @@ async function main() {
     case 'production':
       // Setting up a production database we would just need the bare minimum such as jurisdiction
       const jurisdictionId = await prisma.jurisdictions.create({
-        data: jurisdictionFactory(jurisdictionName as string, {
+        data: jurisdictionFactory(seedJurisdictionName as string, {
           publicSiteBaseURL: publicSiteBaseURL,
         }),
       });
