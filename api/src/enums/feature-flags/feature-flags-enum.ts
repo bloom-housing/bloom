@@ -92,6 +92,7 @@ export enum FeatureFlagEnum {
   enableSingleUseCode = 'enableSingleUseCode',
   enableSmokingPolicyRadio = 'enableSmokingPolicyRadio',
   enableSpokenLanguage = 'enableSpokenLanguage',
+  enableSmsAccounts = 'enableSmsAccounts',
   enableStopLights = 'enableStopLights',
   enableSupportAdmin = 'enableSupportAdmin',
   enableUnderConstructionHome = 'enableUnderConstructionHome',
@@ -544,6 +545,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableSpokenLanguage,
     description:
       'When true, the application demographics section displays a spoken language question with options configured on the jurisdiction',
+  },
+  {
+    name: FeatureFlagEnum.enableSmsAccounts,
+    description:
+      'When true, a phone number field is available in account creation and settings allowing user to login through an SMS message',
   },
   {
     name: FeatureFlagEnum.enableStopLights,
