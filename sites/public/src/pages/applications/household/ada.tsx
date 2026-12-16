@@ -1,9 +1,6 @@
 import React, { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/router"
-import { FormErrorMessage } from "@bloom-housing/ui-seeds"
-import { t, FieldGroup, FieldSingle } from "@bloom-housing/ui-components"
-import { Accessibility, Application } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import {
   AuthContext,
   Form,
@@ -12,17 +9,28 @@ import {
   adaFeatureKeys,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
+import { Accessibility, Application } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { t, FieldGroup, FieldSingle } from "@bloom-housing/ui-components"
+import { FormErrorMessage } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
-import FormsLayout from "../../../layouts/forms"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   onFormError,
 } from "../../../layouts/application-form"
-import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import FormsLayout from "../../../layouts/forms"
 import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
+
+const buildAccessibility = (data: Record<string, unknown>): Omit<Accessibility, "id"> =>
+  adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
+    acc[feature] = !!data[`app-accessibility-${feature}`]
+    return acc
+  }, {})
 
 const ApplicationAda = () => {
   const { profile } = useContext(AuthContext)
@@ -54,21 +62,18 @@ const ApplicationAda = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "adaHouseholdMembers",
     application,
     listing,
     enabledRuleKeys,
-    getValues
+    () => ({ accessibility: buildAccessibility(getValues()) } as Partial<Application>)
   )
 
   const onSubmit = async (data) => {
     const validation = await trigger()
     if (!validation) return
-    const accessibility = adaFeatureKeys.reduce<Omit<Accessibility, "id">>((acc, feature) => {
-      acc[feature] = !!data[`app-accessibility-${feature}`]
-      return acc
-    }, {})
+    const accessibility = buildAccessibility(data)
 
     const pendingSave = { accessibility } as Partial<Application>
     guardSubmit(pendingSave, () => {
@@ -139,6 +144,7 @@ const ApplicationAda = () => {
       }`}
     >
       <Form onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.ada.title")}
@@ -157,7 +163,7 @@ const ApplicationAda = () => {
         >
           <ApplicationAlertBox errors={errors} />
           <CardSection divider={"flush"} className={"border-none"}>
-            <fieldset>
+            <fieldset id="app-accessibility" tabIndex={-1}>
               <legend className="sr-only">{t("application.details.adaPriorities")}</legend>
               <FieldGroup
                 type="checkbox"
@@ -183,6 +189,7 @@ const ApplicationAda = () => {
                 {t("errors.selectOption")}
               </FormErrorMessage>
             )}
+            <StopLightBanner rule={banner} />
           </CardSection>
         </ApplicationFormLayout>
       </Form>

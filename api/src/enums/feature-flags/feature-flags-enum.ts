@@ -14,6 +14,7 @@ export enum FeatureFlagEnum {
   disableReservedCommunityTypeEdit = 'disableReservedCommunityTypeEdit',
   disableWorkInRegion = 'disableWorkInRegion',
   enableAccessibilityFeatures = 'enableAccessibilityFeatures',
+  enableAccessibleUnitWaitlistOnly = 'enableAccessibleUnitWaitlistOnly',
   enableAdditionalResources = 'enableAdditionalResources',
   enableApplicationBulkCSVUpdates = 'enableApplicationBulkCSVUpdates',
   enableApplicationExpirationNonAdmins = 'enableApplicationExpirationNonAdmins',
@@ -30,6 +31,7 @@ export enum FeatureFlagEnum {
   enableDuplicatesDetailsInEmail = 'enableDuplicatesDetailsInEmail',
   enableExportTerms = 'enableExportTerms',
   enableFaq = 'enableFaq',
+  enableFilterByAccessibleUnits = 'enableFilterByAccessibleUnits',
   enableFilterByBathroom = 'enableFilterByBathroom',
   enableFilterByCounty = 'enableFilterByCounty',
   enableFilterByStatus = 'enableFilterByStatus',
@@ -75,11 +77,13 @@ export enum FeatureFlagEnum {
   enablePetPolicyCheckbox = 'enablePetPolicyCheckbox',
   enableProfessionalPartnersPage = 'enableProfessionalPartnersPage',
   enableProperties = 'enableProperties',
+  enablePublicLotteryExpiration = 'enablePublicLotteryExpiration',
   enablePublicTermsOfUse = 'enablePublicTermsOfUse',
   enableReasonableAccommodations = 'enableReasonableAccommodations',
   enableReceivedAtAndByFields = 'enableReceivedAtAndByFields',
   enableReferralQuestionUnits = 'enableReferralQuestionUnits',
   enableRegions = 'enableRegions',
+  enableRentsOnClosedListings = 'enableRentsOnClosedListings',
   enableResources = 'enableResources',
   enableResourcesCard = 'enableResourcesCard',
   enableSection8Question = 'enableSection8Question',
@@ -171,6 +175,11 @@ export const featureFlagMap: {
       "When true, the 'accessibility features' section is displayed in listing creation/edit and the public listing view",
   },
   {
+    name: FeatureFlagEnum.enableAccessibleUnitWaitlistOnly,
+    description:
+      "When true, the 'Is this listing open to all housing seekers?' question is displayed and required in the application types section of the listing form",
+  },
+  {
     name: FeatureFlagEnum.enableAdditionalResources,
     description:
       "When true, the 'learn more' section is displayed on the home page",
@@ -247,6 +256,11 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableFaq,
     description:
       'When true, a link to the FAQ page is displayed on the get assistance page',
+  },
+  {
+    name: FeatureFlagEnum.enableFilterByAccessibleUnits,
+    description:
+      'When true, the filter drawer on the public site includes the option to filter listings by accessible units types',
   },
   {
     name: FeatureFlagEnum.enableFilterByBathroom,
@@ -459,6 +473,11 @@ export const featureFlagMap: {
     description: 'When true, the properties feature is enabled',
   },
   {
+    name: FeatureFlagEnum.enablePublicLotteryExpiration,
+    description:
+      'When true, public user lottery results will expire after a set amount of time',
+  },
+  {
     name: FeatureFlagEnum.enablePublicTermsOfUse,
     description:
       'When true, creating a user account on the public site will require the user to review and accept terms of use',
@@ -482,6 +501,10 @@ export const featureFlagMap: {
     name: FeatureFlagEnum.enableRegions,
     description:
       'When true, the region can be defined for the building address',
+  },
+  {
+    name: FeatureFlagEnum.enableRentsOnClosedListings,
+    description: 'When true, rents will appear on closed listings',
   },
   {
     name: FeatureFlagEnum.enableResources,

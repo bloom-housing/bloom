@@ -4,6 +4,7 @@ import {
   IdDTO,
   ListingFeaturesConfiguration,
   MultiselectQuestion,
+  UnitAccessibilityPriorityTypeEnum,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 
 export type FormOption = {
@@ -27,6 +28,7 @@ export type ListingsSearchConfig = {
   listingFeaturesConfiguration?: ListingFeaturesConfiguration
   subJurisdictions?: IdDTO[]
   notificationsSignUpUrl?: string
+  visibleAccessibilityPriorityTypes?: UnitAccessibilityPriorityTypeEnum[]
 }
 
 const ListingsSearchConfigContext = createContext<ListingsSearchConfig | null>(null)

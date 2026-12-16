@@ -16,6 +16,7 @@ locals {
     SMS_PROVIDER               = var.bloom_api_sms_config == null ? "" : "aws"
     AWS_SMS_REGION             = var.bloom_api_sms_config == null ? "" : var.aws_region
     AWS_SMS_ORIGINATION_NUMBER = var.bloom_api_sms_config == null ? "" : aws_pinpointsmsvoicev2_phone_number.api_sms[0].phone_number
+    PUBLIC_SITE_DISCOVERY_NAME = "${aws_service_discovery_service.site_public.name}.${aws_service_discovery_private_dns_namespace.bloom.name}"
   }
 }
 
@@ -56,6 +57,10 @@ resource "aws_ecs_task_definition" "bloom_api" {
         {
           name      = "GOOGLE_API_KEY",
           valueFrom = aws_secretsmanager_secret.google_translate_api_key.arn
+        },
+        {
+          name      = "PUBLIC_SITE_REVALIDATE_SECRET",
+          valueFrom = aws_secretsmanager_secret.public_site_revalidate_secret.arn
         }
       ]
       portMappings = [
@@ -77,7 +82,7 @@ resource "aws_ecs_task_definition" "bloom_api" {
         interval    = 5 # seconds
         timeout     = 2 # seconds
         retries     = 10
-        startPeriod = 5 # seconds
+        startPeriod = 10 # seconds
       }
       logConfiguration = {
         logDriver = "awslogs"
@@ -108,24 +113,31 @@ resource "aws_ecs_service" "bloom_api" {
   launch_type                   = "FARGATE"
   scheduling_strategy           = "REPLICA"
   availability_zone_rebalancing = "ENABLED"
-  desired_count                 = local.bloom_api_task_count
+  desired_count                 = var.service_task_autoscaling_config.api_service_min_tasks
+
+  lifecycle {
+    ignore_changes = [desired_count] # tells terraform to ignore changes to desired_count so it does not fight with the auto scaler
+  }
+
   deployment_configuration {
     strategy = "ROLLING"
   }
+
   deployment_circuit_breaker {
     enable   = true
     rollback = true
   }
+
   deployment_controller {
     type = "ECS"
   }
-  deployment_maximum_percent = 200 # allow surge of up to twice desired task count.
 
   network_configuration {
     security_groups  = [aws_security_group.bloom["api"].id]
     subnets          = [for s in aws_subnet.private : s.id]
     assign_public_ip = false
   }
+
   service_connect_configuration {
     enabled   = true
     namespace = aws_service_discovery_http_namespace.bloom.arn
@@ -141,6 +153,7 @@ resource "aws_ecs_service" "bloom_api" {
         per_request_timeout_seconds = 60
       }
     }
+
     log_configuration {
       log_driver = "awslogs"
       options = {
@@ -149,5 +162,52 @@ resource "aws_ecs_service" "bloom_api" {
         "awslogs-stream-prefix" = "service-connect-proxy"
       }
     }
+  }
+}
+
+resource "aws_appautoscaling_target" "bloom_api_autoscaling_target" {
+  max_capacity       = var.service_task_autoscaling_config.api_service_max_tasks
+  min_capacity       = var.service_task_autoscaling_config.api_service_min_tasks
+  resource_id        = "service/${aws_ecs_cluster.bloom.name}/${aws_ecs_service.bloom_api.name}"
+  scalable_dimension = "ecs:service:DesiredCount"
+  service_namespace  = "ecs"
+}
+
+resource "aws_appautoscaling_policy" "bloom_api_appautoscaling_policy_request_cpu" {
+  name               = "${aws_ecs_service.bloom_api.name}-cpu-request-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.bloom_api_autoscaling_target.resource_id
+  scalable_dimension = aws_appautoscaling_target.bloom_api_autoscaling_target.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.bloom_api_autoscaling_target.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    target_value = var.service_task_autoscaling_config.cpu_target
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageCPUUtilization"
+    }
+
+    scale_in_cooldown  = 300 # Wait 5 minutes before scaling in
+    scale_out_cooldown = 60  # Wait 1 minute before scaling out
+  }
+}
+
+# Scale based on memory utilization
+resource "aws_appautoscaling_policy" "mbloom_api_appautoscaling_policy_request_memory" {
+  name               = "${aws_ecs_service.bloom_api.name}-memory-request-scaling"
+  policy_type        = "TargetTrackingScaling"
+  resource_id        = aws_appautoscaling_target.bloom_api_autoscaling_target.resource_id
+  scalable_dimension = aws_appautoscaling_target.bloom_api_autoscaling_target.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.bloom_api_autoscaling_target.service_namespace
+
+  target_tracking_scaling_policy_configuration {
+    target_value = var.service_task_autoscaling_config.memory_target
+
+    predefined_metric_specification {
+      predefined_metric_type = "ECSServiceAverageMemoryUtilization"
+    }
+
+    scale_in_cooldown  = 300
+    scale_out_cooldown = 60
   }
 }

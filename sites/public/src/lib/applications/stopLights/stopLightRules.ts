@@ -1,5 +1,6 @@
-import dayjs from "dayjs"
 import { Application, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import dayjs from "dayjs"
+import { ReservedCommunityTypes } from "../../../components/browse/FilterDrawerHelpers"
 
 export type StopLightColor = "red" | "yellow"
 
@@ -14,30 +15,49 @@ export interface StopLightRule {
   editFieldAnchor?: string // element id to scroll/focus on "Update my answer", red light only
 }
 
-// Example for test purposes
-// ok to remove when not needed anymore
-const seniorBuildingAgeExample: StopLightRule = {
-  key: "seniorBuildingMinimumAge",
-  step: "primaryApplicantName",
-  light: "red",
-  evaluate: (application, listing) => {
-    const minimumAge = listing.reservedCommunityMinAge
-    if (!minimumAge) return false
-
-    const { birthYear, birthMonth, birthDay } = application.applicant
-    if (!birthYear || !birthMonth || !birthDay) return false
-
-    const dateOfBirth = dayjs(`${birthYear}-${birthMonth}-${birthDay}`)
-    if (!dateOfBirth.isValid()) return false
-
-    const applicantAge = dayjs().diff(dateOfBirth, "year")
-    return applicantAge < minimumAge
-  },
-  modalTitle: "stopLights.seniorBuildingMinimumAge.modalTitle",
-  alertTitle: "stopLights.seniorBuildingMinimumAge.alertTitle",
-  body: "stopLights.seniorBuildingMinimumAge.body",
-  editFieldAnchor: "applicant.dateOfBirth",
-}
-
 // For each new rule make sure to add `StopLightBanner` for a field that triggers the rule.
-export const stopLightRules: StopLightRule[] = [seniorBuildingAgeExample]
+export const stopLightRules: StopLightRule[] = [
+  {
+    key: "accessibleUnitWaitlistOnly",
+    step: "adaHouseholdMembers",
+    light: "red",
+    evaluate: (application, listing) => {
+      if (!listing.accessibleUnitWaitlistOnly) {
+        return false
+      }
+      return !Object.entries(application.accessibility ?? {}).some(
+        ([key, value]) => key !== "id" && !!value
+      )
+    },
+    modalTitle: "application.stopLight.accessibleUnitWaitlistOnly.modalTitle",
+    alertTitle: "application.stopLight.accessibleUnitWaitlistOnly.alertTitle",
+    body: "application.stopLight.accessibleUnitWaitlistOnly.body",
+    editFieldAnchor: "app-accessibility",
+  },
+  {
+    key: "senior62PrimaryApplicant",
+    step: "primaryApplicantName",
+    light: "red",
+    evaluate: (application, listing) => {
+      if (listing.reservedCommunityTypes?.name !== ReservedCommunityTypes.senior62) {
+        return false
+      }
+
+      const { birthDay, birthMonth, birthYear } = application.applicant
+      if (!birthDay || !birthMonth || !birthYear) {
+        return false
+      }
+
+      const dateOfBirth = dayjs(`${birthMonth}/${birthDay}/${birthYear}`, "M/D/YYYY")
+      if (!dateOfBirth.isValid()) {
+        return false
+      }
+
+      return dateOfBirth.isAfter(dayjs().subtract(62, "years"))
+    },
+    modalTitle: "application.stopLight.senior62PrimaryApplicant.modalTitle",
+    alertTitle: "application.stopLight.senior62PrimaryApplicant.alertTitle",
+    body: "application.stopLight.senior62PrimaryApplicant.body",
+    editFieldAnchor: "applicant-date-of-birth",
+  },
+]

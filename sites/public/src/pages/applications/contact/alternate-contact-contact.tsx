@@ -1,8 +1,6 @@
 import React, { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/router"
-import { Field, PhoneField, Select, t } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AuthContext,
   Form,
@@ -12,17 +10,20 @@ import {
   pushGtmEvent,
   stateKeys,
 } from "@bloom-housing/shared-helpers"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
+import { Field, PhoneField, Select, t } from "@bloom-housing/ui-components"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   LockIcon,
   onFormError,
 } from "../../../layouts/application-form"
 import FormsLayout from "../../../layouts/forms"
-import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
 import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
 
 const ApplicationAlternateContactContact = () => {
   const { profile } = useContext(AuthContext)
@@ -57,12 +58,17 @@ const ApplicationAlternateContactContact = () => {
     const validation = await trigger()
     if (!validation) return
 
+    // PhoneField registers with the form in an effect, so a quick Next click on a pre-filled
+    // page can submit before it has, leaving data.phoneNumber undefined. Keep the saved value
+    // in that case (a field the user cleared submits "" and is caught by validation).
+    const phoneNumber = data.phoneNumber ?? application.alternateContact.phoneNumber
+
     const pendingSave = isAdvocate
       ? {}
       : {
           alternateContact: {
             ...application.alternateContact,
-            phoneNumber: data.phoneNumber,
+            phoneNumber,
             emailAddress: data.emailAddress || null,
             address: {
               ...application.alternateContact.address,
@@ -76,7 +82,7 @@ const ApplicationAlternateContactContact = () => {
         }
     guardSubmit(pendingSave, () => {
       if (!isAdvocate) {
-        application.alternateContact.phoneNumber = data.phoneNumber
+        application.alternateContact.phoneNumber = phoneNumber
         application.alternateContact.emailAddress = data.emailAddress || null
         if (!application.alternateContact.address) {
           application.alternateContact.address = {} as typeof application.alternateContact.address
@@ -134,6 +140,7 @@ const ApplicationAlternateContactContact = () => {
         onSubmit={handleSubmit(onSubmit, onError)}
         onBlur={onFieldBlur}
       >
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.alternateContact.contact.title")}

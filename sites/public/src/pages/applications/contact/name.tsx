@@ -1,8 +1,6 @@
 import React, { useContext, useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useRouter } from "next/router"
-import { DOBField, Field, t } from "@bloom-housing/ui-components"
-import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import {
   AuthContext,
   Form,
@@ -11,16 +9,20 @@ import {
   emailRegex,
   pushGtmEvent,
 } from "@bloom-housing/shared-helpers"
-import FormsLayout from "../../../layouts/forms"
-import { useFormConductor } from "../../../lib/hooks"
-import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
-import { UserStatus } from "../../../lib/constants"
+import { DOBField, Field, t } from "@bloom-housing/ui-components"
+import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
+import { ApplicationPreviewBanner } from "../../../components/applications/ApplicationPreviewBanner"
 import ApplicationFormLayout, {
   ApplicationAlertBox,
   onFormError,
 } from "../../../layouts/application-form"
-import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import FormsLayout from "../../../layouts/forms"
 import { useStopLightBanners } from "../../../lib/applications/stopLights/useStopLightBanners"
+import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLightGate"
+import { UserStatus } from "../../../lib/constants"
+import { useFormConductor } from "../../../lib/hooks"
+import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
 
 const ApplicationName = () => {
   const { profile } = useContext(AuthContext)
@@ -50,7 +52,7 @@ const ApplicationName = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "primaryApplicantName",
     application,
     listing,
@@ -97,6 +99,7 @@ const ApplicationName = () => {
       }`}
     >
       <Form onSubmit={handleSubmit(onSubmit, onError)} onBlur={onFieldBlur}>
+        {conductor.config.isPreview && <ApplicationPreviewBanner />}
         <ApplicationFormLayout
           listingName={listing?.name}
           heading={t("application.name.title")}
@@ -166,23 +169,26 @@ const ApplicationName = () => {
             </div>
           </CardSection>
           <CardSection divider={"inset"}>
-            <DOBField
-              defaultDOB={{
-                birthDay: application.applicant.birthDay,
-                birthMonth: application.applicant.birthMonth,
-                birthYear: application.applicant.birthYear,
-              }}
-              register={register}
-              required={true}
-              error={errors.applicant}
-              name="applicant"
-              id="applicant.dateOfBirth"
-              watch={watch}
-              validateAge18={true}
-              errorMessage={t("errors.dateOfBirthErrorAge")}
-              label={t("application.name.yourDateOfBirth")}
-            />
+            <div id="applicant-date-of-birth" tabIndex={-1} data-testid={"test-div-id"}>
+              <DOBField
+                defaultDOB={{
+                  birthDay: application.applicant.birthDay,
+                  birthMonth: application.applicant.birthMonth,
+                  birthYear: application.applicant.birthYear,
+                }}
+                register={register}
+                required={true}
+                error={errors.applicant}
+                name="applicant"
+                id="applicant.dateOfBirth"
+                watch={watch}
+                validateAge18={true}
+                errorMessage={t("errors.dateOfBirthErrorAge")}
+                label={t("application.name.yourDateOfBirth")}
+              />
+            </div>
             <p className={"field-sub-note"}>{t("application.name.dobHelper")}</p>
+            <StopLightBanner rule={banner} className={"mt-4"} />
           </CardSection>
           <CardSection divider={"flush"} className={"border-none"}>
             <fieldset>
