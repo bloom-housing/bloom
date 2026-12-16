@@ -1,4 +1,6 @@
 import { Application, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import dayjs from "dayjs"
+import { ReservedCommunityTypes } from "../../../components/browse/FilterDrawerHelpers"
 
 export type StopLightColor = "red" | "yellow"
 
@@ -31,5 +33,31 @@ export const stopLightRules: StopLightRule[] = [
     alertTitle: "application.stopLight.accessibleUnitWaitlistOnly.alertTitle",
     body: "application.stopLight.accessibleUnitWaitlistOnly.body",
     editFieldAnchor: "app-accessibility",
+  },
+  {
+    key: "senior62PrimaryApplicant",
+    step: "primaryApplicantName",
+    light: "red",
+    evaluate: (application, listing) => {
+      if (listing.reservedCommunityTypes?.name !== ReservedCommunityTypes.senior62) {
+        return false
+      }
+
+      const { birthDay, birthMonth, birthYear } = application.applicant
+      if (!birthDay || !birthMonth || !birthYear) {
+        return false
+      }
+
+      const dateOfBirth = dayjs(`${birthMonth}/${birthDay}/${birthYear}`, "M/D/YYYY")
+      if (!dateOfBirth.isValid()) {
+        return false
+      }
+
+      return dateOfBirth.isAfter(dayjs().subtract(62, "years"))
+    },
+    modalTitle: "application.stopLight.senior62PrimaryApplicant.modalTitle",
+    alertTitle: "application.stopLight.senior62PrimaryApplicant.alertTitle",
+    body: "application.stopLight.senior62PrimaryApplicant.body",
+    editFieldAnchor: "applicant-date-of-birth",
   },
 ]

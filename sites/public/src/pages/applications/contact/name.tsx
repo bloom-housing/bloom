@@ -22,6 +22,7 @@ import { useStopLightGate } from "../../../lib/applications/stopLights/useStopLi
 import { UserStatus } from "../../../lib/constants"
 import { useFormConductor } from "../../../lib/hooks"
 import { sharedGetStaticProps } from "../../../lib/sharedPageProps"
+import { StopLightBanner } from "../../../components/applications/stopLights/StopLightBanner"
 
 const ApplicationName = () => {
   const { profile } = useContext(AuthContext)
@@ -51,7 +52,7 @@ const ApplicationName = () => {
     enabledRuleKeys,
     router.query.blockedRule as string | undefined
   )
-  const { onFieldBlur } = useStopLightBanners(
+  const { onFieldBlur, banner } = useStopLightBanners(
     "primaryApplicantName",
     application,
     listing,
@@ -168,23 +169,26 @@ const ApplicationName = () => {
             </div>
           </CardSection>
           <CardSection divider={"inset"}>
-            <DOBField
-              defaultDOB={{
-                birthDay: application.applicant.birthDay,
-                birthMonth: application.applicant.birthMonth,
-                birthYear: application.applicant.birthYear,
-              }}
-              register={register}
-              required={true}
-              error={errors.applicant}
-              name="applicant"
-              id="applicant.dateOfBirth"
-              watch={watch}
-              validateAge18={true}
-              errorMessage={t("errors.dateOfBirthErrorAge")}
-              label={t("application.name.yourDateOfBirth")}
-            />
+            <div id="applicant-date-of-birth" tabIndex={-1} data-testid={"test-div-id"}>
+              <DOBField
+                defaultDOB={{
+                  birthDay: application.applicant.birthDay,
+                  birthMonth: application.applicant.birthMonth,
+                  birthYear: application.applicant.birthYear,
+                }}
+                register={register}
+                required={true}
+                error={errors.applicant}
+                name="applicant"
+                id="applicant.dateOfBirth"
+                watch={watch}
+                validateAge18={true}
+                errorMessage={t("errors.dateOfBirthErrorAge")}
+                label={t("application.name.yourDateOfBirth")}
+              />
+            </div>
             <p className={"field-sub-note"}>{t("application.name.dobHelper")}</p>
+            <StopLightBanner rule={banner} className={"mt-4"} />
           </CardSection>
           <CardSection divider={"flush"} className={"border-none"}>
             <fieldset>
