@@ -20,6 +20,4 @@ RUN yarn install --frozen-lockfile
 COPY --chown=2002:2002 . .
 RUN yarn prisma generate
 
-# Migrations are applied by the API container on start, so the API must be healthy before this runs.
-# (Running them here would need a DATABASE_URL, which RDS IAM auth deployments don't set.)
 CMD [ "yarn", "db:seed:staging" ]
