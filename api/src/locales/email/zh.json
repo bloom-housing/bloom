@@ -1,0 +1,227 @@
+{
+  "t": {
+    "hello": "您好",
+    "seeListing": "查看列表"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "谢谢",
+    "footer": "Bloom Housing"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "您好",
+    "message": "请使用以下代码登录您的 %{jurisdictionName} 账户。此代码仅在 10 分钟内有效。请勿与他人分享此代码。",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "confirmation": {
+    "eligible": {
+      "waitlist": "符合条件的申请人将按照申请接收顺序被列入候补名单，直到名额全部填满。",
+      "waitlistContact": "在候补名单期间，我们可能会与您联系，以确认您是否希望继续留在候补名单上。",
+      "waitlistContactAdvocate": "在候补名单期间，我们可能会与您的客户联系，以确认他们是否希望继续留在候补名单上。",
+      "waitlistPreference": "住房优先条件（如适用）将影响候补名单的顺序。"
+    },
+    "interview": "如果您被联系参加面谈，您将被要求填写更详细的申请并提供相关证明文件。",
+    "interviewAdvocate": "如果您的客户被联系参加面谈，他们将被要求填写更详细的申请并提供相关证明文件。",
+    "whatHappensNext": "接下来会发生什么？",
+    "questions": "有疑问？",
+    "needToMakeUpdates": "需要进行修改？",
+    "applicationsClosed": "申请<br />已截止",
+    "applicationsRanked": "申请<br />已排名",
+    "applicationReceived": "申请<br />已收到",
+    "yourConfirmationNumber": "您的确认号码",
+    "gotYourConfirmationNumber": "我们已收到您针对以下房源的申请："
+  },
+  "leasingAgent": {
+    "officeHours": "办公时间",
+    "propertyManager": "物业经理",
+    "contactAgentToUpdateInfo": "如果您需要更新申请中的信息，请不要重新提交申请，而是联系该房源的代理人。",
+    "contactAgentForQuestions": "如果您对此申请有任何疑问，请联系该房源的代理人。"
+  },
+  "register": {
+    "welcome": "欢迎",
+    "welcomeMessage": "感谢您在 %{appUrl} 创建账户。现在，您可以更轻松地针对网站上显示的房源开始、保存和提交在线申请。",
+    "confirmMyAccount": "确认我的账户",
+    "toConfirmAccountMessage": "要完成您的账户创建，请点击下面的链接："
+  },
+  "applicationBulk": {
+    "viewApplications": "查看申请",
+    "success": {
+      "subject": "您针对 %{listingName} 的批量申请更新已完成",
+      "message": "您的批量更新已成功处理。",
+      "count": "已更新 %{updateCount} 条申请记录。"
+    },
+    "successWithError": {
+      "subject": "您针对 %{listingName} 的批量申请更新已完成",
+      "message": "您的批量更新已成功处理。但是，有 %{failedEmailsCount} 封申请人通知电子邮件无法发送。",
+      "errors": "已更新 %{updateCount} 条申请记录。请联系您的技术团队，了解解决通知问题的后续步骤。"
+    },
+    "failure": {
+      "subject": "您针对 %{listingName} 的批量申请更新无法完成",
+      "message": "您的批量更新遇到错误，无法完成。",
+      "help": "失败行之前的记录已更新。如果重新上传文件仍无法解决问题，请联系支持团队。"
+    }
+  },
+  "advocateApproved": {
+    "subject": "您的账户已被批准",
+    "hello": "您好",
+    "approvalMessage": "您在 %{appUrl} 的账户已被批准。",
+    "approvalInfo": "现在您可以更轻松地代表住房申请人开始、保存和提交在线申请，申请针对网站上显示的列表。",
+    "completeMessage": "要完成您的账户创建，请点击下面的链接：",
+    "createAccount": "创建我的账户"
+  },
+  "advocateRejected": {
+    "subject": "关于您的账户申请的更新",
+    "hello": "您好",
+    "rejectionMessageStart": "感谢您对在 %{appUrl} 创建账户的兴趣。",
+    "rejectionMessageEnd": "我们目前无法批准您的账户。",
+    "rejectionInfoStart": "如果您认为这个决定是错误的或对资格有疑问，请通过以下方式与我们联系",
+    "rejectionInfoEnd": "获取更多信息。"
+  },
+  "forgotPassword": {
+    "subject": "重置您的密码？",
+    "resetRequest": "我们收到了重置您的 Bloom 住房门户账户密码的请求。您必须点击以下链接才能完成重置：",
+    "ignoreRequest": "此密码重置仅在接下来的一小时内有效。如果您没有提出此请求，请忽略此电子邮件。",
+    "changePassword": "更改我的密码"
+  },
+  "rentalOpportunity": {
+    "subject": "新租赁机会：%{listingName}",
+    "intro": "租赁机会，地点：",
+    "comingSoon": {
+      "subject": "即将推出 - %{listingName}",
+      "intro": "即将推出"
+    },
+    "community": "社区",
+    "communityType": {
+      "developmentalDisability": "发育障碍",
+      "farmworkerHousing": "移工住房",
+      "housingVoucher": "HCV/第 8 节优惠券",
+      "referralOnly": "仅限推荐人",
+      "schoolEmployee": "學校員工",
+      "senior": "老年人",
+      "senior55": "55 岁以上的老年人",
+      "senior62": "62 岁以上的老年人",
+      "specialNeeds": "特殊需求",
+      "tay": "TAY - 過渡年齡青年",
+      "veteran": "老將"
+    },
+    "applicationsDue": "申请截止日期",
+    "applicationsOpen": "申请开放日期",
+    "address": "地址",
+    "neighborhood": "街区",
+    "region": "地区",
+    "unitType": "可用的无障碍单元",
+    "accessibilityType": {
+      "hearing": "听力",
+      "mobility": "行动",
+      "vision": "视力",
+      "hearingAndVision": "听力/视力",
+      "mobilityAndHearing": "行动和听力",
+      "mobilityAndVision": "行动和视力",
+      "mobilityHearingAndVision": "行动和听力/视力"
+    },
+    "opportunityType": "机会类型",
+    "lottery": "抽签",
+    "waitlist": "候补名单",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "开间",
+      "oneBdrm": "1间卧室",
+      "twoBdrm": "2间卧室",
+      "threeBdrm": "3间卧室",
+      "fourBdrm": "4间卧室",
+      "fiveBdrm": "5间卧室"
+    },
+    "unitCount": "%{smart_count} 个单元 |||| %{smart_count} 个单元",
+    "bathCount": "%{smart_count} 间浴室 |||| %{smart_count} 间浴室",
+    "rent": "租金",
+    "sqft": "平方英尺",
+    "minIncome": "最低收入",
+    "maxIncome": "最高收入",
+    "perMonth": "每月",
+    "ofIncome": "收入",
+    "orUpTo": "或最多",
+    "lotteryDate": "抽签日期",
+    "viewListingNotice": {
+      "line1": "此信息可能会更改",
+      "line2": "请查看列表以获取最新信息"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "无障碍营销传单",
+      "unsubscribeAndEmailSettings": "取消订阅并管理电子邮件设置"
+    }
+  },
+  "accountRemoval": {
+    "signIn": "登入 Bloom Housing",
+    "subject": "Bloom Housing 因帳戶長期不活躍，計劃刪除您的帳戶",
+    "courtesyText1": "這是一封禮貌性郵件，通知您由於您的 Bloom Housing Portal 帳戶已閒置 3 年，根據我們的政策，您的帳戶將在 30 天後被刪除。",
+    "courtesyText2": "如果您想保留您的帳戶，請在下個月內隨時登錄，我們將視您的帳戶為已重新啟用。",
+    "privacyPolicy": "隱私權政策",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "lotteryAvailable": {
+    "header": "新的住房抽签结果已公布",
+    "termsUrl": "https://www.exygy.com",
+    "termsOfUse": "使用条款",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com",
+    "duplicatesDetails": "Bloom 一般不接受重复申请。重复申请是指申请者与另一份申请者有相同的住房机会。有关我们如何处理重复申请的更多详细信息，请参阅我们的",
+    "otherOpportunities1": "要查看其他住房机会，请访问 %{appUrl}。您可以注册以接收新申请机会的通知",
+    "otherOpportunities2": "点击此处",
+    "otherOpportunities3": "如果您想了解抽签的运作方式，请参阅",
+    "otherOpportunities4": "Housing Portal 帮助中心的抽签部分",
+    "resultsAvailable": "%{listingName} 的住房抽签结果已公布。请查看您的住房门户账户以获取更多信息。",
+    "signIn": "登录查看您的结果",
+    "whatHappensHeader": "接下来会发生什么？",
+    "whatHappensContent": "物业经理将按照抽签排名顺序，在每个抽签优先条件内开始联系申请人。当所有单元都已填满时，物业经理将停止联系申请人。在物业经理联系到您的排名之前，所有单元可能已经填满。如果发生这种情况，您将不会被联系。"
+  },
+  "applicationUpdate": {
+    "title": "您的申请已更新至 %{listingName}",
+    "subject": "%{listingName} 的应用程序更新",
+    "greeting": "你好",
+    "viewLink": "查看我的申请",
+    "viewPrompt": "要查看您的申请，请点击以下链接：",
+    "statusLabel": "应用程序状态",
+    "statusChange": "您的申请状态已从 %{from} 更改为 %{to}",
+    "summaryTitle": "变更摘要：",
+    "updateNotice": "您的房屋申请（房源名称：%{listingName}）已更新。",
+    "contactNotice": "目前无需采取任何进一步行动。如果您对此更新有任何疑问，请联系我们。",
+    "declineReason": {
+      "other": "其他",
+      "applicantDeclinedUnit": "申请人拒绝了该单元",
+      "householdIncomeTooLow": "家庭收入过低",
+      "householdSizeTooLarge": "家庭规模过大",
+      "householdSizeTooSmall": "家庭规模太小",
+      "householdIncomeTooHigh": "家庭收入过高",
+      "attemptedToContactNoResponse": "尝试联系，但未收到回复",
+      "householdDoesNotNeedAccessibleUnit": "家庭不需要无障碍单元功能",
+      "doesNotMeetSeniorBuildingRequirement": "不符合高级建筑要求"
+    },
+    "advocateViewLink": "查看应用程序",
+    "applicationStatus": {
+      "declined": "已拒絕",
+      "waitlist": "候補名單",
+      "submitted": "已提交",
+      "receivedUnit": "已獲配單位",
+      "waitlistDeclined": "候補名單 - 已拒絕"
+    },
+    "advocateViewPrompt": "要查看您客户的申请，请点击以下链接：",
+    "declineReasonChange": "您的申请被拒原因是 %{value}",
+    "advocateUpdateNotice": "您代表 %{applicantName} 提交的关于 %{listingName} 的住房申请已更新。",
+    "applicantContactNotice": "如果您对本次更新有任何疑问，请联系我们。",
+    "accessibleWaitListChange": "您的无障碍候补名单编号为 %{value}",
+    "conventionalWaitListChange": "您的常规候补名单编号为 %{value}"
+  }
+}

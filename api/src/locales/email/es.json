@@ -1,0 +1,227 @@
+{
+  "t": {
+    "hello": "Hola",
+    "seeListing": "VER EL LISTADO"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "Gracias",
+    "footer": "Bloom Housing"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "Hola",
+    "message": "Use el siguiente código para iniciar sesión en su cuenta de %{jurisdictionName}. Este código será válido durante 10 minutos. Nunca comparta este código.",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "confirmation": {
+    "eligible": {
+      "waitlist": "Los solicitantes que reúnan los requisitos quedarán en la lista de espera por orden de recepción de solicitud hasta que se cubran todos los lugares.",
+      "waitlistContact": "Es posible que se comuniquen con usted mientras esté en la lista de espera para confirmar que desea permanecer en la lista.",
+      "waitlistPreference": "Las preferencias de vivienda, si corresponde, afectarán al orden de la lista de espera.",
+      "waitlistContactAdvocate": "Es posible que nos comuniquemos con su cliente mientras esté en la lista de espera para confirmar que desea permanecer en la lista de espera."
+    },
+    "interview": "Si se comunican con usted para una entrevista, se le pedirá que complete una solicitud más detallada y presente documentos de respaldo.",
+    "interviewAdvocate": "Si contactamos a su cliente para una entrevista, se le pedirá que complete una solicitud más detallada y proporcione documentos de respaldo.",
+    "whatHappensNext": "¿Qué sucede luego?",
+    "questions": "¿Preguntas?",
+    "needToMakeUpdates": "¿Necesita hacer modificaciones?",
+    "applicationsClosed": "Solicitud <br />cerrada",
+    "applicationsRanked": "Solicitud <br />clasificada",
+    "applicationReceived": "Aplicación <br />recibida",
+    "yourConfirmationNumber": "Su número de confirmación",
+    "gotYourConfirmationNumber": "Recibimos tu solicitud para:"
+  },
+  "leasingAgent": {
+    "officeHours": "Horario de atención",
+    "propertyManager": "Administrador de propiedades",
+    "contactAgentToUpdateInfo": "Si necesita modificar información en su solicitud, no haga una solicitud nueva. Comuníquese con el agente de este listado.",
+    "contactAgentForQuestions": "Si tiene preguntas sobre esta aplicación, comuníquese con el agente de este listado."
+  },
+  "lotteryAvailable": {
+    "duplicatesDetails": "Bloom generalmente no acepta solicitudes duplicadas. Una solicitud duplicada es aquella en la que aparece una persona que también aparece en otra solicitud para la misma oportunidad de vivienda. Para obtener información más detallada sobre cómo manejamos las solicitudes duplicadas, consulte nuestros",
+    "header": "Nuevos resultados de la lotería de vivienda disponibles",
+    "otherOpportunities1": "Para ver otras oportunidades de vivienda, visite %{appUrl}. Puede registrarse para recibir notificaciones de nuevas oportunidades de solicitud",
+    "otherOpportunities2": "aquí",
+    "otherOpportunities3": "Si desea obtener información sobre cómo funcionan las loterías, consulte la sección de lotería del",
+    "otherOpportunities4": "Housing Portal Centro de ayuda",
+    "resultsAvailable": "Los resultados están disponibles para una lotería de vivienda para %{listingName}. Consulte su cuenta del portal de vivienda para obtener más información.",
+    "signIn": "Inicie sesión para ver sus resultados",
+    "termsOfUse": "Términos de uso",
+    "whatHappensHeader": "¿Qué pasa después?",
+    "whatHappensContent": "El administrador de la propiedad comenzará a comunicarse con los solicitantes en el orden de clasificación de la lotería, dentro de cada preferencia de la lotería. Cuando todas las unidades estén ocupadas, el administrador de la propiedad dejará de comunicarse con los solicitantes. Es posible que todas las unidades estén ocupadas antes de que el administrador de la propiedad alcance su clasificación. Si esto sucede, no se comunicarán con usted.",
+    "termsUrl": "https://www.exygy.com",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com"
+  },
+  "accountRemoval": {
+    "subject": "Eliminación programada de cuenta de Bloom Housing debido a inactividad",
+    "courtesyText1": "Este es un mensaje de cortesía para informarle que, debido a que su cuenta del portal Bloom Housing ha estado inactiva durante 3 años, se eliminará en un plazo de 30 días conforme a nuestra",
+    "courtesyText2": "Si desea conservar su cuenta, por favor inicie sesión en cualquier momento durante el próximo mes y la consideraremos nuevamente activa.",
+    "signIn": "Iniciar sesión en Bloom Housing",
+    "privacyPolicy": "Política de privacidad",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "register": {
+    "welcome": "Bienvenido",
+    "welcomeMessage": "Gracias por crear su cuenta en %{appUrl}. Ahora le resultará más fácil iniciar, guardar y enviar solicitudes en línea para los anuncios que aparecen en el sitio.",
+    "confirmMyAccount": "Confirmar mi cuenta",
+    "toConfirmAccountMessage": "Para completar la creación de su cuenta, haga clic en el siguiente enlace:"
+  },
+  "applicationUpdate": {
+    "subject": "Actualización de la aplicación para %{listingName}",
+    "title": "Su aplicación ha sido actualizada para %{listingName}",
+    "greeting": "Hola",
+    "updateNotice": "Se ha realizado una actualización en su solicitud de vivienda para %{listingName}.",
+    "advocateUpdateNotice": "Se ha realizado una actualización a la solicitud de vivienda que envió en nombre de %{applicantName} para %{listingName}.",
+    "summaryTitle": "Resumen de cambios:",
+    "statusChange": "El estado de su solicitud ha cambiado de %{from} a %{to}",
+    "declineReasonChange": "El motivo del rechazo de su solicitud es %{value}",
+    "accessibleWaitListChange": "Su número de lista de espera accesible es %{value}",
+    "conventionalWaitListChange": "Su número de lista de espera convencional es %{value}",
+    "statusLabel": "Estado de la solicitud",
+    "contactNotice": "No se requiere ninguna acción adicional en este momento. Si tiene alguna pregunta sobre esta actualización, comuníquese con nosotros en",
+    "applicantContactNotice": "Si tiene preguntas sobre esta actualización, comuníquese con nosotros en",
+    "viewPrompt": "Para ver su solicitud, haga clic en el siguiente enlace:",
+    "viewLink": "Ver mi solicitud",
+    "advocateViewPrompt": "Para ver la solicitud de su cliente, haga clic en el siguiente enlace:",
+    "advocateViewLink": "Ver aplicación",
+    "applicationStatus": {
+      "submitted": "Enviada",
+      "declined": "Rechazada",
+      "receivedUnit": "Unidad recibida",
+      "waitlist": "Lista de espera",
+      "waitlistDeclined": "Lista de espera - Rechazada"
+    },
+    "declineReason": {
+      "householdIncomeTooHigh": "Los ingresos familiares son demasiado altos.",
+      "householdIncomeTooLow": "Los ingresos familiares son demasiado bajos.",
+      "householdSizeTooLarge": "El tamaño de la vivienda es demasiado grande.",
+      "householdSizeTooSmall": "El tamaño de la vivienda es demasiado pequeño",
+      "attemptedToContactNoResponse": "Se intentó contactar; no hubo respuesta.",
+      "applicantDeclinedUnit": "El solicitante rechazó la unidad.",
+      "doesNotMeetSeniorBuildingRequirement": "No cumple con los requisitos del edificio para personas mayores",
+      "householdDoesNotNeedAccessibleUnit": "El hogar no necesita características de accesibilidad en la unidad.",
+      "other": "Otro"
+    }
+  },
+  "applicationBulk": {
+    "viewApplications": "Ver solicitudes",
+    "success": {
+      "subject": "Su actualización masiva de solicitudes para %{listingName} se ha completado",
+      "message": "Su actualización masiva se ha procesado correctamente.",
+      "count": "Se actualizaron %{updateCount} registros de solicitudes."
+    },
+    "successWithError": {
+      "subject": "Su actualización masiva de solicitudes para %{listingName} se ha completado",
+      "message": "Su actualización masiva se ha procesado correctamente. Sin embargo, no se pudieron enviar %{failedEmailsCount} correo(s) de notificación a los solicitantes.",
+      "errors": "Se actualizaron %{updateCount} registros de solicitudes. Comuníquese con su equipo técnico para conocer los próximos pasos para resolver las notificaciones."
+    },
+    "failure": {
+      "subject": "No se pudo completar su actualización masiva de solicitudes para %{listingName}",
+      "message": "Su actualización masiva encontró un error y no se pudo completar.",
+      "help": "Los registros anteriores a la fila con error se han actualizado. Si volver a cargar el archivo no soluciona el problema, comuníquese con el equipo de soporte."
+    }
+  },
+  "advocateApproved": {
+    "subject": "Su cuenta ha sido aprobada",
+    "hello": "Hola",
+    "approvalMessage": "Su cuenta en %{appUrl} ha sido aprobada.",
+    "approvalInfo": "Ahora le resultará más fácil iniciar, guardar y enviar solicitudes en línea <strong>en nombre de solicitantes de vivienda</strong> para los listados que aparecen en el sitio.",
+    "completeMessage": "Para completar la creación de su cuenta, haga clic en el siguiente enlace:",
+    "createAccount": "Crear mi cuenta"
+  },
+  "advocateRejected": {
+    "subject": "Actualización sobre su solicitud de cuenta",
+    "hello": "Hola",
+    "rejectionMessageStart": "Gracias por su interés en crear una cuenta en %{appUrl}.",
+    "rejectionMessageEnd": "No podemos aprobar su cuenta en este momento.",
+    "rejectionInfoStart": "Si cree que esta decisión fue un error o tiene preguntas sobre la elegibilidad, comuníquese con nosotros en",
+    "rejectionInfoEnd": "para obtener más información."
+  },
+  "forgotPassword": {
+    "subject": "¿Restablecer su contraseña?",
+    "resetRequest": "Recibimos una solicitud para restablecer la contraseña de su cuenta del Portal de Vivienda Bloom. Debe hacer clic en el siguiente enlace para completar el restablecimiento:",
+    "ignoreRequest": "Este restablecimiento de contraseña solo es válido durante la próxima hora. Si usted no hizo esta solicitud, ignore este correo electrónico.",
+    "changePassword": "Cambiar mi contraseña"
+  },
+  "rentalOpportunity": {
+    "subject": "Nueva oportunidad de alquiler en %{listingName}",
+    "intro": "Oportunidad de alquiler en",
+    "comingSoon": {
+      "subject": "Próximamente - %{listingName}",
+      "intro": "Próximamente"
+    },
+    "community": "Comunidad",
+    "communityType": {
+      "developmentalDisability": "La discapacidad del desarrollo",
+      "farmworkerHousing": "Vivienda para trabajadores agrícolas",
+      "housingVoucher": "Vale HCV/Sección 8",
+      "referralOnly": "Sólo por referencia",
+      "schoolEmployee": "Empleado de la escuela",
+      "senior": "Personas mayores",
+      "senior55": "Personas mayores de 55 años",
+      "senior62": "Personas mayores de 62 años",
+      "specialNeeds": "Necesidades especiales",
+      "tay": "TAY - Jóvenes en edad de transición",
+      "veteran": "Veterano"
+    },
+    "applicationsDue": "Fecha límite de solicitudes",
+    "applicationsOpen": "Apertura de solicitudes",
+    "address": "Dirección",
+    "neighborhood": "Vecindario",
+    "region": "Región",
+    "unitType": "Unidades accesibles disponibles",
+    "accessibilityType": {
+      "hearing": "Auditiva",
+      "mobility": "Movilidad",
+      "vision": "Visual",
+      "hearingAndVision": "Auditiva/visual",
+      "mobilityAndHearing": "Movilidad y auditiva",
+      "mobilityAndVision": "Movilidad y visual",
+      "mobilityHearingAndVision": "Movilidad y auditiva/visual"
+    },
+    "opportunityType": "Tipo de oportunidad",
+    "lottery": "Lotería",
+    "waitlist": "Lista de espera",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "Estudio",
+      "oneBdrm": "1 dormitorio",
+      "twoBdrm": "2 dormitorios",
+      "threeBdrm": "3 dormitorios",
+      "fourBdrm": "4 dormitorios",
+      "fiveBdrm": "5 dormitorios"
+    },
+    "unitCount": "%{smart_count} unidad |||| %{smart_count} unidades",
+    "bathCount": "%{smart_count} baño |||| %{smart_count} baños",
+    "rent": "Renta",
+    "sqft": "pies²",
+    "minIncome": "Ingreso mínimo",
+    "maxIncome": "Ingreso máximo",
+    "perMonth": "por mes",
+    "ofIncome": "de ingresos",
+    "orUpTo": "o hasta",
+    "lotteryDate": "Fecha de lotería",
+    "viewListingNotice": {
+      "line1": "ESTA INFORMACIÓN PUEDE CAMBIAR",
+      "line2": "Por favor, consulte el anuncio para obtener la información más actualizada"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "Volante de marketing accesible",
+      "unsubscribeAndEmailSettings": "Cancelar suscripción y gestionar configuración de correo electrónico"
+    }
+  }
+}

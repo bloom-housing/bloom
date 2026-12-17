@@ -1,0 +1,327 @@
+{
+  "t": {
+    "hello": "Hello",
+    "seeListing": "See Listing",
+    "partnersPortal": "Partners Portal",
+    "viewListing": "View Listing",
+    "editListing": "Edit Listing",
+    "reviewListing": "Review Listing"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "Thank you",
+    "footer": "Bloom Housing"
+  },
+  "header": {
+    "logoUrl": "https://res.cloudinary.com/exygy/image/upload/w_400,c_limit,q_65/dev/bloom_logo_generic_zgb4sg.jpg",
+    "logoTitle": "Bloom Housing Portal",
+    "logoHeight": "137"
+  },
+  "invite": {
+    "hello": "Welcome to the Partners Portal",
+    "confirmMyAccount": "Confirm my account",
+    "inviteManageListings": "You will now be able to manage listings and applications that you are a part of from one centralized location.",
+    "inviteWelcomeMessage": "Welcome to the Partners Portal at %{appUrl}.",
+    "toCompleteAccountCreation": "To complete your account creation, please click the link below:"
+  },
+  "register": {
+    "welcome": "Welcome",
+    "welcomeMessage": "Thank you for setting up your account on %{appUrl}. It will now be easier for you to start, save, and submit online applications for listings that appear on the site.",
+    "confirmMyAccount": "Confirm my account",
+    "toConfirmAccountMessage": "To complete your account creation, please click the link below:"
+  },
+  "changeEmail": {
+    "message": "An email address change has been requested for your account.",
+    "changeMyEmail": "Confirm email change",
+    "onChangeEmailMessage": "To confirm the change to your email address, please click the link below:"
+  },
+  "applicationUpdate": {
+    "subject": "Application update for %{listingName}",
+    "title": "Your application has been updated for %{listingName}",
+    "greeting": "Hello",
+    "updateNotice": "An update has been made to your housing application for %{listingName}.",
+    "advocateUpdateNotice": "An update has been made to the housing application you submitted on behalf of %{applicantName} for %{listingName}.",
+    "summaryTitle": "Summary of changes:",
+    "statusChange": "Your application status has changed from %{from} to %{to}",
+    "declineReasonChange": "Your application decline reason is %{value}",
+    "accessibleWaitListChange": "Your Accessible wait list number is %{value}",
+    "conventionalWaitListChange": "Your Conventional wait list number is %{value}",
+    "statusLabel": "Application status",
+    "contactNotice": "No further action is required at this time. If you have questions regarding this update, please reach out at",
+    "applicantContactNotice": "If you have questions regarding this update, please reach out at",
+    "viewPrompt": "To view your application, please click the link below:",
+    "viewLink": "View my application",
+    "advocateViewPrompt": "To view your client's application, please click the link below:",
+    "advocateViewLink": "View application",
+    "applicationStatus": {
+      "submitted": "Submitted",
+      "declined": "Declined",
+      "receivedUnit": "Received a unit",
+      "waitlist": "Wait list",
+      "waitlistDeclined": "Wait list - Declined"
+    },
+    "declineReason": {
+      "householdIncomeTooHigh": "Household income too high",
+      "householdIncomeTooLow": "Household income too low",
+      "householdSizeTooLarge": "Household size too large",
+      "householdSizeTooSmall": "Household size too small",
+      "attemptedToContactNoResponse": "Attempted to contact; no response",
+      "applicantDeclinedUnit": "Applicant declined unit",
+      "doesNotMeetSeniorBuildingRequirement": "Does not meet senior building requirement",
+      "householdDoesNotNeedAccessibleUnit": "Household does not need accessible unit features",
+      "other": "Other"
+    }
+  },
+  "applicationBulk": {
+    "viewApplications": "View Applications",
+    "success": {
+      "subject": "Your bulk application update for %{listingName} is complete",
+      "message": "Your bulk update has been processed successfully.",
+      "count": "%{updateCount} application records were updated."
+    },
+    "successWithError": {
+      "subject": "Your bulk application update for %{listingName} is complete",
+      "message": "Your bulk update has been processed successfully. However, %{failedEmailsCount} applicant notification email(s) could not be sent.",
+      "errors": "%{updateCount} application records were updated. Please contact your technical team for next steps on notifications resolution."
+    },
+    "failure": {
+      "subject": "Your bulk application update for %{listingName} could not be completed",
+      "message": "Your bulk update encountered an error and could not be completed.",
+      "help": "Records before the failed row have been updated. If a re-upload of your file does not fix the issue, please reach out to the support team."
+    }
+  },
+  "confirmation": {
+    "subject": "Your Application Confirmation",
+    "eligible": {
+      "fcfs": "Eligible applicants will be contacted on a first come first serve basis until vacancies are filled.",
+      "lottery": "Once the application period closes, eligible applicants will be placed in order based on lottery rank order.",
+      "waitlist": "Eligible applicants will be placed on the waitlist on a first come first serve basis until waitlist spots are filled.",
+      "waitlistLottery": "Eligible applicants will be placed on the waitlist based on lottery rank order.",
+      "fcfsPreference": "Housing preferences, if applicable, will affect first come first serve order.",
+      "waitlistContact": "You may be contacted while on the waitlist to confirm that you wish to remain on the waitlist.",
+      "waitlistContactAdvocate": "Your client may be contacted while on the waitlist to confirm that they wish to remain on the waitlist.",
+      "lotteryPreference": "Housing preferences, if applicable, will affect lottery rank order.",
+      "waitlistPreference": "Housing preferences, if applicable, will affect waitlist order."
+    },
+    "interview": "If you are contacted for an interview, you will be asked to fill out a more detailed application and provide supporting documents.",
+    "interviewAdvocate": "If your client is contacted for an interview, they will be asked to fill out a more detailed application and provide supporting documents.",
+    "whatToExpect": {
+      "FCFS": "Applicants will be contacted by the property agent on a first come first serve basis until vacancies are filled.",
+      "lottery": "Applicants will be contacted by the agent in lottery rank order until vacancies are filled.",
+      "noLottery": "Applicants will be contacted by the agent in waitlist order until vacancies are filled."
+    },
+    "whileYouWait": "While you wait, there are things you can do to prepare for potential next steps and future opportunities.",
+    "shouldBeChosen": "Should your application be chosen, be prepared to fill out a more detailed application and provide required supporting documents.",
+    "whatHappensNext": "What happens next?",
+    "questions": "Questions?",
+    "whatToExpectNext": "What to expect next:",
+    "needToMakeUpdates": "Need to make updates?",
+    "applicationsClosed": "Application <br />closed",
+    "applicationsRanked": "Application <br />ranked",
+    "eligibleApplicants": {
+      "FCFS": "Eligible applicants will be placed in order based on <strong>first come first serve</strong> basis.",
+      "lottery": "Eligible applicants will be placed in order <strong>based on preference and lottery rank</strong>.",
+      "lotteryDate": "The lottery will be held on %{lotteryDate}."
+    },
+    "applicationReceived": "Application <br />received",
+    "prepareForNextSteps": "Prepare for next steps",
+    "thankYouForApplying": "Thanks for applying. We have received your application for",
+    "readHowYouCanPrepare": "Read about how you can prepare for next steps",
+    "yourConfirmationNumber": "Your Confirmation Number",
+    "applicationPeriodCloses": "Once the application period closes, the property manager will begin processing applications.",
+    "contactedForAnInterview": "If you are contacted for an interview, you will need to fill out a more detailed application and provide supporting documents.",
+    "gotYourConfirmationNumber": "We got your application for",
+    "gotYourConfirmationNumberOnYourBehalf": "We received an application on your behalf for"
+  },
+  "leasingAgent": {
+    "officeHours": "Office Hours:",
+    "propertyManager": "Property Manager",
+    "contactAgentToUpdateInfo": "If you need to update information on your application, do not apply again. Instead, contact the agent for this listing.",
+    "contactAgentForQuestions": "If you have questions regarding this application, please contact the agent for this listing."
+  },
+  "mfaCodeEmail": {
+    "message": "Access code for your account has been requested.",
+    "mfaCode": "Your access code is: %{singleUseCode}"
+  },
+  "forgotPassword": {
+    "subject": "Reset your password?",
+    "resetRequest": "We received a request to reset your password for your Bloom Housing Portal account. You must click the following link to complete the reset:",
+    "ignoreRequest": "This password reset is only valid for the next hour. If you didn’t make this request, please ignore this email.",
+    "changePassword": "Change my password"
+  },
+  "requestApproval": {
+    "header": "Listing approval requested",
+    "partnerRequest": "A Partner has submitted an approval request to publish the %{listingName} listing.",
+    "fileNumber": "The listing file number is %{listingFileNumber}.",
+    "logInToReviewStart": "Please log into the",
+    "logInToReviewEnd": "and navigate to the listing detail page to review and publish.",
+    "accessListing": "To access the listing after logging in, please click the link below"
+  },
+  "changesRequested": {
+    "header": "Listing changes requested",
+    "adminRequestStart": "An administrator is requesting changes to the %{listingName} listing. Please log into the",
+    "adminRequestEnd": "and navigate to the listing detail page to view the request and edit the listing."
+  },
+  "listingApproved": {
+    "header": "New published listing - %{listingName}",
+    "adminApproved": "The %{listingName} listing has been approved and published by an administrator.",
+    "viewPublished": "To view the published listing, please click on the link below"
+  },
+  "listingScheduled": {
+    "header": "New scheduled listing",
+    "subject": "New scheduled listing - %{listingName}",
+    "adminScheduled": "The %{listingName} listing has been approved by an administrator and is scheduled to be automatically published on %{date} between 12:00 AM and 2:00 AM. If you have questions or require changes, please contact an administrator."
+  },
+  "listingPublished": {
+    "header": "New published listing",
+    "subject": "New published listing - %{listingName}",
+    "autoPublished": "The %{listingName} listing has been automatically published.",
+    "viewPublished": "To view the published listing, please click on the link below"
+  },
+  "csvExport": {
+    "body": "The attached file is %{fileDescription}. If you have any questions, please reach out to your administrator.",
+    "hello": "Hello,",
+    "title": "%{title}"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "Hi",
+    "message": "Use the following code to sign in to your %{jurisdictionName} account. This code will be valid for 10 minutes. Never share this code.",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "scriptRunner": {
+    "information": "You previously applied to Fremont Family Apartments, but an error resulted in sending your confirmation email without your confirmation number. Your application number and confirmation number are re-sent below. Thank you for your patience.",
+    "pleaseSave": "Please save this email for your records.",
+    "subject": "Your Application Confirmation Number for Fremont Family Apartments",
+    "yourApplicationNumber": "Your application number is: %{id}",
+    "yourConfirmationNumber": "Your confirmation number is: %{confirmationCode}"
+  },
+  "lotteryReleased": {
+    "header": "Lottery results for %{listingName} are ready to be published",
+    "adminApprovedStart": "Lottery results for %{listingName} have been released for publication. Please go to the listing view in your",
+    "adminApprovedEnd": "to view the lottery tab and release the lottery results."
+  },
+  "lotteryPublished": {
+    "header": "Lottery results have been published for %{listingName}",
+    "resultsPublished": "Lottery results for %{listingName} have been published to applicant accounts."
+  },
+  "lotteryAvailable": {
+    "header": "New Housing Lottery Results Available",
+    "duplicatesDetails": "Bloom generally does not accept duplicate applications. A duplicate application is one that has someone who also appears on another application for the same housing opportunity. For more detailed information on how we handle duplicates, see our",
+    "otherOpportunities1": "To view other housing opportunities, please visit %{appUrl}. You can sign up to receive notifications of new application opportunities",
+    "otherOpportunities2": "here",
+    "otherOpportunities3": "If you want to learn about how lotteries work, please see the lottery section of the",
+    "otherOpportunities4": "Housing Portal Help Center",
+    "resultsAvailable": "Results are available for a housing lottery for %{listingName}. See your housing portal account for more information.",
+    "signIn": "Sign In to View Your Results",
+    "termsOfUse": "Terms of Use",
+    "whatHappensHeader": "What happens next?",
+    "whatHappensContent": "The property manager will begin to contact applicants in the order of lottery rank, within each lottery preference. When the units are all filled, the property manager will stop contacting applicants. All the units could be filled before the property manager reaches your rank. If this happens, you will not be contacted.",
+    "termsUrl": "https://www.exygy.com",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com"
+  },
+  "accountRemoval": {
+    "subject": "Bloom Housing Scheduled Account Removal Due to Inactivity",
+    "courtesyText1": "This is a courtesy email to let you know that because your Bloom Housing Portal account has been inactive for 3 years, your account will be deleted in 30 days per our",
+    "courtesyText2": "If you’d like to keep your account, please log in anytime in the next month and we’ll consider your account active again.",
+    "signIn": "Sign in to Bloom Housing",
+    "privacyPolicy": "Privacy Policy",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "rentalOpportunity": {
+    "subject": "New rental opportunity at %{listingName}",
+    "intro": "Rental opportunity at",
+    "comingSoon": {
+      "subject": "Coming soon - %{listingName}",
+      "intro": "Coming soon"
+    },
+    "community": "Community",
+    "communityType": {
+      "developmentalDisability": "Developmental disability",
+      "farmworkerHousing": "Farmworker housing",
+      "housingVoucher": "HCV/Section 8 Voucher",
+      "referralOnly": "Referral only",
+      "schoolEmployee": "School employee",
+      "senior": "Seniors",
+      "senior55": "Seniors 55+",
+      "senior62": "Seniors 62+",
+      "specialNeeds": "Special needs",
+      "tay": "TAY - Transition aged youth",
+      "veteran": "Veteran"
+    },
+    "applicationsDue": "Applications Due",
+    "applicationsOpen": "Applications Open",
+    "address": "Address",
+    "neighborhood": "Neighborhood",
+    "region": "Region",
+    "unitType": "Available accessible units",
+    "accessibilityType": {
+      "hearing": "Hearing",
+      "mobility": "Mobility",
+      "vision": "Vision",
+      "hearingAndVision": "Hearing/Vision",
+      "mobilityAndHearing": "Mobility and Hearing",
+      "mobilityAndVision": "Mobility and Vision",
+      "mobilityHearingAndVision": "Mobility and Hearing/Vision"
+    },
+    "opportunityType": "Opportunity type",
+    "lottery": "Lottery",
+    "waitlist": "Waitlist",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "Studio",
+      "oneBdrm": "1 bedroom",
+      "twoBdrm": "2 bedroom",
+      "threeBdrm": "3 bedroom",
+      "fourBdrm": "4 bedroom",
+      "fiveBdrm": "5 bedroom"
+    },
+    "unitCount": "%{smart_count} unit |||| %{smart_count} units",
+    "bathCount": "%{smart_count} bath |||| %{smart_count} baths",
+    "rent": "Rent",
+    "sqft": "sqft",
+    "minIncome": "Minimum Income",
+    "maxIncome": "Maximum Income",
+    "perMonth": "per month",
+    "ofIncome": "of income",
+    "orUpTo": "or up to",
+    "lotteryDate": "Lottery Date",
+    "viewListingNotice": {
+      "line1": "THIS INFORMATION MAY CHANGE",
+      "line2": "Please view listing for the most updated information"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "Accessible marketing flyer",
+      "unsubscribeAndEmailSettings": "Unsubscribe and manage email settings"
+    }
+  },
+  "advocateApproved": {
+    "subject": "Your account has been approved",
+    "hello": "Hello",
+    "approvalMessage": "Your account at %{appUrl} has been approved.",
+    "approvalInfo": "It will now be easier for you to start, save, and submit online applications <strong>on behalf of housing applicants</strong> for listings that appear on the site.",
+    "completeMessage": "To complete your account creation, please click the link below:",
+    "createAccount": "Create my account"
+  },
+  "advocateRejected": {
+    "subject": "Update about your account request",
+    "hello": "Hello",
+    "rejectionMessageStart": "Thank you for your interest in creating an account on %{appUrl}.",
+    "rejectionMessageEnd": "We are not able to approve your account at this time.",
+    "rejectionInfoStart": "If you believe this decision was made in error or have questions about eligibility, please contact us at",
+    "rejectionInfoEnd": "for more information."
+  }
+}
