@@ -844,7 +844,7 @@
   "seasons.spring": "Primavera",
   "seasons.summer": "Verano",
   "seasons.winter": "Invierno",
-  "siteMessage.generic": "Este es un mensaje genérico del sitio para informar a los usuarios sobre información importante que deben tener en cuenta al buscar vivienda asequible y recursos de apoyo. Para más información, consulte este <a className='lined' href='https://www.example.com/' target='_blank'>sitio de ejemplo</a>.",
+  "siteMessage.generic": "Los listados de viviendas asequibles de San José se trasladarán a una nueva plataforma, HouseKeys, a principios de 2027. A partir de ese momento, este sitio dejará de aceptar nuevas solicitudes; pronto daremos a conocer la fecha exacta. ¿Tiene preguntas? Comuníquese con HouseKeys a través de este <a className='lined' href='https://housekeys.formstack.com/forms/hkapplicant' target='_blank'>formulario</a> de atención al solicitante.",
   "states.AK": "Alaska",
   "states.AL": "Alabama",
   "states.AR": "Arkansas",

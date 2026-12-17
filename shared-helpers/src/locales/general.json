@@ -919,7 +919,7 @@
   "seasons.spring": "Spring",
   "seasons.summer": "Summer",
   "seasons.winter": "Winter",
-  "siteMessage.generic": "This is a generic site message to inform users of important information to consider as they search for affordable housing and supportive resources. For more information, check out this <a className='lined' href='https://www.example.com/' target='_blank'>example site</a>.",
+  "siteMessage.generic": "San José’s affordable housing listings are moving to a new platform, HouseKeys, in early 2027. This site will stop accepting new applications at that time, and we will share the exact date soon. Questions? Contact HouseKeys: Applicant Customer Service <a className='lined' href='https://housekeys.formstack.com/forms/hkapplicant' target='_blank'>form</a>",
   "states.AL": "Alabama",
   "states.AK": "Alaska",
   "states.AR": "Arkansas",
