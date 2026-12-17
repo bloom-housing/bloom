@@ -20,4 +20,6 @@ RUN yarn install --frozen-lockfile
 COPY --chown=2002:2002 . .
 RUN yarn prisma generate
 
-CMD [ "yarn", "db:seed:staging" ]
+# Apply migrations first: they are idempotent and take a lock, so this is safe even when the API
+# is starting at the same time, and the seed never runs against missing tables.
+CMD [ "/bin/bash", "-c", "yarn db:migration:run && yarn db:seed:staging" ]
