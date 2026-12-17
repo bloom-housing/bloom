@@ -1,0 +1,227 @@
+{
+  "t": {
+    "hello": "Kumusta",
+    "seeListing": "TINGNAN ANG LISTAHAN"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "Salamat",
+    "footer": "Bloom Housing"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "Kumusta",
+    "message": "Gamitin ang sumusunod na code upang mag-sign in sa iyong %{jurisdictionName} account. Valid lamang ang code na ito sa susunod na 10 minuto. Huwag kailanman ibahagi ang code na ito.",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "confirmation": {
+    "eligible": {
+      "waitlist": "Ang mga kwalipikadong aplikante ay ilalagay sa waitlist batay sa first come first serve na batayan hanggang mapuno ang mga bakante.",
+      "waitlistContact": "Maaari kang makontak habang nasa waitlist upang kumpirmahin na nais mong manatili sa waitlist.",
+      "waitlistContactAdvocate": "Maaaring makontak ang iyong kliyente habang nasa waitlist upang kumpirmahin na nais niyang manatili sa waitlist.",
+      "waitlistPreference": "Ang mga kagustuhan sa pabahay, kung naaangkop, ay makakaapekto sa pagkasunod-sunod ng waitlist."
+    },
+    "interview": "Kung makokontak ka para sa isang panayam, hihilingin sa iyo na punan ang isang mas detalyadong aplikasyon at magbigay ng mga sumusuportang dokumento.",
+    "interviewAdvocate": "Kung makokontak ang iyong kliyente para sa isang panayam, hihilingin sa kanila na punan ang isang mas detalyadong aplikasyon at magbigay ng mga sumusuportang dokumento.",
+    "whatHappensNext": "Ano ang susunod na mangyayari?",
+    "questions": "Mga Tanong?",
+    "needToMakeUpdates": "Kailangan mong gumawa ng mga update?",
+    "applicationsClosed": "Aplikasyon <br />sarado",
+    "applicationsRanked": "Aplikasyon <br />naka-ranggo",
+    "applicationReceived": "Aplikasyon <br />natanggap",
+    "yourConfirmationNumber": "Ang Iyong Numero ng Kumpirmasyon",
+    "gotYourConfirmationNumber": "Natanggap namin ang iyong aplikasyon para sa:"
+  },
+  "leasingAgent": {
+    "officeHours": "Oras ng Opisina",
+    "propertyManager": "Tagapamahala ng Ari-arian",
+    "contactAgentToUpdateInfo": "Kung kailangan mong i-update ang impormasyon sa iyong aplikasyon, huwag mag-apply ulit. Sa halip, makipag-ugnayan sa ahente ng listing na ito.",
+    "contactAgentForQuestions": "Kung mayroon kang mga tanong tungkol sa aplikasyong ito, mangyaring makipag-ugnayan sa ahente ng listing na ito."
+  },
+  "register": {
+    "welcome": "Maligayang pagdating",
+    "welcomeMessage": "Salamat sa paggawa ng iyong account sa %{appUrl}. Magiging mas madali na ngayon para sa iyo na magsimula, mag-save, at magsumite ng mga online na aplikasyon para sa mga listing na lumalabas sa site.",
+    "confirmMyAccount": "Kumpirmahin ang aking account",
+    "toConfirmAccountMessage": "Upang makumpleto ang paggawa ng iyong account, mangyaring i-click ang link sa ibaba:"
+  },
+  "applicationBulk": {
+    "viewApplications": "Tingnan ang mga Aplikasyon",
+    "success": {
+      "subject": "Kumpleto na ang iyong bulk na pag-update ng aplikasyon para sa %{listingName}",
+      "message": "Matagumpay na naproseso ang iyong bulk na pag-update.",
+      "count": "%{updateCount} na talaan ng aplikasyon ang na-update."
+    },
+    "successWithError": {
+      "subject": "Kumpleto na ang iyong bulk na pag-update ng aplikasyon para sa %{listingName}",
+      "message": "Matagumpay na naproseso ang iyong bulk na pag-update. Gayunpaman, %{failedEmailsCount} na email ng abiso sa aplikante ang hindi naipadala.",
+      "errors": "%{updateCount} na talaan ng aplikasyon ang na-update. Mangyaring makipag-ugnayan sa iyong teknikal na koponan para sa mga susunod na hakbang sa paglutas ng mga abiso."
+    },
+    "failure": {
+      "subject": "Hindi makumpleto ang iyong bulk na pag-update ng aplikasyon para sa %{listingName}",
+      "message": "Nakaranas ng error ang iyong bulk na pag-update at hindi ito makumpleto.",
+      "help": "Ang mga talaan bago ang row na nabigo ay na-update na. Kung hindi maaayos ng muling pag-upload ng iyong file ang isyu, mangyaring makipag-ugnayan sa support team."
+    }
+  },
+  "advocateApproved": {
+    "subject": "Ang iyong account ay na-apruba na",
+    "hello": "Kamusta",
+    "approvalMessage": "Ang iyong account sa %{appUrl} ay na-apruba na.",
+    "approvalInfo": "Mas magiging madali na para sa iyo na magsimula, magsave, at magsumite ng online applications <strong>para sa mgap housing applicants</strong> para sa mga listings na lumalabas sa site.",
+    "completeMessage": "Upang makumpleto ang iyong account creation, mangyaring i-click ang link sa ibaba:",
+    "createAccount": "Lumikha ng aking account"
+  },
+  "advocateRejected": {
+    "subject": "Update tungkol sa iyong account request",
+    "hello": "Kamusta",
+    "rejectionMessageStart": "Salamat sa iyong interes na lumikha ng account sa %{appUrl}.",
+    "rejectionMessageEnd": "Hindi kami makakabigay ng approval sa iyong account sa ngayon.",
+    "rejectionInfoStart": "Kung naniniwala ka na ang desisyon na ito ay nagawa sa error o mayroon kang mga tanong tungkol sa eligibility, mangyaring makipag-ugnayan sa amin sa",
+    "rejectionInfoEnd": "para sa higit pang impormasyon."
+  },
+  "forgotPassword": {
+    "subject": "I-reset ang iyong password?",
+    "resetRequest": "Nakatanggap kami ng kahilingan na i-reset ang password ng iyong account sa Bloom Housing Portal. Kailangan mong i-click ang sumusunod na link upang makumpleto ang pag-reset:",
+    "ignoreRequest": "Ang pag-reset ng password na ito ay may bisa lamang sa loob ng susunod na isang oras. Kung hindi ikaw ang gumawa ng kahilingang ito, mangyaring huwag pansinin ang email na ito.",
+    "changePassword": "Baguhin ang aking password"
+  },
+  "rentalOpportunity": {
+    "subject": "Bagong pagkakataon sa pag-upa sa %{listingName}",
+    "intro": "Pagkakataon sa pag-upa sa",
+    "comingSoon": {
+      "subject": "Malapit na - %{listingName}",
+      "intro": "Malapit na"
+    },
+    "community": "Komunidad",
+    "communityType": {
+      "developmentalDisability": "Kapansanan sa pag-unlad",
+      "farmworkerHousing": "Pabahay ng manggagawang bukid",
+      "housingVoucher": "Voucher ng HCV/Seksyon 8",
+      "referralOnly": "Referral lamang",
+      "schoolEmployee": "Empleyado ng paaralan",
+      "senior": "Mga nakatatanda",
+      "senior55": "Mga nakatatanda 55+",
+      "senior62": "Mga nakatatanda 62+",
+      "specialNeeds": "Espesyal na pangangailangan",
+      "tay": "TAY - Transition aged youth",
+      "veteran": "Beterano"
+    },
+    "applicationsDue": "Deadline ng Aplikasyon",
+    "applicationsOpen": "Pagbubukas ng Aplikasyon",
+    "address": "Address",
+    "neighborhood": "Kapitbahayan",
+    "region": "Rehiyon",
+    "unitType": "Mga available na accessible unit",
+    "accessibilityType": {
+      "hearing": "Pandinig",
+      "mobility": "Mobilidad",
+      "vision": "Paningin",
+      "hearingAndVision": "Pandinig/paningin",
+      "mobilityAndHearing": "Mobilidad at pandinig",
+      "mobilityAndVision": "Mobilidad at paningin",
+      "mobilityHearingAndVision": "Mobilidad at pandinig/paningin"
+    },
+    "opportunityType": "Uri ng pagkakataon",
+    "lottery": "Lottery",
+    "waitlist": "Listahan ng paghihintay",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "Studio",
+      "oneBdrm": "1 silid-tulugan",
+      "twoBdrm": "2 silid-tulugan",
+      "threeBdrm": "3 silid-tulugan",
+      "fourBdrm": "4 silid-tulugan",
+      "fiveBdrm": "5 silid-tulugan"
+    },
+    "unitCount": "%{smart_count} unit |||| %{smart_count} mga unit",
+    "bathCount": "%{smart_count} banyo |||| %{smart_count} mga banyo",
+    "rent": "Upa",
+    "sqft": "sq ft",
+    "minIncome": "Pinakamababang Kita",
+    "maxIncome": "Pinakamataas na Kita",
+    "perMonth": "bawat buwan",
+    "ofIncome": "ng kita",
+    "orUpTo": "o hanggang sa",
+    "lotteryDate": "Petsa ng Lottery",
+    "viewListingNotice": {
+      "line1": "ANG IMPORMASYONG ITO AY MAAARING MAGBAGO",
+      "line2": "Pakitingnan ang listahan para sa pinaka-updated na impormasyon"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "Naa-access na flyer sa marketing",
+      "unsubscribeAndEmailSettings": "Mag-unsubscribe at pamahalaan ang mga settings ng email"
+    }
+  },
+  "accountRemoval": {
+    "signIn": "Mag-sign in sa Bloom Housing",
+    "subject": "Bloom Housing Scheduled Account Removal Dahil sa Kawalan ng Aktibidad",
+    "courtesyText1": "Ito ay isang courtesy email upang ipaalam sa iyo na dahil ang iyong Bloom Housing Portal account ay hindi aktibo sa loob ng 3 taon, ang iyong account ay buburahin sa loob ng 30 araw ayon sa aming",
+    "courtesyText2": "Kung nais mong panatilihin ang iyong account, mangyaring mag-log in anumang oras sa susunod na buwan at ituturing naming aktibo muli ang iyong account.",
+    "privacyPolicy": "Patakaran sa Pagkapribado",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "lotteryAvailable": {
+    "header": "Available na ang Mga Bagong Resulta ng Lottery ng Pabahay",
+    "termsUrl": "https://www.exygy.com",
+    "termsOfUse": "Mga Tuntunin ng Paggamit",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com",
+    "duplicatesDetails": "Ang Bloom sa pangkalahatan ay hindi tumatanggap ng mga duplicate na aplikasyon. Ang isang duplicate na aplikasyon ay isa na mayroong isang tao na lumilitaw din sa isa pang aplikasyon para sa parehong pagkakataon sa pabahay. Para sa mas detalyadong impormasyon sa kung paano namin pinangangasiwaan ang mga duplicate, tingnan ang aming",
+    "otherOpportunities1": "Upang makita ang iba pang mga pagkakataon sa pabahay, bisitahin ang %{appUrl}. Maaari kang mag-sign up upang matanggap ang mga abiso ng mga bagong pagkakataon sa aplikasyon",
+    "otherOpportunities2": "dito",
+    "otherOpportunities3": "Kung nais mong matuto tungkol sa kung paano gumagana ang mga lottery, mangyaring tingnan ang seksyon ng lottery ng",
+    "otherOpportunities4": "Housing Portal Help Center",
+    "resultsAvailable": "Available na ang mga resulta para sa isang lottery ng pabahay para sa %{listingName}. Tingnan ang iyong account sa housing portal para sa karagdagang impormasyon.",
+    "signIn": "Mag-sign In upang Tingnan ang Iyong Mga Resulta",
+    "whatHappensHeader": "Ano ang susunod na mangyayari?",
+    "whatHappensContent": "Magsisimulang makipag-ugnayan ang tagapamahala ng ari-arian sa mga aplikante ayon sa pagkasunod-sunod ng ranggo ng lottery, sa bawat kagustuhan sa lottery. Kapag napuno na ang lahat ng unit, hihinto ang tagapamahala ng ari-arian sa pakikipag-ugnayan sa mga aplikante. Posibleng mapuno na ang lahat ng unit bago maabot ng tagapamahala ng ari-arian ang iyong ranggo. Kung mangyari ito, hindi ka makokontak."
+  },
+  "applicationUpdate": {
+    "title": "Na-update na ang iyong aplikasyon para sa %{listingName}",
+    "subject": "Pag-update ng aplikasyon para sa %{listingName}",
+    "greeting": "Kumusta",
+    "viewLink": "Tingnan ang aking aplikasyon",
+    "viewPrompt": "Para makita ang iyong aplikasyon, paki-click ang link sa ibaba:",
+    "statusLabel": "Katayuan ng aplikasyon",
+    "statusChange": "Nagbago ang katayuan ng iyong aplikasyon mula %{from} patungong %{to}",
+    "summaryTitle": "Buod ng mga pagbabago:",
+    "updateNotice": "May ginawang update sa iyong aplikasyon sa pabahay para sa %{listingName}.",
+    "contactNotice": "Wala nang karagdagang aksyon na kinakailangan sa ngayon. Kung mayroon kang mga katanungan tungkol sa update na ito, mangyaring makipag-ugnayan sa",
+    "declineReason": {
+      "other": "Iba pa",
+      "applicantDeclinedUnit": "Yunit na tinanggihan ng aplikante",
+      "householdIncomeTooLow": "Masyadong mababa ang kita ng sambahayan",
+      "householdSizeTooLarge": "Masyadong malaki ang laki ng sambahayan",
+      "householdSizeTooSmall": "Masyadong maliit ang laki ng sambahayan",
+      "householdIncomeTooHigh": "Masyadong mataas ang kita ng sambahayan",
+      "attemptedToContactNoResponse": "Sinubukan kong kontakin; walang tugon",
+      "householdDoesNotNeedAccessibleUnit": "Hindi kailangan ng sambahayan ang mga accessible unit features",
+      "doesNotMeetSeniorBuildingRequirement": "Hindi nakakatugon sa kinakailangan sa gusali para sa mga matatanda"
+    },
+    "advocateViewLink": "Tingnan ang aplikasyon",
+    "applicationStatus": {
+      "declined": "Tinanggihan",
+      "waitlist": "Waitlist",
+      "submitted": "Isinumite",
+      "receivedUnit": "Nakatanggap ng unit",
+      "waitlistDeclined": "Waitlist - Tinanggihan"
+    },
+    "advocateViewPrompt": "Para makita ang aplikasyon ng inyong kliyente, paki-click ang link sa ibaba:",
+    "declineReasonChange": "Ang dahilan ng pagtanggi sa iyong aplikasyon ay %{value}",
+    "advocateUpdateNotice": "May ginawang update sa aplikasyon para sa pabahay na isinumite mo sa ngalan ni %{applicantName} para sa %{listingName}.",
+    "applicantContactNotice": "Kung mayroon kayong mga katanungan tungkol sa update na ito, mangyaring makipag-ugnayan sa",
+    "accessibleWaitListChange": "Ang numero ng iyong wait list sa Accessible ay %{value}",
+    "conventionalWaitListChange": "Ang iyong karaniwang numero ng wait list ay %{value}"
+  }
+}

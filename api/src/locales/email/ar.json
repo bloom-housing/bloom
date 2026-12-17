@@ -1,0 +1,227 @@
+{
+  "t": {
+    "hello": "مرحبا",
+    "seeListing": "عرض القائمة"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "شكراً لك",
+    "footer": "Bloom Housing"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "مرحباً",
+    "message": "استخدم الرمز التالي لتسجيل الدخول إلى حسابك في %{jurisdictionName}. هذا الرمز صالح لمدة 10 دقائق فقط. لا تشارك هذا الرمز مع أي شخص أبداً.",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "confirmation": {
+    "eligible": {
+      "waitlist": "سيتم وضع المتقدمين المؤهلين في قائمة الانتظار بحسب ترتيب استلام الطلبات حتى يتم ملء جميع الشواغر.",
+      "waitlistContact": "قد يتم الاتصال بك أثناء وجودك في قائمة الانتظار للتأكد من رغبتك في البقاء في القائمة.",
+      "waitlistContactAdvocate": "قد يتم الاتصال بعميلك أثناء وجوده في قائمة الانتظار للتأكد من رغبته في البقاء في قائمة الانتظار.",
+      "waitlistPreference": "ستؤثر أولويات الإسكان، إن وجدت، على ترتيب قائمة الانتظار."
+    },
+    "interview": "إذا تم الاتصال بك لإجراء مقابلة، سيُطلب منك تعبئة طلب أكثر تفصيلاً وتقديم المستندات الداعمة.",
+    "interviewAdvocate": "إذا تم الاتصال بعميلك لإجراء مقابلة، سيُطلب منه تعبئة طلب أكثر تفصيلاً وتقديم المستندات الداعمة.",
+    "whatHappensNext": "ماذا يحدث بعد ذلك؟",
+    "questions": "أسئلة؟",
+    "needToMakeUpdates": "تحتاج إلى إجراء تعديلات؟",
+    "applicationsClosed": "الطلب <br />مغلق",
+    "applicationsRanked": "الطلب <br />مرتب",
+    "applicationReceived": "الطلب <br />مستلم",
+    "yourConfirmationNumber": "رقم التأكيد الخاص بك",
+    "gotYourConfirmationNumber": "استلمنا طلبك الخاص بـ:"
+  },
+  "leasingAgent": {
+    "officeHours": "ساعات العمل",
+    "propertyManager": "مدير العقار",
+    "contactAgentToUpdateInfo": "إذا كنت بحاجة إلى تحديث معلومات في طلبك، لا تقدم طلباً جديداً. بل تواصل مع وكيل هذا الإعلان.",
+    "contactAgentForQuestions": "إذا كانت لديك أسئلة بخصوص هذا الطلب، يرجى التواصل مع وكيل هذا الإعلان."
+  },
+  "register": {
+    "welcome": "مرحباً",
+    "welcomeMessage": "شكراً لإنشاء حسابك على %{appUrl}. سيكون من الأسهل الآن عليك بدء وحفظ وتقديم الطلبات عبر الإنترنت للقوائم المعروضة على الموقع.",
+    "confirmMyAccount": "تأكيد حسابي",
+    "toConfirmAccountMessage": "لإكمال إنشاء حسابك، يرجى النقر على الرابط أدناه:"
+  },
+  "accountRemoval": {
+    "subject": "حذف مجدول لحساب Bloom Housing بسبب عدم النشاط",
+    "courtesyText1": "هذه رسالة تذكيرية لإعلامك بأنه نظراً لعدم نشاط حسابك في بوابة Bloom Housing لمدة 3 سنوات، سيتم حذف حسابك في غضون 30 يوماً وفقاً لسياستنا",
+    "courtesyText2": "إذا كنت ترغب في الاحتفاظ بحسابك، يرجى تسجيل الدخول في أي وقت خلال الشهر القادم وسنعتبر حسابك نشطاً مرة أخرى.",
+    "signIn": "تسجيل الدخول إلى Bloom Housing",
+    "privacyPolicy": "سياسة الخصوصية",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "applicationBulk": {
+    "viewApplications": "عرض الطلبات",
+    "success": {
+      "subject": "اكتمل التحديث المجمّع لطلبك الخاص بـ %{listingName}",
+      "message": "تمت معالجة التحديث المجمّع الخاص بك بنجاح.",
+      "count": "تم تحديث %{updateCount} من سجلات الطلبات."
+    },
+    "successWithError": {
+      "subject": "اكتمل التحديث المجمّع لطلبك الخاص بـ %{listingName}",
+      "message": "تمت معالجة التحديث المجمّع الخاص بك بنجاح. ومع ذلك، تعذّر إرسال %{failedEmailsCount} من رسائل إشعار مقدّمي الطلبات.",
+      "errors": "تم تحديث %{updateCount} من سجلات الطلبات. يُرجى التواصل مع فريقك التقني لمعرفة الخطوات التالية لحل مشكلة الإشعارات."
+    },
+    "failure": {
+      "subject": "تعذّر إكمال التحديث المجمّع لطلبك الخاص بـ %{listingName}",
+      "message": "واجه التحديث المجمّع الخاص بك خطأً وتعذّر إكماله.",
+      "help": "تم تحديث السجلات السابقة للصف الذي فشل. إذا لم تؤدِّ إعادة رفع الملف إلى حل المشكلة، فيُرجى التواصل مع فريق الدعم."
+    }
+  },
+  "advocateApproved": {
+    "subject": "تم الموافقة على حسابك",
+    "hello": "مرحبا",
+    "approvalMessage": "تمت الموافقة على حسابك في %{appUrl}.",
+    "approvalInfo": "سيكون من الأسهل الآن عليك البدء وحفظ وتقديم الطلبات عبر الإنترنت <strong>نيابة عن مقدمي طلبات الإسكان</strong> للقوائم المعروضة على الموقع.",
+    "completeMessage": "لإكمال إنشاء حسابك، يرجى النقر على الرابط أدناه:",
+    "createAccount": "إنشاء حسابي"
+  },
+  "advocateRejected": {
+    "subject": "تحديث بشأن طلب حسابك",
+    "hello": "مرحبا",
+    "rejectionMessageStart": "شكراً لاهتمامك بإنشاء حساب على %{appUrl}.",
+    "rejectionMessageEnd": "لا يمكننا الموافقة على حسابك في الوقت الحالي.",
+    "rejectionInfoStart": "إذا كنت تعتقد أن هذا القرار تم اتخاذه بالخطأ أو لديك أسئلة حول الأهلية، يرجى الاتصال بنا على",
+    "rejectionInfoEnd": "للحصول على مزيد من المعلومات."
+  },
+  "forgotPassword": {
+    "subject": "إعادة تعيين كلمة المرور الخاصة بك؟",
+    "resetRequest": "لقد تلقينا طلباً لإعادة تعيين كلمة المرور لحسابك في بوابة Bloom للإسكان. يجب النقر على الرابط التالي لإكمال إعادة التعيين:",
+    "ignoreRequest": "إعادة تعيين كلمة المرور هذه صالحة للساعة القادمة فقط. إذا لم تقم بتقديم هذا الطلب، فيرجى تجاهل هذا البريد الإلكتروني.",
+    "changePassword": "تغيير كلمة المرور الخاصة بي"
+  },
+  "rentalOpportunity": {
+    "subject": "فرصة إيجار جديدة في %{listingName}",
+    "intro": "فرصة إيجار في",
+    "comingSoon": {
+      "subject": "قريباً - %{listingName}",
+      "intro": "قريباً"
+    },
+    "community": "المجتمع",
+    "communityType": {
+      "developmentalDisability": "الإعاقة النمائية",
+      "farmworkerHousing": "سكن عمال المزارع",
+      "housingVoucher": "قسيمة HCV/القسم 8",
+      "referralOnly": "الإحالة فقط",
+      "schoolEmployee": "موظف المدرسة",
+      "senior": "كبار السن",
+      "senior55": "لكبار السن فوق 55 سنة",
+      "senior62": "لكبار السن فوق 62 سنة",
+      "specialNeeds": "الاحتياجات الخاصة",
+      "tay": "تاي - الشباب في مرحلة الانتقال",
+      "veteran": "محارب قديم"
+    },
+    "applicationsDue": "تاريخ انتهاء الطلبات",
+    "applicationsOpen": "تاريخ فتح الطلبات",
+    "address": "العنوان",
+    "neighborhood": "الحي",
+    "region": "منطقة",
+    "unitType": "الوحدات المتاحة لذوي الاحتياجات الخاصة",
+    "accessibilityType": {
+      "hearing": "السمع",
+      "mobility": "الحركة",
+      "vision": "البصر",
+      "hearingAndVision": "السمع/البصر",
+      "mobilityAndHearing": "الحركة والسمع",
+      "mobilityAndVision": "الحركة والبصر",
+      "mobilityHearingAndVision": "الحركة والسمع/البصر"
+    },
+    "opportunityType": "نوع الفرصة",
+    "lottery": "القرعة",
+    "waitlist": "قائمة الانتظار",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "استوديو",
+      "oneBdrm": "غرفة نوم واحدة",
+      "twoBdrm": "غرفتا نوم",
+      "threeBdrm": "3 غرف نوم",
+      "fourBdrm": "4 غرف نوم",
+      "fiveBdrm": "5 غرف نوم"
+    },
+    "unitCount": "%{smart_count} وحدة |||| %{smart_count} وحدات",
+    "bathCount": "%{smart_count} حمام |||| %{smart_count} حمامات",
+    "rent": "الإيجار",
+    "sqft": "قدم مربع",
+    "minIncome": "الحد الأدنى للدخل",
+    "maxIncome": "الحد الأقصى للدخل",
+    "perMonth": "شهرياً",
+    "ofIncome": "من الدخل",
+    "orUpTo": "أو ما يصل إلى",
+    "lotteryDate": "تاريخ القرعة",
+    "viewListingNotice": {
+      "line1": "قد تتغير هذه المعلومات",
+      "line2": "يرجى مراجعة الإعلان للحصول على أحدث المعلومات"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "نشرة تسويقية ميسّرة",
+      "unsubscribeAndEmailSettings": "إلغاء الاشتراك وإدارة إعدادات البريد الإلكتروني"
+    }
+  },
+  "lotteryAvailable": {
+    "header": "نتائج قرعة الإسكان الجديدة متاحة",
+    "termsUrl": "https://www.exygy.com",
+    "termsOfUse": "شروط الاستخدام",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com",
+    "duplicatesDetails": "بشكل عام، لا تقبل Bloom الطلبات المكررة. ويُقصد بالطلب المكرر ذلك الطلب الذي يتضمن شخصاً يظهر أيضاً في طلب آخر لنفس فرصة السكن. لمزيد من التفاصيل حول كيفية تعاملنا مع الطلبات المكررة، يرجى الاطلاع على",
+    "otherOpportunities1": "لعرض فرص سكن أخرى، يرجى زيارة %{appUrl}. يمكنك التسجيل لتلقي إشعارات بفرص تقديم الطلبات الجديدة",
+    "otherOpportunities2": "هنا",
+    "otherOpportunities3": "إذا كنت تريد معرفة كيفية عمل القرعات، يرجى الاطلاع على قسم القرعة في",
+    "otherOpportunities4": "مركز مساعدة Housing Portal",
+    "resultsAvailable": "نتائج قرعة الإسكان متاحة الآن لـ %{listingName}. يرجى الاطلاع على حسابك في بوابة الإسكان لمزيد من المعلومات.",
+    "signIn": "سجّل الدخول لعرض نتائجك",
+    "whatHappensHeader": "ماذا يحدث بعد ذلك؟",
+    "whatHappensContent": "سيبدأ مدير العقار بالاتصال بالمتقدمين بحسب ترتيب تصنيف القرعة، ضمن كل أولوية من أولويات القرعة. وعند امتلاء جميع الوحدات، سيتوقف مدير العقار عن الاتصال بالمتقدمين. قد تُشغل جميع الوحدات قبل أن يصل مدير العقار إلى ترتيبك. وإذا حدث ذلك، فلن يتم الاتصال بك."
+  },
+  "applicationUpdate": {
+    "title": "تم تحديث طلبك لـ %{listingName}",
+    "subject": "تحديث الطلب لـ %{listingName}",
+    "greeting": "مرحبًا",
+    "viewLink": "اطلع على طلبي",
+    "viewPrompt": "للاطلاع على طلبك، يرجى النقر على الرابط أدناه:",
+    "statusLabel": "حالة الطلب",
+    "statusChange": "لقد تغيرت حالة طلبك من %{from} إلى %{to}",
+    "summaryTitle": "ملخص التغييرات:",
+    "updateNotice": "تم تحديث طلب السكن الخاص بك لـ %{listingName}.",
+    "contactNotice": "لا يلزم اتخاذ أي إجراء إضافي في الوقت الحالي. إذا كانت لديكم أي استفسارات بخصوص هذا التحديث، يُرجى التواصل معنا على",
+    "declineReason": {
+      "other": "آخر",
+      "applicantDeclinedUnit": "رفض مقدم الطلب الوحدة",
+      "householdIncomeTooLow": "دخل الأسرة منخفض للغاية",
+      "householdSizeTooLarge": "حجم الأسرة كبير جدًا",
+      "householdSizeTooSmall": "حجم الأسرة صغير جدًا",
+      "householdIncomeTooHigh": "دخل الأسرة مرتفع للغاية",
+      "attemptedToContactNoResponse": "تمت محاولة الاتصال؛ لم يتم الرد",
+      "householdDoesNotNeedAccessibleUnit": "لا يحتاج المنزل إلى ميزات وحدة يسهل الوصول إليها",
+      "doesNotMeetSeniorBuildingRequirement": "لا يفي بمتطلبات المباني لكبار السن"
+    },
+    "advocateViewLink": "عرض الطلب",
+    "applicationStatus": {
+      "declined": "مرفوض",
+      "waitlist": "قائمة الانتظار",
+      "submitted": "تم التقديم",
+      "receivedUnit": "استلم وحدة",
+      "waitlistDeclined": "قائمة الانتظار - مرفوض"
+    },
+    "advocateViewPrompt": "للاطلاع على طلب عميلك، يرجى النقر على الرابط أدناه:",
+    "declineReasonChange": "سبب رفض طلبك هو %{value}",
+    "advocateUpdateNotice": "تم تحديث طلب السكن الذي قدمته نيابة عن %{applicantName} لـ %{listingName}.",
+    "applicantContactNotice": "إذا كانت لديكم أي استفسارات بخصوص هذا التحديث، يرجى التواصل معنا على",
+    "accessibleWaitListChange": "رقمك في قائمة انتظار ذوي الاحتياجات الخاصة هو %{value}",
+    "conventionalWaitListChange": "رقمك في قائمة الانتظار التقليدية هو %{value}"
+  }
+}
