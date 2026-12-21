@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
+  workflow_dispatch: # manual trigger
 
 permissions:
   contents: read
@@ -92,3 +92,17 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             bloom.git.built-from-branch=${{ github.ref_name }}
             bloom.git.built-from-sha=${{ github.sha }}
+
+  trigger-prod-deploy:
+    name: Trigger prod image deploy
+    needs: build-image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch image deployment
+        env:
+          GH_TOKEN: ${{ secrets.BLOOM_EXYGY_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/bloom-housing/bloom-exygy/dispatches \
+            -f event_type=bloom-image-built \
+            -f "client_payload[git_sha]=${{ github.sha }}"
