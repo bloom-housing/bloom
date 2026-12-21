@@ -21,6 +21,7 @@ async function main() {
     "ko" = "ko",
     "hy" = "hy",
     "fa" = "fa",
+    "ru" = "ru",
   }
 
   const GOOGLE_API_EMAIL = process.env.GOOGLE_API_EMAIL || ``
@@ -95,6 +96,7 @@ async function main() {
   const koreanTranslations = readJsonFile(path.join(localesDir, "ko.json"))
   const armenianTranslations = readJsonFile(path.join(localesDir, "hy.json"))
   const farsiTranslations = readJsonFile(path.join(localesDir, "fa.json"))
+  const russianTranslations = readJsonFile(path.join(localesDir, "ru.json"))
 
   const allTranslations = [
     {
@@ -134,6 +136,12 @@ async function main() {
       filePath: path.join(localesDir, "bn.json"),
     },
     {
+      translationKeys: russianTranslations,
+      language: "Russian",
+      code: LanguagesEnum.ru,
+      filePath: path.join(localesDir, "ru.json"),
+    },
+    {
       translationKeys: koreanTranslations,
       language: "Korean",
       code: LanguagesEnum.ko,
@@ -171,15 +179,16 @@ async function main() {
       continue
     }
 
-    const englishStrings = missingKeys.map((key) => englishTranslations[key])
-    const translatedValues = await fetch(englishStrings, foreignTranslations.code)
+    for (let i = 0; i < missingKeys.length; i += 100) {
+      const englishStrings = missingKeys.slice(i, i + 100).map((key) => englishTranslations[key])
+      const translatedValues = await fetch(englishStrings, foreignTranslations.code)
 
-    missingKeys.forEach((key, index) => {
-      const translatedString = translatedValues[0][index]
-      foreignTranslations.translationKeys[key] = translatedString
-      console.log(`"${key}": "${translatedString}",`)
-    })
-
+      missingKeys.slice(i, i + 100).forEach((key, index) => {
+        const translatedString = translatedValues[0][index]
+        foreignTranslations.translationKeys[key] = translatedString
+        console.log(`"${key}": "${translatedString}",`)
+      })
+    }
     writeSortedJsonFile(foreignTranslations.filePath, foreignTranslations.translationKeys)
     console.log(`Updated ${foreignTranslations.filePath}`)
   }

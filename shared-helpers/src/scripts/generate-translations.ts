@@ -4,7 +4,8 @@
 // Temporarily update the ui-components tsconfig to include `"module": "commonjs"`
 // example: `ts-node generate-translations es new-spanish.csv > merged-spanish-translations.json`
 const fs = require("fs")
-const general = require("../locales/general.json")
+const general = require("../../../api/src/locales/email/general.json")
+const ru = require("../../../api/src/locales/email/ru.json")
 const es = require("../locales/es.json")
 const zh = require("../locales/zh.json")
 const vi = require("../locales/vi.json")
@@ -25,15 +26,16 @@ function main() {
 
   const languageMap = {
     general: general,
-    es: es,
-    zh: zh,
-    vi: vi,
-    tl: tl,
-    ar: ar,
-    bn: bn,
-    ko: ko,
-    hy: hy,
-    fa: fa,
+    ru: ru,
+    // es: es,
+    // zh: zh,
+    // vi: vi,
+    // tl: tl,
+    // ar: ar,
+    // bn: bn,
+    // ko: ko,
+    // hy: hy,
+    // fa: fa,
   }
 
   const [language, filePath] = process.argv.slice(2)

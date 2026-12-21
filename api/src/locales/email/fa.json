@@ -1,0 +1,228 @@
+{
+  "t": {
+    "hello": "سلام",
+    "seeListing": "مشاهده فهرست"
+  },
+  "footer": {
+    "line1": "Bloom",
+    "line2": "",
+    "thankYou": "با تشکر",
+    "footer": "Bloom Housing"
+  },
+  "singleUseCodeEmail": {
+    "greeting": "سلام",
+    "message": "برای ورود به حساب %{jurisdictionName} خود از کد زیر استفاده کنید. این کد فقط برای ۱۰ دقیقه آینده معتبر است. هرگز این کد را با دیگران به اشتراک نگذارید.",
+    "singleUseCode": "%{singleUseCode}"
+  },
+  "register": {
+    "welcome": "خوش آمدید",
+    "welcomeMessage": "با تشکر از ایجاد حساب خود در %{appUrl}. اکنون برای شما آسان‌تر خواهد بود که درخواست‌های آنلاین را برای فهرست‌های موجود در سایت شروع، ذخیره و ارسال کنید.",
+    "confirmMyAccount": "تأیید حساب من",
+    "toConfirmAccountMessage": "برای تکمیل ایجاد حساب خود، لطفاً روی پیوند زیر کلیک کنید:"
+  },
+  "accountRemoval": {
+    "subject": "حذف زمان‌بندی‌شده حساب Bloom Housing به دلیل عدم فعالیت",
+    "courtesyText1": "این یک ایمیل اطلاع‌رسانی است تا به شما اطلاع دهد که چون حساب شما در پورتال Bloom Housing به مدت ۳ سال غیرفعال بوده است، طبق سیاست ما، حساب شما ظرف ۳۰ روز حذف خواهد شد",
+    "courtesyText2": "اگر می‌خواهید حساب خود را حفظ کنید، لطفاً در هر زمان طی یک ماه آینده وارد شوید و ما حساب شما را دوباره فعال در نظر خواهیم گرفت.",
+    "signIn": "ورود به Bloom Housing",
+    "privacyPolicy": "سیاست حفظ حریم خصوصی",
+    "privacyPolicyUrl": "localhost:3000/privacy-policy"
+  },
+  "applicationBulk": {
+    "viewApplications": "مشاهده درخواست‌ها",
+    "success": {
+      "subject": "به‌روزرسانی گروهی درخواست شما برای %{listingName} کامل شد",
+      "message": "به‌روزرسانی گروهی شما با موفقیت پردازش شد.",
+      "count": "%{updateCount} سابقه درخواست به‌روزرسانی شد."
+    },
+    "successWithError": {
+      "subject": "به‌روزرسانی گروهی درخواست شما برای %{listingName} کامل شد",
+      "message": "به‌روزرسانی گروهی شما با موفقیت پردازش شد. با این حال، %{failedEmailsCount} ایمیل اطلاع‌رسانی به متقاضیان ارسال نشد.",
+      "errors": "%{updateCount} سابقه درخواست به‌روزرسانی شد. لطفاً برای مراحل بعدی جهت رفع مشکل اطلاع‌رسانی‌ها با تیم فنی خود تماس بگیرید."
+    },
+    "failure": {
+      "subject": "به‌روزرسانی گروهی درخواست شما برای %{listingName} قابل تکمیل نبود",
+      "message": "به‌روزرسانی گروهی شما با خطا مواجه شد و قابل تکمیل نبود.",
+      "help": "سوابق پیش از ردیف ناموفق به‌روزرسانی شده‌اند. اگر بارگذاری مجدد فایل شما مشکل را برطرف نکرد، لطفاً با تیم پشتیبانی تماس بگیرید."
+    }
+  },
+  "advocateApproved": {
+    "subject": "حساب شما تأیید شد",
+    "hello": "سلام",
+    "approvalMessage": "حساب شما در %{appUrl} تأیید شد.",
+    "approvalInfo": "اکنون برای شما آسان‌تر خواهد بود که برنامه‌های آنلاین را شروع، ذخیره و ارسال کنید <strong>به نمایندگی از متقاضیان مسکن</strong> برای فهرست‌های موجود در سایت.",
+    "completeMessage": "برای تکمیل ایجاد حساب خود، لطفاً روی پیوند زیر کلیک کنید:",
+    "createAccount": "ایجاد حساب من"
+  },
+  "advocateRejected": {
+    "subject": "بروزرسانی درخصوص درخواست حساب شما",
+    "hello": "سلام",
+    "rejectionMessageStart": "با تشکر از علاقه‌مندی شما به ایجاد حساب در %{appUrl}.",
+    "rejectionMessageEnd": "ما در حال حاضر نمی‌توانیم حساب شما را تأیید کنیم.",
+    "rejectionInfoStart": "اگر فکر می‌کنید این تصمیم اشتباهی است یا سؤالاتی درباره واجدین شرایط دارید، لطفاً با ما تماس بگیرید",
+    "rejectionInfoEnd": "برای اطلاعات بیشتر."
+  },
+  "forgotPassword": {
+    "subject": "بازنشانی رمز عبور شما؟",
+    "resetRequest": "ما درخواستی برای بازنشانی رمز عبور حساب پورتال مسکن Bloom شما دریافت کردیم. برای تکمیل بازنشانی باید روی پیوند زیر کلیک کنید:",
+    "ignoreRequest": "این بازنشانی رمز عبور فقط تا یک ساعت آینده معتبر است. اگر شما این درخواست را ثبت نکرده‌اید، لطفاً این ایمیل را نادیده بگیرید.",
+    "changePassword": "تغییر رمز عبور من"
+  },
+  "rentalOpportunity": {
+    "subject": "فرصت اجاره جدید در %{listingName}",
+    "intro": "فرصت اجاره در",
+    "comingSoon": {
+      "subject": "به زودی - %{listingName}",
+      "intro": "به زودی"
+    },
+    "community": "جامعه",
+    "communityType": {
+      "developmentalDisability": "ناتوانی رشدی",
+      "farmworkerHousing": "مسکن کارگران مزرعه",
+      "housingVoucher": "کوپن HCV/بخش ۸",
+      "referralOnly": "فقط ارجاع",
+      "schoolEmployee": "کارمند مدرسه",
+      "senior": "سالمندان",
+      "senior55": "سالمندان ۵۵ سال به بالا",
+      "senior62": "سالمندان ۶۲+ سال",
+      "specialNeeds": "نیازهای ویژه",
+      "tay": "TAY - جوانان در سنین گذار",
+      "veteran": "جانباز"
+    },
+    "applicationsDue": "مهلت ارسال درخواست",
+    "applicationsOpen": "تاریخ شروع درخواست‌ها",
+    "address": "آدرس",
+    "neighborhood": "محله",
+    "region": "منطقه",
+    "unitType": "واحدهای قابل دسترس موجود",
+    "accessibilityType": {
+      "hearing": "شنوایی",
+      "mobility": "تحرک",
+      "vision": "بینایی",
+      "hearingAndVision": "شنوایی/بینایی",
+      "mobilityAndHearing": "تحرک و شنوایی",
+      "mobilityAndVision": "تحرک و بینایی",
+      "mobilityHearingAndVision": "تحرک و شنوایی/بینایی"
+    },
+    "opportunityType": "نوع فرصت",
+    "lottery": "قرعه‌کشی",
+    "waitlist": "لیست انتظار",
+    "unitTypes": {
+      "SRO": "SRO",
+      "studio": "استودیو",
+      "oneBdrm": "۱ اتاق خواب",
+      "twoBdrm": "۲ اتاق خواب",
+      "threeBdrm": "۳ اتاق خواب",
+      "fourBdrm": "۴ اتاق خواب",
+      "fiveBdrm": "۵ اتاق خواب"
+    },
+    "unitCount": "%{smart_count} واحد |||| %{smart_count} واحد",
+    "bathCount": "%{smart_count} حمام |||| %{smart_count} حمام",
+    "rent": "اجاره",
+    "sqft": "فوت مربع",
+    "minIncome": "حداقل درآمد",
+    "maxIncome": "حداکثر درآمد",
+    "perMonth": "در ماه",
+    "ofIncome": "از درآمد",
+    "orUpTo": "یا تا",
+    "lotteryDate": "تاریخ قرعه‌کشی",
+    "viewListingNotice": {
+      "line1": "این اطلاعات ممکن است تغییر کند",
+      "line2": "لطفاً برای جدیدترین اطلاعات، آگهی را مشاهده کنید"
+    },
+    "viewButton": {
+      "en": "View listing & apply",
+      "es": "Ver listado y aplicar",
+      "zh": "查看列表并申请",
+      "vi": "Xem danh sách và áp dụng",
+      "tl": "Tingnan ang listahan at mag-apply",
+      "bn": "তালিকা দেখুন এবং আবেদন করুন",
+      "ar": "عرض القائمة والتقديم",
+      "fa": "مشاهده لیست و اعمال",
+      "hy": "Դիտեք ցուցակը և կիրառեք",
+      "ko": "목록 보기 및 신청"
+    },
+    "footer": {
+      "accessibleMarketingFlyer": "بروشور بازاریابی قابل دسترس",
+      "unsubscribeAndEmailSettings": "لغو اشتراک و مدیریت تنظیمات ایمیل"
+    }
+  },
+  "confirmation": {
+    "eligible": {
+      "waitlist": "متقاضیان واجد شرایط بر اساس ترتیب دریافت درخواست در لیست انتظار قرار می‌گیرند تا زمانی که همه جاهای خالی پر شوند.",
+      "waitlistContact": "ممکن است در زمانی که در لیست انتظار هستید با شما تماس گرفته شود تا تأیید شود که می‌خواهید در لیست باقی بمانید.",
+      "waitlistContactAdvocate": "ممکن است در زمان حضور در لیست انتظار، با موکل شما تماس گرفته شود تا تأیید شود که مایل به ماندن در لیست انتظار است.",
+      "waitlistPreference": "اولویت‌های مسکن، در صورت وجود، بر ترتیب لیست انتظار تأثیر خواهند گذاشت."
+    },
+    "interview": "اگر برای مصاحبه با شما تماس گرفته شود، از شما خواسته می‌شود درخواست دقیق‌تری را تکمیل کرده و مدارک پشتیبان ارائه دهید.",
+    "questions": "سوالات؟",
+    "interviewAdvocate": "اگر با موکل شما برای مصاحبه تماس گرفته شود، از او خواسته می‌شود فرم درخواست دقیق‌تری را پر کند و مدارک پشتیبان را ارائه دهد.",
+    "whatHappensNext": "بعد چه اتفاقی می‌افتد؟",
+    "needToMakeUpdates": "نیاز به ایجاد تغییرات دارید؟",
+    "applicationsClosed": "درخواست <br />بسته شد",
+    "applicationsRanked": "درخواست <br />رتبه‌بندی شد",
+    "applicationReceived": "درخواست <br />دریافت شد",
+    "yourConfirmationNumber": "شماره تأیید شما",
+    "gotYourConfirmationNumber": "درخواست شما را برای این مورد دریافت کردیم:",
+    "gotYourConfirmationNumberOnYourBehalf": "ما از طرف شما درخواستی دریافت کردیم برای"
+  },
+  "leasingAgent": {
+    "officeHours": "ساعات کاری",
+    "propertyManager": "مدیر ملک",
+    "contactAgentToUpdateInfo": "اگر نیاز دارید اطلاعات درخواست خود را به‌روزرسانی کنید، دوباره درخواست ندهید. در عوض، با نماینده این آگهی تماس بگیرید.",
+    "contactAgentForQuestions": "اگر در مورد این درخواست سوالی دارید، لطفاً با نماینده این آگهی تماس بگیرید."
+  },
+  "lotteryAvailable": {
+    "header": "نتایج جدید قرعه‌کشی مسکن موجود است",
+    "termsUrl": "https://www.exygy.com",
+    "termsOfUse": "شرایط استفاده",
+    "helpCenterUrl": "https://www.exygy.com",
+    "notificationsUrl": "https://www.exygy.com",
+    "duplicatesDetails": "بلوم عموماً درخواست‌های تکراری را نمی‌پذیرد. درخواست تکراری، درخواستی است که در آن شخصی در درخواست دیگری برای همان فرصت مسکن نیز حضور دارد. برای اطلاعات بیشتر در مورد نحوه رسیدگی ما به درخواست‌های تکراری، به وب‌سایت ما مراجعه کنید",
+    "otherOpportunities1": "برای مشاهده سایر فرصت‌های مسکن، لطفاً از %{appUrl} دیدن کنید. می‌توانید برای دریافت اعلان‌های فرصت‌های درخواست جدید ثبت‌نام کنید",
+    "otherOpportunities2": "اینجا",
+    "otherOpportunities3": "اگر می‌خواهید درباره نحوه عملکرد قرعه‌کشی‌ها بدانید، لطفاً به بخش قرعه‌کشی در",
+    "otherOpportunities4": "مرکز راهنمایی Housing Portal مراجعه کنید",
+    "resultsAvailable": "نتایج قرعه‌کشی مسکن برای %{listingName} موجود است. برای اطلاعات بیشتر به حساب پورتال مسکن خود مراجعه کنید.",
+    "signIn": "برای مشاهده نتایج خود وارد شوید",
+    "whatHappensHeader": "بعد چه اتفاقی می‌افتد؟",
+    "whatHappensContent": "مدیر ملک شروع به تماس با متقاضیان بر اساس ترتیب رتبه قرعه‌کشی، در هر اولویت قرعه‌کشی، خواهد کرد. هنگامی که همه واحدها پر شدند، مدیر ملک تماس با متقاضیان را متوقف می‌کند. ممکن است همه واحدها پیش از رسیدن مدیر ملک به رتبه شما پر شوند. اگر این اتفاق بیفتد، با شما تماس گرفته نخواهد شد."
+  },
+  "applicationUpdate": {
+    "title": "برنامه شما برای %{listingName} به‌روزرسانی شده است.",
+    "subject": "به‌روزرسانی برنامه برای %{listingName}",
+    "greeting": "سلام",
+    "viewLink": "مشاهده درخواست من",
+    "viewPrompt": "برای مشاهده درخواست خود، لطفاً روی لینک زیر کلیک کنید:",
+    "statusLabel": "وضعیت درخواست",
+    "statusChange": "وضعیت درخواست شما از %{from} به %{to} تغییر کرده است.",
+    "summaryTitle": "خلاصه تغییرات:",
+    "updateNotice": "به‌روزرسانی در درخواست مسکن شما برای %{listingName} انجام شد.",
+    "contactNotice": "در حال حاضر هیچ اقدام دیگری لازم نیست. اگر در مورد این به‌روزرسانی سؤالی دارید، لطفاً با ما تماس بگیرید.",
+    "declineReason": {
+      "other": "دیگر",
+      "applicantDeclinedUnit": "متقاضی واحد را رد کرد",
+      "householdIncomeTooLow": "درآمد خانوار خیلی پایین است",
+      "householdSizeTooLarge": "اندازه خانه خیلی بزرگ است",
+      "householdSizeTooSmall": "اندازه خانه خیلی کوچک است",
+      "householdIncomeTooHigh": "درآمد خانوار خیلی بالاست",
+      "attemptedToContactNoResponse": "تلاش برای تماس؛ بدون پاسخ",
+      "householdDoesNotNeedAccessibleUnit": "خانوار به ویژگی‌های واحد قابل دسترس نیاز ندارد",
+      "doesNotMeetSeniorBuildingRequirement": "الزامات ساختمان‌های قدیمی را برآورده نمی‌کند"
+    },
+    "advocateViewLink": "مشاهده برنامه",
+    "applicationStatus": {
+      "declined": "رد شد",
+      "waitlist": "لیست انتظار",
+      "submitted": "ارسال شده",
+      "receivedUnit": "واحد دریافت شد",
+      "waitlistDeclined": "لیست انتظار - رد شد"
+    },
+    "advocateViewPrompt": "برای مشاهده درخواست مشتری خود، لطفاً روی لینک زیر کلیک کنید:",
+    "declineReasonChange": "دلیل رد درخواست شما %{value} است.",
+    "advocateUpdateNotice": "درخواست مسکنی که از طرف %{applicantName} برای %{listingName} ارسال کرده بودید، به‌روزرسانی شد.",
+    "applicantContactNotice": "اگر در مورد این به‌روزرسانی سؤالی دارید، لطفاً با ما تماس بگیرید",
+    "accessibleWaitListChange": "شماره لیست انتظار قابل دسترس شما %{value} است.",
+    "conventionalWaitListChange": "شماره لیست انتظار متعارف شما %{value} است."
+  }
+}

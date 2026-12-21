@@ -9,6 +9,7 @@ import arabicTranslations from "@bloom-housing/shared-helpers/src/locales/ar.jso
 import koreanTranslations from "@bloom-housing/shared-helpers/src/locales/ko.json"
 import armenianTranslations from "@bloom-housing/shared-helpers/src/locales/hy.json"
 import farsiTranslations from "@bloom-housing/shared-helpers/src/locales/fa.json"
+import russianTranslations from "@bloom-housing/shared-helpers/src/locales/ru.json"
 
 import additionalGeneralTranslations from "../../page_content/locale_overrides/general.json"
 import additionalSpanishTranslations from "../../page_content/locale_overrides/es.json"
@@ -33,6 +34,7 @@ export const translations = {
   ko: koreanTranslations,
   hy: armenianTranslations,
   fa: farsiTranslations,
+  ru: russianTranslations,
 } as Record<string, any>
 
 export const overrideTranslations = {
