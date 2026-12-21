@@ -12,6 +12,7 @@ import {
   IsBoolean,
   IsNumber,
   Min,
+  Max,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
@@ -72,6 +73,28 @@ export class Jurisdiction extends AbstractDTO {
   @Min(1, { groups: [ValidationsGroupsEnum.default] })
   @ApiPropertyOptional()
   lotteryAutoPublishDays?: number;
+
+  @Expose()
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
+  @IsNumber({}, { groups: [ValidationsGroupsEnum.default] })
+  @Min(-90, { groups: [ValidationsGroupsEnum.default] })
+  @Max(90, { groups: [ValidationsGroupsEnum.default] })
+  @ApiPropertyOptional({
+    description:
+      'Latitude the public listings map is centered on before it fits to listing pins',
+  })
+  mapCenterLatitude?: number;
+
+  @Expose()
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
+  @IsNumber({}, { groups: [ValidationsGroupsEnum.default] })
+  @Min(-180, { groups: [ValidationsGroupsEnum.default] })
+  @Max(180, { groups: [ValidationsGroupsEnum.default] })
+  @ApiPropertyOptional({
+    description:
+      'Longitude the public listings map is centered on before it fits to listing pins',
+  })
+  mapCenterLongitude?: number;
 
   @Expose()
   @IsNumber()

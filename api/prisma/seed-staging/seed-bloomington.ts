@@ -111,6 +111,13 @@ export const createBloomingtonJurisdiction = async (
       ],
       listingFeaturesConfiguration: defaultListingFeatureConfiguration,
       raceEthnicityConfiguration: defaultRaceEthnicityConfiguration,
+      regions: [
+        'Downtown',
+        'University',
+        'Northeast',
+        'Southwest',
+        'Powderhorn',
+      ],
       visibleApplicationAccessibilityFeatures: [
         ApplicationAccessibilityFeatureEnum.mobility,
         ApplicationAccessibilityFeatureEnum.hearing,
