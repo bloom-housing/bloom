@@ -10,6 +10,7 @@ describe("getVisibleAdminTabs", () => {
   it("shows every tab to a superadmin when both flags are on", () => {
     expect(getVisibleAdminTabs({ enableContent: true, enableBranding: true }, superAdmin)).toEqual([
       AdminIndexEnum.featureFlags,
+      AdminIndexEnum.configuration,
       AdminIndexEnum.translations,
       AdminIndexEnum.content,
       AdminIndexEnum.branding,
@@ -20,6 +21,7 @@ describe("getVisibleAdminTabs", () => {
   it("shows translations, content and export and import for the content flag alone", () => {
     expect(getVisibleAdminTabs({ enableContent: true }, superAdmin)).toEqual([
       AdminIndexEnum.featureFlags,
+      AdminIndexEnum.configuration,
       AdminIndexEnum.translations,
       AdminIndexEnum.content,
       AdminIndexEnum.transfer,
@@ -29,13 +31,17 @@ describe("getVisibleAdminTabs", () => {
   it("shows branding and export and import for the branding flag alone", () => {
     expect(getVisibleAdminTabs({ enableBranding: true }, superAdmin)).toEqual([
       AdminIndexEnum.featureFlags,
+      AdminIndexEnum.configuration,
       AdminIndexEnum.branding,
       AdminIndexEnum.transfer,
     ])
   })
 
-  it("always shows feature flags to a superadmin", () => {
-    expect(getVisibleAdminTabs({}, superAdmin)).toEqual([AdminIndexEnum.featureFlags])
+  it("always shows feature flags and configuration to a superadmin", () => {
+    expect(getVisibleAdminTabs({}, superAdmin)).toEqual([
+      AdminIndexEnum.featureFlags,
+      AdminIndexEnum.configuration,
+    ])
   })
 
   it.each([
@@ -53,5 +59,6 @@ describe("adminPath", () => {
   it("names each tab's page", () => {
     expect(adminPath(AdminIndexEnum.transfer)).toEqual("/admin/transfer")
     expect(adminPath(AdminIndexEnum.featureFlags)).toEqual("/admin/feature-flags")
+    expect(adminPath(AdminIndexEnum.configuration)).toEqual("/admin/configuration")
   })
 })

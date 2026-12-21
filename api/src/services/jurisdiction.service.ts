@@ -132,6 +132,16 @@ const withResponseBrand = <T extends BrandRow>(raw: T): T => {
   };
 };
 
+/*
+  null clears a nullable json column, undefined leaves it untouched
+*/
+const storableJson = (
+  value?: object | null,
+): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined => {
+  if (value === null) return Prisma.DbNull;
+  return value as unknown as Prisma.InputJsonValue | undefined;
+};
+
 const brandAssetConnect = (assetId?: string) =>
   assetId === undefined
     ? undefined
@@ -278,10 +288,12 @@ export class JurisdictionService {
       data: {
         ...jurisdictionData,
         id: undefined,
-        listingFeaturesConfiguration:
-          incomingData.listingFeaturesConfiguration as unknown as Prisma.JsonArray,
-        raceEthnicityConfiguration:
-          incomingData.raceEthnicityConfiguration as unknown as Prisma.JsonArray,
+        listingFeaturesConfiguration: storableJson(
+          incomingData.listingFeaturesConfiguration,
+        ),
+        raceEthnicityConfiguration: storableJson(
+          incomingData.raceEthnicityConfiguration,
+        ),
         brand: storableBrand(incomingData.brand),
         brandLogo: brandAssetConnect(brandLogoAssetId),
         brandFavicon: brandAssetConnect(brandFaviconAssetId),
