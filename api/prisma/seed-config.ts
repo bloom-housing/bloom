@@ -12,6 +12,7 @@ export type SeedEnvironment = (typeof seedEnvironments)[number];
 // The jurisdictions a staging seed knows how to build, with their sample listings.
 export const stagingJurisdictionTemplates = [
   'Bloomington',
+  'Bridge Bay',
   'Lakeview',
   'Angelopolis',
   'NadaHill',
