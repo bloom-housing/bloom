@@ -10,4 +10,6 @@ When true, non-regulated listings are displayed in listing creation/edit and pub
 
 ## Additional Information
 
+Non-regulated listings can only be enabled if `enableUnitGroups` is also enabled
+
 ## Images

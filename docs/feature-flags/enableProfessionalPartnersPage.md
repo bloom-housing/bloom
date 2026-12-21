@@ -12,6 +12,6 @@ When true, the professional partners page will appear in the nav header of the p
 
 ## Images
 
-Public - `Partners` in the header
+### Public - `Partners` in the header
 
 ![image.png](./images/image%2088.png)
