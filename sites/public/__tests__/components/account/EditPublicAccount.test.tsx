@@ -3,7 +3,13 @@ import userEvent from "@testing-library/user-event"
 import { useRouter } from "next/router"
 import { user } from "@bloom-housing/shared-helpers/__tests__/testHelpers"
 import { AuthContext, tIfExists } from "@bloom-housing/shared-helpers"
-import { User, UserService } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import {
+  FeatureFlag,
+  FeatureFlagEnum,
+  Jurisdiction,
+  User,
+  UserService,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import Edit from "../../../src/pages/account/edit"
 import { render, screen, waitFor } from "../../testUtils"
 
@@ -24,7 +30,7 @@ const mockUserService = {
   updatePublic: jest.fn(),
 }
 
-const renderEditPage = (userOverrides = {}) => {
+const renderEditPage = (userOverrides = {}, enableSms = false) => {
   const testUser = {
     ...user,
     firstName: "First",
@@ -47,7 +53,16 @@ const renderEditPage = (userOverrides = {}) => {
         userService: mockUserService as unknown as UserService,
       }}
     >
-      <Edit agencies={[]} />
+      <Edit
+        agencies={[]}
+        jurisdiction={
+          {
+            featureFlags: [
+              { name: FeatureFlagEnum.enableSmsAccounts, active: enableSms } as FeatureFlag,
+            ],
+          } as Jurisdiction
+        }
+      />
     </AuthContext.Provider>
   )
 }
@@ -306,6 +321,230 @@ describe("EditPublicAccount", () => {
       await waitFor(() => {
         expect(screen.getByText(/Please enter a valid email address/i)).toBeInTheDocument()
       })
+    })
+
+    it("should require an email when SMS accounts are disabled", async () => {
+      renderEditPage({ phoneNumber: "(555) 555-5555" })
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("first.last@bloom.com")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(screen.getByLabelText(/email/i, { selector: "input" }))
+      await userEvent.click(document.getElementById("account-submit-email"))
+
+      await waitFor(() => {
+        expect(screen.getByText("Please enter a valid email address")).toBeInTheDocument()
+      })
+      expect(mockUserService.updatePublic).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("Phone form", () => {
+    const getEmailField = () => screen.getByLabelText(/email/i, { selector: "input" })
+    const getPhoneField = () => screen.getByRole("textbox", { name: /number/i })
+
+    it("should not render the phone section when SMS accounts are disabled", async () => {
+      renderEditPage()
+
+      await waitFor(() => {
+        expect(document.getElementById("update-email")).toBeInTheDocument()
+      })
+      expect(document.getElementById("update-phone")).not.toBeInTheDocument()
+    })
+
+    it("should render the phone section when SMS accounts are enabled", async () => {
+      renderEditPage({ phoneNumber: "(555) 555-5555" }, true)
+
+      await waitFor(() => {
+        expect(document.getElementById("update-phone")).toBeInTheDocument()
+      })
+      expect(screen.getByDisplayValue("(555) 555-5555")).toBeInTheDocument()
+    })
+
+    it("should show a validation error for an invalid phone number", async () => {
+      renderEditPage({}, true)
+
+      await waitFor(() => {
+        expect(document.getElementById("update-phone")).toBeInTheDocument()
+      })
+
+      await userEvent.type(getPhoneField(), "55555")
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      await waitFor(() => {
+        expect(screen.getByText("Please enter a phone number")).toBeInTheDocument()
+      })
+      expect(mockUserService.updatePublic).not.toHaveBeenCalled()
+    })
+
+    it("should update phone number successfully", async () => {
+      mockUserService.updatePublic.mockResolvedValue({ ...user, phoneNumber: "(555) 555-5555" })
+      renderEditPage({}, true)
+
+      await waitFor(() => {
+        expect(document.getElementById("update-phone")).toBeInTheDocument()
+      })
+
+      await userEvent.type(getPhoneField(), "5555555555")
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      await waitFor(() => {
+        expect(mockUserService.updatePublic).toHaveBeenCalledWith({
+          body: expect.objectContaining({ phoneNumber: "(555) 555-5555" }),
+        })
+      })
+      expect(await screen.findByText("User updated")).toBeInTheDocument()
+    })
+
+    it("should allow removing the phone number when the user has an email", async () => {
+      mockUserService.updatePublic.mockResolvedValue({ ...user, phoneNumber: null })
+      renderEditPage({ phoneNumber: "(555) 555-5555" }, true)
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("(555) 555-5555")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(getPhoneField())
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      await waitFor(() => {
+        expect(mockUserService.updatePublic).toHaveBeenCalledWith({
+          body: expect.objectContaining({ phoneNumber: null }),
+        })
+      })
+      expect(await screen.findByText("User updated")).toBeInTheDocument()
+    })
+
+    it("should show an error on the phone field when removing the phone number without an email", async () => {
+      renderEditPage({ email: null, phoneNumber: "(555) 555-5555" }, true)
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("(555) 555-5555")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(getPhoneField())
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("Please provide an email before clearing your mobile number.")
+        ).toBeInTheDocument()
+      })
+      expect(getPhoneField()).toHaveAttribute("aria-invalid", "true")
+      expect(mockUserService.updatePublic).not.toHaveBeenCalled()
+    })
+
+    it("should clear the phone field error after the email is successfully updated", async () => {
+      mockUserService.updatePublic.mockResolvedValue({
+        ...user,
+        email: null,
+        phoneNumber: "(555) 555-5555",
+      })
+      renderEditPage({ email: null, phoneNumber: "(555) 555-5555" }, true)
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("(555) 555-5555")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(getPhoneField())
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      expect(
+        await screen.findByText("Please provide an email before clearing your mobile number.")
+      ).toBeInTheDocument()
+
+      await userEvent.type(getEmailField(), "new.email@example.com")
+      await userEvent.click(document.getElementById("account-submit-email"))
+
+      await waitFor(() => {
+        expect(mockUserService.updatePublic).toHaveBeenCalledWith({
+          body: expect.objectContaining({ newEmail: "new.email@example.com" }),
+        })
+      })
+      await waitFor(() => {
+        expect(
+          screen.queryByText("Please provide an email before clearing your mobile number.")
+        ).not.toBeInTheDocument()
+      })
+    })
+
+    it("should show a phone validation alert when the API rejects the phone number", async () => {
+      mockUserService.updatePublic.mockRejectedValue({
+        response: { data: { message: ["phoneNumber must be a valid phone number"] } },
+      })
+      renderEditPage({}, true)
+
+      await waitFor(() => {
+        expect(document.getElementById("update-phone")).toBeInTheDocument()
+      })
+
+      await userEvent.type(getPhoneField(), "5555555555")
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      expect(await screen.findByText("Please enter a valid phone number")).toBeInTheDocument()
+      expect(consoleWarnSpy).toHaveBeenCalled()
+    })
+
+    it("should show a generic error alert when the phone update fails", async () => {
+      mockUserService.updatePublic.mockRejectedValue(new Error("Server error"))
+      renderEditPage({}, true)
+
+      await waitFor(() => {
+        expect(document.getElementById("update-phone")).toBeInTheDocument()
+      })
+
+      await userEvent.type(getPhoneField(), "5555555555")
+      await userEvent.click(document.getElementById("account-submit-phone"))
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(
+            /There was an error. Please try again, or contact support at [a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,} for help/
+          )
+        ).toBeInTheDocument()
+      })
+      expect(consoleWarnSpy).toHaveBeenCalled()
+    })
+
+    it("should allow removing the email when the user has a phone number", async () => {
+      mockUserService.updatePublic.mockResolvedValue({ ...user, phoneNumber: "(555) 555-5555" })
+      renderEditPage({ phoneNumber: "(555) 555-5555" }, true)
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("first.last@bloom.com")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(getEmailField())
+      await userEvent.click(document.getElementById("account-submit-email"))
+
+      await waitFor(() => {
+        expect(mockUserService.updatePublic).toHaveBeenCalledWith({
+          body: expect.objectContaining({ newEmail: "" }),
+        })
+      })
+      expect(
+        screen.queryByText("Please provide a mobile number before clearing your email.")
+      ).not.toBeInTheDocument()
+    })
+
+    it("should show an error on the email field when removing the email without a phone number", async () => {
+      renderEditPage({ phoneNumber: null }, true)
+
+      await waitFor(() => {
+        expect(screen.getByDisplayValue("first.last@bloom.com")).toBeInTheDocument()
+      })
+
+      await userEvent.clear(getEmailField())
+      await userEvent.click(document.getElementById("account-submit-email"))
+
+      await waitFor(() => {
+        expect(
+          screen.getByText("Please provide a mobile number before clearing your email.")
+        ).toBeInTheDocument()
+      })
+      expect(getEmailField()).toHaveAttribute("aria-invalid", "true")
+      expect(mockUserService.updatePublic).not.toHaveBeenCalled()
     })
   })
 

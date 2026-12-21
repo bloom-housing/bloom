@@ -13,7 +13,7 @@ import {
   tIfExists,
 } from "@bloom-housing/shared-helpers"
 import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
-import { t, AlertBox } from "@bloom-housing/ui-components"
+import { t, AlertBox, Field } from "@bloom-housing/ui-components"
 import { Button, Dialog, Heading } from "@bloom-housing/ui-seeds"
 import { CardSection } from "@bloom-housing/ui-seeds/src/blocks/Card"
 import accountCardStyles from "./account/account.module.scss"
@@ -22,6 +22,7 @@ import {
   createAccountPasswordFields,
   dobFields,
   emailFields,
+  publicPhoneFields,
 } from "../components/account/AccountFieldHelpers"
 import SignUpBenefits from "../components/account/SignUpBenefits"
 import SignUpBenefitsHeadingGroup from "../components/account/SignUpBenefitsHeadingGroup"
@@ -41,9 +42,10 @@ const CreateAccount = () => {
   const signUpCopy = process.env.showMandatedAccounts
   /* Form Handler */
   // eslint-disable-next-line @typescript-eslint/unbound-method
-  const { register, handleSubmit, errors, watch, clearErrors } = useForm()
+  const { control, register, handleSubmit, errors, watch, clearErrors, setError } = useForm()
   const [requestError, setRequestError] = useState<string>()
   const [openEmailModal, setOpenEmailModal] = useState<boolean>(false)
+  const [usePhoneNumber, setUsePhoneNumber] = useState<boolean>(false)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const language = router.locale
@@ -55,6 +57,11 @@ const CreateAccount = () => {
   const enablePublicTermsOfUse = featureFlags?.some(
     (flag) => flag.name === FeatureFlagEnum.enablePublicTermsOfUse
   )
+  const enableSmsAccounts = featureFlags?.some(
+    (flag) => flag.name === FeatureFlagEnum.enableSmsAccounts
+  )
+  const phoneEnabled = enableSmsAccounts && usePhoneNumber
+  const phoneNumber: string = watch("phoneNumber")
 
   const [openTermsModal, setOpenTermsModal] = useState<boolean>(false)
   const [isTermsLoading, setIsTermsLoading] = useState(false)
@@ -67,6 +74,12 @@ const CreateAccount = () => {
       status: UserStatus.NotLoggedIn,
     })
   }, [])
+
+  const onInvalid = (formErrors) => {
+    if (formErrors.email?.type === "emailOrPhone") {
+      setError("phoneNumber", { type: "emailOrPhone" })
+    }
+  }
 
   const onSubmit = async (data, isAcceptTerms) => {
     if (!isAcceptTerms && enablePublicTermsOfUse) {
@@ -157,7 +170,10 @@ const CreateAccount = () => {
                   {requestError}
                 </AlertBox>
               )}
-              <Form id="create-account" onSubmit={handleSubmit((data) => onSubmit(data, false))}>
+              <Form
+                id="create-account"
+                onSubmit={handleSubmit((data) => onSubmit(data, false), onInvalid)}
+              >
                 {tIfExists("account.create.initialDisclaimer") && (
                   <CardSection
                     divider={"inset"}
@@ -185,15 +201,41 @@ const CreateAccount = () => {
                   divider={"inset"}
                   className={accountCardStyles["account-card-settings-section"]}
                 >
-                  {emailFields(
-                    errors,
-                    register,
-                    null,
-                    clearErrors,
-                    process.env.showPwdless
-                      ? t("application.name.yourEmailAddressPwdlessHelper")
-                      : null
-                  )}
+                  <div className={styles["contact-section"]}>
+                    {emailFields(
+                      errors,
+                      register,
+                      null,
+                      clearErrors,
+                      process.env.showPwdless
+                        ? t("application.name.yourEmailAddressPwdlessHelper")
+                        : null,
+                      phoneEnabled ? phoneNumber ?? null : undefined,
+                      t("errors.emailOrPhoneRequired")
+                    )}
+                    {enableSmsAccounts && (
+                      <Field
+                        type="checkbox"
+                        id="usePhoneInstead"
+                        name="usePhoneInstead"
+                        label={t("account.useMobileNumberInstead")}
+                        onChange={() => {
+                          clearErrors(["email", "phoneNumber"])
+                          setUsePhoneNumber((prev) => !prev)
+                        }}
+                        dataTestId="use-phone-number-checkbox"
+                        className={styles["phone-number-checkbox"]}
+                      />
+                    )}
+                    {phoneEnabled &&
+                      publicPhoneFields(
+                        t("t.mobileNumber"),
+                        errors,
+                        control,
+                        null,
+                        t("errors.emailOrPhoneRequired")
+                      )}
+                  </div>
                 </CardSection>
                 <CardSection
                   divider={"inset"}

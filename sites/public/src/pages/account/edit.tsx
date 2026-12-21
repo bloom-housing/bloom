@@ -30,6 +30,8 @@ const Edit = (props: EditProps) => {
     FeatureFlagEnum.enableCustomListingNotifications
   )
 
+  const enableSMSAccounts = isFeatureFlagOn(props.jurisdiction, FeatureFlagEnum.enableSmsAccounts)
+
   return (
     <RequireLogin signInPath="/sign-in" signInMessage={t("t.loginIsRequired")}>
       <ApplicationTimeout />
@@ -44,7 +46,11 @@ const Edit = (props: EditProps) => {
               tabs={getAccountSettingsTabs(SettingsIndexEnum.profile)}
               styles={{ parentStyles: styles["settings-page-view"] }}
             >
-              <EditAccountView agencies={props.agencies} tabbedView={enableNotificationSettings} />
+              <EditAccountView
+                agencies={props.agencies}
+                tabbedView={enableNotificationSettings}
+                enableSms={enableSMSAccounts}
+              />
             </TabView>
           </MaxWidthLayout>
         </section>
