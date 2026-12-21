@@ -12,7 +12,6 @@ import {
 } from "@bloom-housing/shared-helpers"
 import { UserStatus } from "../../../lib/constants"
 import Layout from "../../../layouts/application"
-import { ListingView } from "../../../components/listing/ListingView"
 import { ErrorPage } from "../../_error"
 import dayjs from "dayjs"
 import { fetchSharedPageProps } from "../../../lib/hooks"
@@ -82,11 +81,7 @@ export default function ListingPage(props: ListingProps) {
 
   return (
     <Layout pageTitle={listing.name} metaImage={metaImage} metaDescription={metaDescription}>
-      {process.env.showNewSeedsDesigns ? (
-        <ListingViewSeeds listing={listing} profile={profile} jurisdiction={props.jurisdiction} />
-      ) : (
-        <ListingView listing={listing} jurisdiction={props.jurisdiction} />
-      )}
+      <ListingViewSeeds listing={listing} profile={profile} jurisdiction={props.jurisdiction} />
     </Layout>
   )
 }

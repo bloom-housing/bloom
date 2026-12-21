@@ -3,9 +3,7 @@ import { screen } from "@testing-library/react"
 import { JurisdictionContentFields } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { mockNextRouter, render } from "../../testUtils"
 import DisclaimerSeeds from "../../../src/components/content-pages/DisclaimerSeeds"
-import DisclaimerDeprecated from "../../../src/components/content-pages/DisclaimerDeprecated"
 import PrivacySeeds from "../../../src/components/content-pages/PrivacySeeds"
-import PrivacyDeprecated from "../../../src/components/content-pages/PrivacyDeprecated"
 import { JurisdictionContentContext } from "../../../src/lib/JurisdictionContentContext"
 
 beforeAll(() => mockNextRouter())
@@ -29,9 +27,7 @@ const headings = (container: HTMLElement) => container.querySelectorAll("h2, h3,
 
 describe.each([
   ["DisclaimerSeeds", DisclaimerSeeds, "disclaimerHtml"],
-  ["DisclaimerDeprecated", DisclaimerDeprecated, "disclaimerHtml"],
   ["PrivacySeeds", PrivacySeeds, "privacyHtml"],
-  ["PrivacyDeprecated", PrivacyDeprecated, "privacyHtml"],
 ])("%s", (_name, Component, field) => {
   it("renders the jurisdiction's text in place of the bundled page", () => {
     const { container } = renderWith(Component, stored({ [field]: "<p>Our own policy</p>" }))

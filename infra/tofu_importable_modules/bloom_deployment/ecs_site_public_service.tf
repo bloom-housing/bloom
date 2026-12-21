@@ -14,7 +14,6 @@ locals {
     SHOW_PUBLIC_LOTTERY           = "TRUE"
     SHOW_MANDATED_ACCOUNTS        = "FALSE"
     SHOW_PWDLESS                  = "FALSE"
-    SHOW_NEW_SEEDS_DESIGNS        = "TRUE"
     NON_PROD_BANNER               = "FALSE"
   }
 }

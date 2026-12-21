@@ -3,7 +3,6 @@ import { t } from "@bloom-housing/ui-components"
 import { PageView, pushGtmEvent, AuthContext } from "@bloom-housing/shared-helpers"
 import Layout from "../layouts/application"
 import { ContentError } from "../components/page/ContentError"
-import { ContentErrorDeprecated } from "../components/page/ContentErrorDeprecated"
 import { UserStatus } from "../lib/constants"
 import { sharedGetStaticProps } from "../lib/sharedPageProps"
 
@@ -25,7 +24,7 @@ const ServerErrorPage = () => {
       pageTitle={t("errors.somethingWentWrong")}
       metaDescription={t("pageDescription.default")}
     >
-      {process.env.showNewSeedsDesigns ? <ContentError /> : <ContentErrorDeprecated />}
+      <ContentError />
     </Layout>
   )
 }

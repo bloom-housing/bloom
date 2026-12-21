@@ -11,19 +11,12 @@ import {
   isFiltered,
 } from "../components/browse/FilterDrawerHelpers"
 import { ListingBrowse, TabsIndexEnum } from "../components/browse/ListingBrowse"
-import { ListingBrowseDeprecated } from "../components/browse/ListingBrowseDeprecated"
 import { isFeatureFlagOn } from "../lib/helpers"
-import {
-  fetchClosedListings,
-  fetchMultiselectProgramData,
-  fetchOpenListings,
-  fetchSharedPageProps,
-} from "../lib/hooks"
+import { fetchMultiselectProgramData, fetchOpenListings, fetchSharedPageProps } from "../lib/hooks"
 import { ListingMap } from "../components/browse/map/ListingMap"
 
 export interface ListingsProps {
   openListings: Listing[]
-  closedListings: Listing[]
   paginationData: {
     currentPage: number
     itemCount: number
@@ -40,29 +33,22 @@ export default function ListingsPage(props: ListingsProps) {
   const enableMap = isFeatureFlagOn(props.jurisdiction, FeatureFlagEnum.enableListingMap)
   return (
     <>
-      {process.env.showNewSeedsDesigns ? (
-        enableMap ? (
-          <ListingMap
-            listings={props.openListings}
-            jurisdiction={props.jurisdiction}
-            multiselectData={props.multiselectData}
-            paginationData={props.paginationData}
-            areFiltersActive={props.areFiltersActive}
-          />
-        ) : (
-          <ListingBrowse
-            listings={props.openListings}
-            tab={TabsIndexEnum.open}
-            jurisdiction={props.jurisdiction}
-            multiselectData={props.multiselectData}
-            paginationData={props.paginationData}
-            areFiltersActive={props.areFiltersActive}
-          />
-        )
+      {enableMap ? (
+        <ListingMap
+          listings={props.openListings}
+          jurisdiction={props.jurisdiction}
+          multiselectData={props.multiselectData}
+          paginationData={props.paginationData}
+          areFiltersActive={props.areFiltersActive}
+        />
       ) : (
-        <ListingBrowseDeprecated
-          openListings={props.openListings}
-          closedListings={props.closedListings}
+        <ListingBrowse
+          listings={props.openListings}
+          tab={TabsIndexEnum.open}
+          jurisdiction={props.jurisdiction}
+          multiselectData={props.multiselectData}
+          paginationData={props.paginationData}
+          areFiltersActive={props.areFiltersActive}
         />
       )}
     </>
@@ -72,15 +58,13 @@ export default function ListingsPage(props: ListingsProps) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function getServerSideProps(context: { req: any; query: any; locale?: string }) {
   let openListings
-  let closedListings
   let areFiltersActive = false
-  const isUsingNewSeedsDesign = Boolean(process.env.showNewSeedsDesigns)
 
   const shared = await fetchSharedPageProps(context.locale, context.req)
   const enableMap = isFeatureFlagOn(shared.jurisdiction, FeatureFlagEnum.enableListingMap)
 
   // Map mode fetches listings client-side, so we keep SSR props minimal to avoid large page-data payloads
-  if (process.env.showNewSeedsDesigns && enableMap) {
+  if (enableMap) {
     const multiselectData = isFeatureFlagOn(
       shared.jurisdiction,
       FeatureFlagEnum.swapCommunityTypeWithPrograms
@@ -91,7 +75,6 @@ export async function getServerSideProps(context: { req: any; query: any; locale
     return {
       props: {
         openListings: [],
-        closedListings: [],
         paginationData: null,
         ...shared,
         multiselectData: multiselectData,
@@ -107,9 +90,6 @@ export async function getServerSideProps(context: { req: any; query: any; locale
     areFiltersActive = true
   } else {
     openListings = await fetchOpenListings(context.req, Number(context.query.page) || 1)
-    if (!isUsingNewSeedsDesign) {
-      closedListings = await fetchClosedListings(context.req, Number(context.query.page) || 1)
-    }
   }
   const multiselectData = isFeatureFlagOn(
     shared.jurisdiction,
@@ -121,7 +101,6 @@ export async function getServerSideProps(context: { req: any; query: any; locale
   return {
     props: {
       openListings: openListings?.items || [],
-      closedListings: closedListings?.items || [],
       paginationData: openListings?.items?.length ? openListings.meta : null,
       ...shared,
       multiselectData: multiselectData,

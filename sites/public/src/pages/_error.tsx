@@ -1,7 +1,6 @@
 import React, { useEffect, useContext } from "react"
 import { PageView, pushGtmEvent, AuthContext } from "@bloom-housing/shared-helpers"
 import { ContentError } from "../components/page/ContentError"
-import { ContentErrorDeprecated } from "../components/page/ContentErrorDeprecated"
 import { UserStatus } from "../lib/constants"
 
 const ErrorPage = () => {
@@ -15,7 +14,7 @@ const ErrorPage = () => {
     })
   }, [profile])
 
-  return <>{process.env.showNewSeedsDesigns ? <ContentError /> : <ContentErrorDeprecated />}</>
+  return <ContentError />
 }
 
 export { ErrorPage as default, ErrorPage }

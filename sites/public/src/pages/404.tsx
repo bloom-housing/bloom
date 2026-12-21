@@ -3,7 +3,6 @@ import { t } from "@bloom-housing/ui-components"
 import { PageView, pushGtmEvent, AuthContext } from "@bloom-housing/shared-helpers"
 import Layout from "../layouts/application"
 import { Content404 } from "../components/page/Content404"
-import { Content404Deprecated } from "../components/page/Content404Deprecated"
 import { UserStatus } from "../lib/constants"
 import { sharedGetStaticProps } from "../lib/sharedPageProps"
 
@@ -20,7 +19,7 @@ const ErrorPage = () => {
 
   return (
     <Layout pageTitle={t("errors.notFound.title")} metaDescription={t("pageDescription.notFound")}>
-      {process.env.showNewSeedsDesigns ? <Content404 /> : <Content404Deprecated />}
+      <Content404 />
     </Layout>
   )
 }

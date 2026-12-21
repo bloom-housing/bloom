@@ -58,7 +58,6 @@ module.exports = withBundleAnalyzer({
       : "30",
     cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
     showPublicLottery: process.env.SHOW_PUBLIC_LOTTERY === "TRUE" ? "TRUE" : "",
-    showNewSeedsDesigns: process.env.SHOW_NEW_SEEDS_DESIGNS === "TRUE" ? "TRUE" : "",
     showMandatedAccounts: process.env.SHOW_MANDATED_ACCOUNTS === "TRUE" ? "TRUE" : "",
     showPwdless: process.env.SHOW_PWDLESS === "TRUE" ? "TRUE" : "",
     maintenanceWindow: process.env.MAINTENANCE_WINDOW,

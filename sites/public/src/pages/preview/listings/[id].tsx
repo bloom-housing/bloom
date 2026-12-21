@@ -5,7 +5,6 @@ import { AuthContext, imageUrlFromListing } from "@bloom-housing/shared-helpers"
 
 import Layout from "../../../layouts/application"
 import { ListingViewSeeds } from "../../../components/listing/ListingViewSeeds"
-import { ListingView } from "../../../components/listing/ListingView"
 import { fetchSharedPageProps } from "../../../lib/hooks"
 import { Jurisdiction, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { Alert } from "@bloom-housing/ui-seeds"
@@ -33,16 +32,12 @@ export default function ListingPage(props: ListingProps) {
       <Alert variant="alert-inverse" fullwidth className="fullscreen-alert">
         {t("listings.listingPreviewOnly")}
       </Alert>
-      {process.env.showNewSeedsDesigns ? (
-        <ListingViewSeeds
-          listing={listing}
-          preview={true}
-          profile={profile}
-          jurisdiction={props.jurisdiction}
-        />
-      ) : (
-        <ListingView listing={listing} preview={true} jurisdiction={props.jurisdiction} />
-      )}
+      <ListingViewSeeds
+        listing={listing}
+        preview={true}
+        profile={profile}
+        jurisdiction={props.jurisdiction}
+      />
     </Layout>
   )
 }

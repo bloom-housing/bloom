@@ -5,17 +5,9 @@ import timezone from "dayjs/plugin/timezone"
 import { useRouter } from "next/router"
 import InfoIcon from "@heroicons/react/20/solid/InformationCircleIcon"
 import LockClosedIcon from "@heroicons/react/20/solid/LockClosedIcon"
+import { t, ApplicationStatusType, StatusBarType } from "@bloom-housing/ui-components"
 import {
-  t,
-  ListingCard as UICListingCard,
-  ApplicationStatusType,
-  StatusBarType,
-  AppearanceStyleType,
-} from "@bloom-housing/ui-components"
-import {
-  imageUrlFromListing,
   getSummariesTable,
-  IMAGE_FALLBACK_URL,
   cleanMultiselectString,
   getStackedSummariesTable,
   ResponseException,
@@ -90,11 +82,6 @@ export const openInFuture = (listing: Listing) => {
 
 export const scheduledApplicationOpenInFuture = (listing: Listing): boolean => {
   return !!listing.scheduledApplicationOpenAt && dayjs() < dayjs(listing.scheduledApplicationOpenAt)
-}
-
-const getListingCardSubtitle = (address: Address) => {
-  const { street, city, state, zipCode } = address || {}
-  return address ? `${street}, ${city} ${state}, ${zipCode}` : null
 }
 
 export const getListingTableData = (
@@ -374,78 +361,6 @@ export const getApplicationSeason = (
     label = label.concat(` ${marketingYear}`)
   }
   return marketingSeason || marketingYear || marketingMonth ? label : null
-}
-
-export const getListings = (listings) => {
-  const unitSummariesHeaders = {
-    unitType: "t.unitType",
-    minimumIncome: "t.minimumIncome",
-    rent: "t.rent",
-  }
-
-  const generateTableSubHeader = (listing) => {
-    if (
-      listing.reviewOrderType !== ReviewOrderTypeEnum.waitlist &&
-      listing.reviewOrderType !== ReviewOrderTypeEnum.waitlistLottery
-    ) {
-      return {
-        content: t("listings.availableUnits"),
-        styleType: AppearanceStyleType.success,
-        isPillType: true,
-      }
-    } else if (
-      listing.reviewOrderType === ReviewOrderTypeEnum.waitlist ||
-      listing.reviewOrderType === ReviewOrderTypeEnum.waitlistLottery
-    ) {
-      return {
-        content: t("listings.waitlist.open"),
-        styleType: AppearanceStyleType.primary,
-        isPillType: true,
-      }
-    }
-    return null
-  }
-  return listings.map((listing: Listing, index) => {
-    return (
-      <UICListingCard
-        key={index}
-        imageCardProps={{
-          imageUrl: imageUrlFromListing(listing, parseInt(process.env.listingPhotoSize))[0],
-          tags: listing.reservedCommunityTypes
-            ? [
-                {
-                  text: t(`listings.reservedCommunityTypes.${listing.reservedCommunityTypes.name}`),
-                },
-              ]
-            : undefined,
-          statuses: [getListingApplicationStatus(listing)],
-          description: listing.name,
-          fallbackImageUrl: IMAGE_FALLBACK_URL,
-        }}
-        tableProps={{
-          headers: unitSummariesHeaders,
-          data: getListingTableData(listing.unitsSummarized, listing.reviewOrderType),
-          responsiveCollapse: true,
-          cellClassName: "px-5 py-3",
-        }}
-        footerButtons={[
-          {
-            text: t("t.seeDetails"),
-            href: `/listing/${listing.id}/${listing.urlSlug}`,
-            ariaHidden: true,
-          },
-        ]}
-        contentProps={{
-          contentHeader: {
-            content: listing.name,
-            href: `/listing/${listing.id}/${listing.urlSlug}`,
-          },
-          contentSubheader: { content: getListingCardSubtitle(listing.listingsBuildingAddress) },
-          tableHeader: generateTableSubHeader(listing),
-        }}
-      />
-    )
-  })
 }
 
 export const getMapListings = (listings: Listing[]) => {
