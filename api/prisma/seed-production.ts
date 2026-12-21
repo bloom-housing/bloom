@@ -19,6 +19,8 @@ export type ProductionSeedOptions = {
   emailFromAddress?: string;
   featureFlags?: string[];
   adminEmail?: string;
+  // Used only when the admin is created; see ensureAdmin.
+  adminPassword?: string;
 };
 
 // Sets up a real jurisdiction: the lookup tables every jurisdiction needs, the jurisdiction itself
@@ -93,15 +95,23 @@ export const productionSeed = async (
   }
 
   if (options.adminEmail) {
-    await ensureAdmin(prisma, options.adminEmail, jurisdiction.id);
+    await ensureAdmin(
+      prisma,
+      options.adminEmail,
+      options.adminPassword,
+      jurisdiction.id,
+    );
   }
 };
 
-// The admin gets a random password nobody knows. They sign in by using "Forgot password" on the
-// partners site, so no password ever passes through config or logs.
+// The admin's password is DBSEED_ADMIN_PASSWORD (from Secrets Manager in a deployment). Without one
+// they get a random password nobody knows, and set their own with "Forgot password" on the partners
+// site. The password is only set when the admin is created: a re-run never resets a password the
+// admin has since changed, even if the secret has changed.
 const ensureAdmin = async (
   prisma: PrismaClient,
   email: string,
+  password: string | undefined,
   jurisdictionId: string,
 ) => {
   const existing = await prisma.userAccounts.findUnique({
@@ -112,7 +122,9 @@ const ensureAdmin = async (
       where: { id: existing.id },
       data: { jurisdictions: { connect: { id: jurisdictionId } } },
     });
-    console.log(`Admin ${email} already exists, added to the jurisdiction.`);
+    console.log(
+      `Admin ${email} already exists, added to the jurisdiction. Their password was not changed.`,
+    );
     return;
   }
   await prisma.userAccounts.create({
@@ -124,10 +136,12 @@ const ensureAdmin = async (
       middleName: '',
       confirmedAt: new Date(),
       jurisdictionIds: [jurisdictionId],
-      password: `${randomBytes(24).toString('base64url')}aA1!`,
+      password: password ?? `${randomBytes(24).toString('base64url')}aA1!`,
     }),
   });
   console.log(
-    `Created admin ${email}. Use "Forgot password" on the partners site to set a password.`,
+    password
+      ? `Created admin ${email} with the password from DBSEED_ADMIN_PASSWORD.`
+      : `Created admin ${email}. Use "Forgot password" on the partners site to set a password.`,
   );
 };

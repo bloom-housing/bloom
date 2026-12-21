@@ -1,5 +1,6 @@
 import { LanguagesEnum } from '@prisma/client';
 import { FeatureFlagEnum } from '../src/enums/feature-flags/feature-flags-enum';
+import { passwordRegex } from '../src/utilities/password-regex';
 
 export const seedEnvironments = [
   'production',
@@ -26,6 +27,7 @@ export type SeedConfig = {
   emailFromAddress?: string;
   featureFlags?: string[];
   adminEmail?: string;
+  adminPassword?: string;
 };
 
 const blankToUndefined = (value?: string) =>
@@ -103,7 +105,21 @@ export const readSeedConfig = (
     emailFromAddress: blankToUndefined(env.DBSEED_EMAIL_FROM_ADDRESS),
     featureFlags,
     adminEmail: blankToUndefined(env.DBSEED_ADMIN_EMAIL),
+    // Not trimmed: spaces may be part of the password.
+    adminPassword: env.DBSEED_ADMIN_PASSWORD || undefined,
   };
+
+  // The messages never include the password, since they end up in the task's logs.
+  if (config.adminPassword && !config.adminEmail) {
+    throw new Error(
+      'DBSEED_ADMIN_PASSWORD is set but DBSEED_ADMIN_EMAIL is not, so there is no admin to give it to.',
+    );
+  }
+  if (config.adminPassword && !passwordRegex.test(config.adminPassword)) {
+    throw new Error(
+      'DBSEED_ADMIN_PASSWORD does not meet the password rules: at least 12 characters with an uppercase letter, a lowercase letter, a number and one of #?!@$%^&*-.',
+    );
+  }
 
   if (environment === 'production' && !config.jurisdictionName) {
     throw new Error(

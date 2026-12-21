@@ -37,6 +37,7 @@ async function main() {
         emailFromAddress: config.emailFromAddress,
         featureFlags: config.featureFlags,
         adminEmail: config.adminEmail,
+        adminPassword: config.adminPassword,
       });
       break;
     case 'staging':

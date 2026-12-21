@@ -106,4 +106,50 @@ describe('readSeedConfig', () => {
       ),
     ).toThrow(/notAFlag/);
   });
+
+  describe('DBSEED_ADMIN_PASSWORD', () => {
+    const base = {
+      DBSEED_ENVIRONMENT_TYPE: 'production',
+      DBSEED_JURISDICTION_NAME: 'Test West',
+      DBSEED_ADMIN_EMAIL: 'admin@example.org',
+    };
+
+    it('passes a valid password through untrimmed', () => {
+      expect(
+        readSeedConfig({ ...base, DBSEED_ADMIN_PASSWORD: ' Abcdefgh123! ' }, {})
+          .adminPassword,
+      ).toBe(' Abcdefgh123! ');
+    });
+
+    it('treats an empty password as unset', () => {
+      expect(
+        readSeedConfig({ ...base, DBSEED_ADMIN_PASSWORD: '' }, {})
+          .adminPassword,
+      ).toBeUndefined();
+    });
+
+    it('rejects a password that breaks the rules without logging it', () => {
+      let message = '';
+      try {
+        readSeedConfig({ ...base, DBSEED_ADMIN_PASSWORD: 'tooweak' }, {});
+      } catch (e) {
+        message = e.message;
+      }
+      expect(message).toMatch(/password rules/);
+      expect(message).not.toContain('tooweak');
+    });
+
+    it('requires an admin email', () => {
+      expect(() =>
+        readSeedConfig(
+          {
+            ...base,
+            DBSEED_ADMIN_EMAIL: '',
+            DBSEED_ADMIN_PASSWORD: 'Abcdefgh123!',
+          },
+          {},
+        ),
+      ).toThrow(/DBSEED_ADMIN_EMAIL/);
+    });
+  });
 });

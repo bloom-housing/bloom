@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { productionSeed } from '../../../prisma/seed-production';
+import { passwordToHash } from '../../../src/utilities/password-helpers';
 
 jest.mock('../../../src/utilities/password-helpers', () => ({
   passwordToHash: jest.fn().mockResolvedValue('hash'),
@@ -105,5 +106,28 @@ describe('productionSeed', () => {
         jurisdictionName: ' ',
       }),
     ).rejects.toThrow(/DBSEED_JURISDICTION_NAME/);
+  });
+
+  it('creates the admin with DBSEED_ADMIN_PASSWORD when given', async () => {
+    const prisma = mockPrisma({});
+    await productionSeed(prisma as unknown as PrismaClient, {
+      jurisdictionName: 'Test West',
+      adminEmail: 'admin@west.example.org',
+      adminPassword: 'Abcdefgh123!',
+    });
+    expect(passwordToHash).toHaveBeenCalledWith('Abcdefgh123!');
+    expect(prisma.userAccounts.create).toHaveBeenCalled();
+  });
+
+  it('does not reset an existing admin password', async () => {
+    const prisma = mockPrisma({ user: { id: 'user' } });
+    await productionSeed(prisma as unknown as PrismaClient, {
+      jurisdictionName: 'Test West',
+      adminEmail: 'admin@west.example.org',
+      adminPassword: 'Abcdefgh123!',
+    });
+    const update = prisma.userAccounts.update.mock.calls[0][0];
+    expect(update.data).not.toHaveProperty('passwordHash');
+    expect(prisma.userAccounts.create).not.toHaveBeenCalled();
   });
 });
