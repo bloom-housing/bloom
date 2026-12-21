@@ -12,7 +12,7 @@ import { AuthContext } from "@bloom-housing/shared-helpers"
 describe("<ListingViewSeeds>", () => {
   it("shows error state if listing is null", () => {
     const view = render(<ListingViewSeeds listing={null} jurisdiction={jurisdiction} />)
-    expect(view.getByText("Page not found")).toBeDefined()
+    expect(view.getByText("Oops! Looks like something went wrong.")).toBeDefined()
     expect(view.queryByText(listing.name)).toBeNull()
   })
 

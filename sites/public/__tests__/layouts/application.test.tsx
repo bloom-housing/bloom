@@ -16,10 +16,7 @@ const renderLayout = (brand: BrandDTO | null) =>
 describe("<Layout>", () => {
   beforeEach(() => {
     mockNextRouter()
-    process.env.showNewSeedsDesigns = "TRUE"
   })
-
-  afterAll(() => delete process.env.showNewSeedsDesigns)
 
   it("puts the stored logo in the header", () => {
     const { container } = renderLayout({

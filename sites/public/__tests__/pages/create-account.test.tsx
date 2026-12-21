@@ -112,9 +112,9 @@ describe("Create Account Page", () => {
       screen.getByRole("heading", { level: 2, name: /already have an account\?/i })
     ).toBeInTheDocument()
 
-    const signInLink = screen.getByText(/sign in/i, { selector: "a" })
-    expect(signInLink).toBeInTheDocument()
-    expect(signInLink).toHaveAttribute("href", "/sign-in")
+    const signInLinks = screen.getAllByText(/sign in/i, { selector: "a" })
+    expect(signInLinks.length).toBeGreaterThan(0)
+    signInLinks.forEach((link) => expect(link).toHaveAttribute("href", "/sign-in"))
   })
 
   describe("Field validation errors", () => {

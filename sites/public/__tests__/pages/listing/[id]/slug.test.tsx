@@ -25,27 +25,14 @@ function renderListingPage(listingProp: Listing, jurisdictionProp: Jurisdiction)
 describe("ListingPage - [id]/[slug]", () => {
   it("should render error page when listing has no data", () => {
     renderListingPage(undefined, jurisdiction)
-    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Oops! Looks like something went wrong." })
+    ).toBeInTheDocument()
   })
 
-  it("should render ListingView when showNewSeedsDesigns is not set", () => {
-    const originalEnv = process.env.showNewSeedsDesigns
-    delete process.env.showNewSeedsDesigns
-
+  it("should render the listing", () => {
     renderListingPage(listing, jurisdiction)
 
     expect(screen.getByRole("heading", { level: 1, name: listing.name })).toBeInTheDocument()
-
-    process.env.showNewSeedsDesigns = originalEnv
-  })
-
-  it("should render ListingViewSeeds when showNewSeedsDesigns is set", () => {
-    const originalEnv = process.env.showNewSeedsDesigns
-    process.env.showNewSeedsDesigns = "true"
-
-    renderListingPage(listing, jurisdiction)
-
-    expect(screen.getByRole("heading", { level: 1, name: listing.name })).toBeInTheDocument()
-    process.env.showNewSeedsDesigns = originalEnv
   })
 })

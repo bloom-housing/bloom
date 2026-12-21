@@ -1,6 +1,6 @@
 import React from "react"
 import { useRouter } from "next/router"
-import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
+import { FeatureFlagEnum, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import {
   decodeQueryToFilterData,
   encodeFilterDataToBackendFilters,
@@ -15,7 +15,9 @@ import {
 } from "../lib/hooks"
 import { ListingsProps } from "./listings"
 
-export default function ListingsPageClosed(props: ListingsProps) {
+type ListingsClosedProps = Omit<ListingsProps, "openListings"> & { closedListings: Listing[] }
+
+export default function ListingsPageClosed(props: ListingsClosedProps) {
   const router = useRouter()
 
   return (

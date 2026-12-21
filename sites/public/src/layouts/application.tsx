@@ -4,8 +4,8 @@ import { NextRouter, useRouter } from "next/router"
 import Markdown from "markdown-to-jsx"
 import Head from "next/head"
 import HomeIcon from "@heroicons/react/24/solid/HomeIcon"
-import { Message, Toast, Icon } from "@bloom-housing/ui-seeds"
-import { MenuLink, t, SiteHeader as UICSiteHeader } from "@bloom-housing/ui-components"
+import { Toast, Icon } from "@bloom-housing/ui-seeds"
+import { t } from "@bloom-housing/ui-components"
 import { CommonMessageVariant } from "@bloom-housing/ui-seeds/src/blocks/shared/CommonMessage"
 import { AuthContext, MessageContext } from "@bloom-housing/shared-helpers"
 import { useBrand } from "../lib/BrandContext"
@@ -16,7 +16,6 @@ import {
   User,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ToastProps } from "@bloom-housing/ui-seeds/src/blocks/Toast"
-import styles from "./application.module.scss"
 import CustomSiteFooter from "../components/shared/CustomSiteFooter"
 import { HeaderLink, SiteHeader } from "../patterns/SiteHeader"
 import { useJurisdictionFeatureFlags } from "../lib/JurisdictionFeatureFlagsContext"
@@ -32,108 +31,6 @@ const isMessageActive = (windowEnv: string) => {
     isActive = now > startWindow && now < endWindow
   }
   return isActive
-}
-
-const getSiteHeaderDeprecated = (
-  router: NextRouter,
-  profile: User,
-  signOut: () => Promise<void>,
-  addToast: (message: string, props: ToastProps) => void,
-  languages: {
-    prefix: string
-    label: string
-  }[],
-  showGenericSiteMessage: boolean,
-  showMaintenanceMessage: boolean
-) => {
-  const menuLinks: MenuLink[] = [
-    {
-      title: t("nav.listings"),
-      href: "/listings",
-    },
-  ]
-  if (process.env.housingCounselorServiceUrl) {
-    menuLinks.push({
-      title: t("pageTitle.getAssistance"),
-      href: process.env.housingCounselorServiceUrl,
-    })
-  }
-  if (profile) {
-    menuLinks.push({
-      title: t("nav.myAccount"),
-      subMenuLinks: [
-        {
-          title: t("nav.myDashboard"),
-          href: "/account/dashboard",
-        },
-        {
-          title: t("account.myApplications"),
-          href: "/account/applications",
-        },
-        {
-          title: t("account.accountSettings"),
-          href: "/account/edit",
-        },
-        {
-          title: t("nav.signOut"),
-          onClick: () => {
-            const signOutFxn = async () => {
-              await router.push("/sign-in")
-              await signOut()
-              addToast(t(`authentication.signOut.success`), { variant: "primary" })
-            }
-            void signOutFxn()
-          },
-        },
-      ],
-    })
-  } else {
-    menuLinks.push({
-      title: t("nav.signIn"),
-      href: "/sign-in",
-    })
-  }
-
-  return (
-    <>
-      {showMaintenanceMessage && (
-        <div className={`${styles["site-banner-container"]} ${styles["site-banner-alert-bg"]}`}>
-          <Message className={styles["site-alert-banner-content"]} variant={"alert"}>
-            <Markdown>{t("alert.maintenance")}</Markdown>
-          </Message>
-        </div>
-      )}
-      {showGenericSiteMessage && (
-        <div className={`${styles["site-banner-container"]} ${styles["site-banner-primary-bg"]}`}>
-          <Message className={styles["site-alert-banner-content"]} variant={"primary"}>
-            <Markdown>{t("siteMessage.generic")}</Markdown>
-          </Message>
-        </div>
-      )}
-      <UICSiteHeader
-        logoSrc="/images/logo_glyph.svg"
-        homeURL="/"
-        notice={
-          <a href="/" target="_blank" className={"cursor-pointer"}>
-            {t("nav.getFeedback")}
-          </a>
-        }
-        mainContentId="main-content"
-        title={t("nav.siteTitle")}
-        languages={languages?.map((lang) => {
-          return {
-            label: lang.label,
-            onClick: () =>
-              void router.push(router.asPath, router.asPath, { locale: lang.prefix || "en" }),
-            active: t("config.routePrefix") === lang.prefix,
-          }
-        })}
-        menuLinks={menuLinks}
-        logoWidth={"base"}
-        strings={{ skipToMainContent: t("t.skipToMainContent") }}
-      />
-    </>
-  )
 }
 
 const getHeaderLinks = (
@@ -276,65 +173,53 @@ const Layout = (props: LayoutProps) => {
       </Head>
       <div className="site-wrapper">
         <div className="site-content">
-          {process.env.showNewSeedsDesigns ? (
-            <SiteHeader
-              title={t("nav.siteTitle")}
-              languageDropdown={true}
-              languages={languages?.map((lang) => {
-                return {
-                  label: lang.label,
-                  onClick: () =>
-                    void router.push(router.asPath, router.asPath, { locale: lang.prefix || "en" }),
-                  active: t("config.routePrefix") === lang.prefix,
-                }
-              })}
-              links={getHeaderLinks(
-                router,
-                profile,
-                signOut,
-                addToast,
-                {
-                  applications: showApplications,
-                  favorites: showFavorites,
-                },
-                featureFlags
-              )}
-              titleLink={"/"}
-              logo={headerLogo(brand)}
-              mainContentId="main-content"
-              showMessageBar={false}
-              banners={[
-                ...(process.env.nonProdBanner
-                  ? [
-                      {
-                        text: <Markdown>{t("t.nonProdBanner")}</Markdown>,
-                        variant: "alert" as CommonMessageVariant,
-                        background: "var(--seeds-color-alert-light)",
-                      },
-                    ]
-                  : []),
-                ...(isMessageActive(process.env.maintenanceWindow)
-                  ? [
-                      {
-                        text: <Markdown>{t("alert.maintenance")}</Markdown>,
-                        variant: "warn" as CommonMessageVariant,
-                        background: "var(--seeds-color-warn-light)",
-                      },
-                    ]
-                  : []),
-              ]}
-            />
-          ) : (
-            getSiteHeaderDeprecated(
+          <SiteHeader
+            title={t("nav.siteTitle")}
+            languageDropdown={true}
+            languages={languages?.map((lang) => {
+              return {
+                label: lang.label,
+                onClick: () =>
+                  void router.push(router.asPath, router.asPath, { locale: lang.prefix || "en" }),
+                active: t("config.routePrefix") === lang.prefix,
+              }
+            })}
+            links={getHeaderLinks(
               router,
               profile,
               signOut,
               addToast,
-              languages,
-              isMessageActive(process.env.siteMessageWindow),
-              isMessageActive(process.env.maintenanceWindow)
-            )
-          )}
+              {
+                applications: showApplications,
+                favorites: showFavorites,
+              },
+              featureFlags
+            )}
+            titleLink={"/"}
+            logo={headerLogo(brand)}
+            mainContentId="main-content"
+            showMessageBar={false}
+            banners={[
+              ...(process.env.nonProdBanner
+                ? [
+                    {
+                      text: <Markdown>{t("t.nonProdBanner")}</Markdown>,
+                      variant: "alert" as CommonMessageVariant,
+                      background: "var(--seeds-color-alert-light)",
+                    },
+                  ]
+                : []),
+              ...(isMessageActive(process.env.maintenanceWindow)
+                ? [
+                    {
+                      text: <Markdown>{t("alert.maintenance")}</Markdown>,
+                      variant: "warn" as CommonMessageVariant,
+                      background: "var(--seeds-color-warn-light)",
+                    },
+                  ]
+                : []),
+            ]}
+          />
           <div
             id="main-content"
             tabIndex={-1}

@@ -16,24 +16,8 @@ Cypress.Commands.add("signIn", (email, password) => {
 
 Cypress.Commands.add("signOut", () => {
   // TODO: once the favorites feature is being tested, this is Sign out-4:
-  cy.env(["showSeedsDesign"]).then(({ showSeedsDesign }) => {
-    if (showSeedsDesign) {
-      cy.get(`[data-testid="My account"]`).trigger("click")
-      cy.contains("button", "Sign out", { timeout: 10000 }).click({ force: true })
-    } else {
-      // data-testid for SiteHeader in this path is set in ui-components
-      // See https://github.com/bloom-housing/ui-components/blob/c35c094554e8199f202d67a405272035189060ec/src/headers/SiteHeader.tsx#L175
-      // Use keypress instead of mouseover: the span's onKeyPress(Enter) sets activeMenu state
-      // and there's no keyboard-based close mechanism, keeping the dropdown open reliably.
-      cy.get(`[data-testid="My account-2"]`).trigger("keypress", {
-        key: "Enter",
-        keyCode: 13,
-        charCode: 13,
-        which: 13,
-      })
-      cy.contains("button", "Sign out", { timeout: 10000 }).click({ force: true })
-    }
-  })
+  cy.get(`[data-testid="My account"]`).trigger("click")
+  cy.contains("button", "Sign out", { timeout: 10000 }).click({ force: true })
 })
 
 Cypress.Commands.add("goNext", () => {
@@ -82,13 +66,7 @@ Cypress.Commands.add("checkErrorMessages", (command) => {
 Cypress.Commands.add("beginApplicationRejectAutofill", (listingName) => {
   cy.visit("/listings")
 
-  cy.env(["showSeedsDesign"]).then(({ showSeedsDesign }) => {
-    if (showSeedsDesign) {
-      cy.getByID("listing-seeds-link").contains(listingName).parent().click()
-    } else {
-      cy.get(".is-card-link").contains(listingName).parent().click()
-    }
-  })
+  cy.getByID("listing-seeds-link").contains(listingName).parent().click()
   cy.getByID("listing-view-apply-button").eq(1).click()
   cy.getByID("app-choose-language-sign-in-button").click()
   cy.get("[data-testid=sign-in-email-field]").type("admin@example.com")
@@ -111,13 +89,7 @@ Cypress.Commands.add("beginApplicationRejectAutofill", (listingName) => {
 
 Cypress.Commands.add("beginApplicationSignedIn", (listingName, autofill) => {
   cy.visit("/listings")
-  cy.env(["showSeedsDesign"]).then(({ showSeedsDesign }) => {
-    if (showSeedsDesign) {
-      cy.getByID("listing-seeds-link").contains(listingName).parent().click()
-    } else {
-      cy.get(".is-card-link").contains(listingName).parent().click()
-    }
-  })
+  cy.getByID("listing-seeds-link").contains(listingName).parent().click()
   cy.getByID("listing-view-apply-button").eq(1).click()
   cy.getByID("app-choose-language-button-en").eq(0).click()
   cy.getByID("app-next-step-button").click()
@@ -748,45 +720,6 @@ Cypress.Commands.add("step18Summary", (application, verify) => {
       id: "app-summary-household-member-address",
       fieldValue: `${member.householdMemberAddress.street} ${member.householdMemberAddress.street2} ${member.householdMemberAddress.city}, ${member.householdMemberAddress.state} ${member.householdMemberAddress.zipCode}`,
     })
-  })
-
-  const pushMultiselect = (section) => {
-    application[section]
-      .filter((item) => item.claimed)
-      .forEach((claimedPref) => {
-        fields.push({ id: claimedPref.key, fieldValue: claimedPref.key })
-        claimedPref.options
-          .filter((opt) => opt.checked)
-          .forEach((optionClaimed) => {
-            if (optionClaimed.address) {
-              fields.push({
-                id: claimedPref.key,
-                fieldValue: optionClaimed.address.street,
-              })
-              fields.push({
-                id: claimedPref.key,
-                fieldValue: `${optionClaimed.address.city}, ${optionClaimed.address.state} ${optionClaimed.address.zipCode}`,
-              })
-            }
-            if (optionClaimed.addressHolder) {
-              fields.push({
-                id: claimedPref.key,
-                fieldValue: optionClaimed.addressHolder.name,
-              })
-              fields.push({
-                id: claimedPref.key,
-                fieldValue: optionClaimed.addressHolder.relationship,
-              })
-            }
-          })
-      })
-  }
-
-  cy.env(["showSeedsDesign"]).then(({ showSeedsDesign }) => {
-    if (!showSeedsDesign) {
-      pushMultiselect("preferences")
-      pushMultiselect("programs")
-    }
   })
 
   if (verify) {

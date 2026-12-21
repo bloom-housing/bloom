@@ -4,7 +4,6 @@ import React from "react"
 import { GetStaticProps } from "next"
 import { Jurisdiction, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { Home } from "../components/home/Home"
-import { HomeDeprecated } from "../components/home/HomeDeprecated"
 import { fetchLimitedUnderConstructionListings, fetchSharedPageProps } from "../lib/hooks"
 
 interface HomePageProps {
@@ -16,15 +15,11 @@ interface HomePageProps {
 export default function HomePage(props: HomePageProps) {
   return (
     <>
-      {process.env.showNewSeedsDesigns ? (
-        <Home
-          jurisdiction={props.jurisdiction}
-          underConstructionListings={props.underConstructionListings}
-          heroImage={props.heroImage}
-        />
-      ) : (
-        <HomeDeprecated jurisdiction={props.jurisdiction} />
-      )}
+      <Home
+        jurisdiction={props.jurisdiction}
+        underConstructionListings={props.underConstructionListings}
+        heroImage={props.heroImage}
+      />
     </>
   )
 }

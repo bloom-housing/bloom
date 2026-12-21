@@ -10,7 +10,6 @@ const server = setupServer()
 beforeAll(() => {
   mockNextRouter()
   server.listen()
-  process.env.showNewSeedsDesigns = "TRUE"
 })
 
 afterEach(() => {
