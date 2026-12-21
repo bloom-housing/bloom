@@ -829,7 +829,7 @@
   "progressNav.notCompleted": "chưa hoàn thành",
   "progressNav.srHeading": "Tiến trình",
   "region.name": "Địa phương",
-  "siteMessage.generic": "Danh sách nhà ở giá rẻ tại San José sẽ chuyển sang một nền tảng mới, HouseKeys, vào đầu năm 2027. Trang web hiện tại sẽ ngừng nhận đơn đăng ký mới vào thời điểm đó; chúng tôi sẽ sớm thông báo ngày cụ thể. Nếu có thắc mắc, vui lòng liên hệ với bộ phận Dịch vụ Khách hàng dành cho Người nộp đơn của HouseKeys qua <a className='lined' href='https://housekeys.formstack.com/forms/hkapplicant' target='_blank'>biểu mẫu này</a>.",
+  "siteMessage.generic": "Vào năm 2027, danh sách nhà ở giá rẻ tại San José sẽ được chuyển sang nền tảng HouseKeys. Trang web này sẽ ngừng nhận đơn đăng ký mới sau ngày 31 tháng 12 năm 2026. Nếu có thắc mắc, vui lòng liên hệ với bộ phận Dịch vụ Khách hàng dành cho Người nộp đơn của HouseKeys qua <a className='lined' href='https://housekeys.formstack.com/forms/hkapplicant' target='_blank'>biểu mẫu này</a>.",
   "states.AK": "Alaska",
   "states.AL": "Alabama",
   "states.AR": "Arkansas",
