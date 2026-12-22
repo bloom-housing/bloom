@@ -1,5 +1,6 @@
 import React from "react"
 import { cleanup, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import dayjs from "dayjs"
 import utc from "dayjs/plugin/utc"
 import AdminListingApprovalDialog from "../../../../src/components/listings/PaperListingForm/dialogs/AdminListingApprovalDialog"
@@ -112,6 +113,54 @@ describe("AdminListingApprovalDialog", () => {
       screen.getByText(
         "The scheduled publish date entered on the listing has passed. Approving this listing will publish it immediately. To delay publication, update the scheduled publish date before approving."
       )
+    ).toBeInTheDocument()
+  })
+})
+
+describe("AdminListingApprovalDialog send promotional email checkbox", () => {
+  beforeAll(() => {
+    mockNextRouter()
+  })
+
+  it("hides the checkbox when enableListingOpportunity is off and confirms with undefined", async () => {
+    const onConfirm = jest.fn()
+    render(<AdminListingApprovalDialog isOpen={true} onClose={jest.fn()} onConfirm={onConfirm} />)
+    expect(screen.queryByLabelText("Send promotional email?")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+    expect(onConfirm).toHaveBeenCalledWith(undefined)
+  })
+
+  it("confirms with true by default and false when unchecked", async () => {
+    const onConfirm = jest.fn()
+    render(
+      <AdminListingApprovalDialog
+        isOpen={true}
+        onClose={jest.fn()}
+        onConfirm={onConfirm}
+        enableListingOpportunity={true}
+      />
+    )
+    const checkbox = screen.getByLabelText("Send promotional email?")
+    expect(checkbox).toBeChecked()
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+    expect(onConfirm).toHaveBeenLastCalledWith(true)
+    await userEvent.click(checkbox)
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+    expect(onConfirm).toHaveBeenLastCalledWith(false)
+  })
+
+  it("shows the plain publish copy when autopublish is off", () => {
+    render(
+      <AdminListingApprovalDialog
+        isOpen={true}
+        onClose={jest.fn()}
+        onConfirm={jest.fn()}
+        enableAutopublish={false}
+        enableListingOpportunity={true}
+      />
+    )
+    expect(
+      screen.getByText("Publishing will push the listing live on the public site.")
     ).toBeInTheDocument()
   })
 })

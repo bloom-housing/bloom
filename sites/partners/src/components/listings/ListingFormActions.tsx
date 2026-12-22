@@ -119,6 +119,10 @@ const ListingFormActions = ({
     FeatureFlagEnum.enableLandUse,
     listingJurisdiction?.id
   )
+  const enableListingOpportunity = doJurisdictionsHaveFeatureFlagOn(
+    FeatureFlagEnum.enableListingOpportunity,
+    listingJurisdiction?.id
+  )
   const enableApproveAndPublishOnEdit = doJurisdictionsHaveFeatureFlagOn(
     FeatureFlagEnum.enableApproveAndPublishOnEdit,
     listingJurisdiction?.id
@@ -162,10 +166,17 @@ const ListingFormActions = ({
   }, [approvalPublishesToClosed, listing?.scheduledPublishAt])
 
   const approveAndSetStatus = useCallback(
-    async (status: ListingsStatusEnum = ListingsStatusEnum.active) => {
+    async (
+      status: ListingsStatusEnum = ListingsStatusEnum.active,
+      sendListingOpportunityEmail?: boolean
+    ) => {
       try {
         if (type === ListingFormActionsType.edit) {
-          submitFormWithStatus("redirect", ListingsStatusEnum.active)
+          submitFormWithStatus(
+            "redirect",
+            ListingsStatusEnum.active,
+            ...(sendListingOpportunityEmail !== undefined ? [{ sendListingOpportunityEmail }] : [])
+          )
         } else {
           // If not in edit mode, we only update the listing status so use the alternative update method
           const result = await listingsService.updateListingStatus({
@@ -173,6 +184,7 @@ const ListingFormActions = ({
               id: listing.id,
               jurisdictions: listing.jurisdictions,
               status,
+              ...(sendListingOpportunityEmail !== undefined && { sendListingOpportunityEmail }),
             },
           })
           if (result) {
@@ -421,7 +433,7 @@ const ListingFormActions = ({
           variant="success"
           className="w-full"
           onClick={async () => {
-            if (enableAutopublish) {
+            if (enableAutopublish || enableListingOpportunity) {
               setAdminApproveDialogOpen(true)
               return
             }
@@ -700,6 +712,7 @@ const ListingFormActions = ({
     enableAutopublish,
     hideCloseButton,
     isListingApprovalEnabled,
+    enableListingOpportunity,
     isListingApprover,
     isListingCopier,
     isEditPublicListingRestricted,
@@ -738,18 +751,22 @@ const ListingFormActions = ({
           <p>{recordUpdated}</p>
         </div>
       </StatusAside>
+      {(enableAutopublish || enableListingOpportunity) && (
+        <AdminListingApprovalDialog
+          isOpen={adminApproveDialogOpen}
+          onClose={() => setAdminApproveDialogOpen(false)}
+          onConfirm={async (sendListingOpportunityEmail) => {
+            setAdminApproveDialogOpen(false)
+            await approveAndSetStatus(getApprovedStatus(), sendListingOpportunityEmail)
+          }}
+          scheduledPublishAt={listing?.scheduledPublishAt}
+          publishesToClosed={approvalPublishesToClosed}
+          enableAutopublish={enableAutopublish}
+          enableListingOpportunity={enableListingOpportunity}
+        />
+      )}
       {enableAutopublish && (
         <>
-          <AdminListingApprovalDialog
-            isOpen={adminApproveDialogOpen}
-            onClose={() => setAdminApproveDialogOpen(false)}
-            onConfirm={async () => {
-              setAdminApproveDialogOpen(false)
-              await approveAndSetStatus(getApprovedStatus())
-            }}
-            scheduledPublishAt={listing?.scheduledPublishAt}
-            publishesToClosed={approvalPublishesToClosed}
-          />
           <UnapproveListingDialog
             isOpen={unapproveDialogOpen}
             onClose={() => setUnapproveDialogOpen(false)}

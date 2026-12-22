@@ -1005,6 +1005,10 @@ const ListingForm = ({
         submitFormWithStatus={triggerSubmitWithStatus}
         enableAutopublish={enableAutopublish}
         enableLandUse={enableLandUse}
+        enableListingOpportunity={doJurisdictionsHaveFeatureFlagOn(
+          FeatureFlagEnum.enableListingOpportunity,
+          jurisdictionId
+        )}
         listingType={listingTypeFromForm}
         listingStatus={listing?.status}
         scheduledPublishAt={scheduledPublishAtFromForm}

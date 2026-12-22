@@ -1,4 +1,4 @@
-import React from "react"
+import React, { useEffect, useState } from "react"
 import {
   EnumListingListingType,
   ListingsStatusEnum,
@@ -6,6 +6,7 @@ import {
 import { Button, Dialog } from "@bloom-housing/ui-seeds"
 import { t } from "@bloom-housing/ui-components"
 import { SubmitFunction } from "../index"
+import SendListingOpportunityEmailField from "./SendListingOpportunityEmailField"
 import { getValidFutureScheduledDate, publishesLandUseToClosed } from "../../helpers"
 
 export interface PublishListingDialogProps {
@@ -14,6 +15,7 @@ export interface PublishListingDialogProps {
   submitFormWithStatus: SubmitFunction
   enableAutopublish?: boolean
   enableLandUse?: boolean
+  enableListingOpportunity?: boolean
   listingType?: EnumListingListingType
   listingStatus?: ListingsStatusEnum
   scheduledPublishAt?: Date | string | null
@@ -25,10 +27,18 @@ const PublishListingDialog = ({
   submitFormWithStatus,
   enableAutopublish,
   enableLandUse,
+  enableListingOpportunity,
   listingType,
   listingStatus,
   scheduledPublishAt,
 }: PublishListingDialogProps) => {
+  const [sendEmail, setSendEmail] = useState(true)
+
+  // Reset to the default (checked) every time the dialog is opened
+  useEffect(() => {
+    if (isOpen) setSendEmail(true)
+  }, [isOpen])
+
   const scheduledDate = enableAutopublish ? getValidFutureScheduledDate(scheduledPublishAt) : false
   const publishesToClosed =
     listingStatus !== ListingsStatusEnum.closed &&
@@ -55,6 +65,9 @@ const PublishListingDialog = ({
           : publishesToClosed
           ? t("listings.approval.landUseNoScheduledDate")
           : t("listings.publishThisListing")}
+        {enableListingOpportunity && (
+          <SendListingOpportunityEmailField checked={sendEmail} onChange={setSendEmail} />
+        )}
       </Dialog.Content>
       <Dialog.Footer>
         <Button
@@ -69,7 +82,8 @@ const PublishListingDialog = ({
                 ? ListingsStatusEnum.scheduled
                 : publishesToClosed
                 ? ListingsStatusEnum.closed
-                : ListingsStatusEnum.active
+                : ListingsStatusEnum.active,
+              ...(enableListingOpportunity ? [{ sendListingOpportunityEmail: sendEmail }] : [])
             )
           }}
           size="sm"

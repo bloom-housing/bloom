@@ -383,6 +383,7 @@
   "listings.approval.submitForApprovalDescription": "This will notify an administrator to review and approve the publication of this listing.",
   "listings.approval.submitForApprovalNoScheduledDate": "This will notify an administrator to review and approve the publication of this listing. This listing has no scheduled publish date and will go live immediately upon admin approval.",
   "listings.approval.submitForApprovalWithScheduledDate": "Pending admin approval, this listing will publish automatically on %{date} between 12:00 AM and 2:00 AM. If an admin approves after that date, it will publish immediately upon approval. To request changes to the publish date, contact an admin before approval.",
+  "listings.approval.sendListingOpportunityEmail": "Send promotional email?",
   "listings.approval.submittedForReview": "Submitted for review",
   "listings.approval.unapprove": "Unapprove",
   "listings.approval.unapproveDialogContent": "This listing will be returned to under review status and will no longer be scheduled to automatically publish. It will need to be re-approved before it can be published.",
