@@ -1,6 +1,6 @@
 import React from "react"
 import { setupServer } from "msw/lib/node"
-import { fireEvent } from "@testing-library/react"
+import { fireEvent, waitFor, within } from "@testing-library/react"
 import { mockNextRouter, render } from "../../../testUtils"
 import ApplicationName from "../../../../src/pages/applications/contact/name"
 import {
@@ -155,7 +155,10 @@ describe("applications pages", () => {
     })
 
     describe("senior 62 stop light banner", () => {
-      const alertTitle = "Invalid Applicant Age"
+      const alertTitle = "Your date of birth shows you're under 62."
+      const modalTitle = "You must be 62 or older to apply"
+      const modalBody =
+        "This is a senior property. You must be 62 or older to apply. If you entered the wrong date of birth, you can update your answer."
 
       it("shows the banner next to the date of birth once an under 62 date is blurred", async () => {
         const { getByTestId, findByText, queryByText } = renderWithSenior62StopLight()
@@ -189,6 +192,52 @@ describe("applications pages", () => {
         fireEvent.blur(getByTestId("dob-field-year"))
 
         expect(queryByText(alertTitle)).not.toBeInTheDocument()
+      })
+
+      it("shows the modal with the senior 62 title and body when submitting an under 62 date of birth", async () => {
+        const { getByTestId, getByText, findByRole, queryByRole } = renderWithSenior62StopLight()
+
+        fireEvent.change(getByTestId("app-primary-first-name"), { target: { value: "Jane" } })
+        fireEvent.change(getByTestId("app-primary-last-name"), { target: { value: "Doe" } })
+        fireEvent.change(getByTestId("dob-field-month"), { target: { value: "01" } })
+        fireEvent.change(getByTestId("dob-field-day"), { target: { value: "15" } })
+        fireEvent.change(getByTestId("dob-field-year"), { target: { value: "1990" } })
+        fireEvent.change(getByTestId("app-primary-email"), {
+          target: { value: "jane@example.com" },
+        })
+        fireEvent.click(getByText("Next"))
+        expect(queryByRole("dialog")).not.toBeInTheDocument()
+
+        fireEvent.click(getByText("Next"))
+
+        const dialog = await findByRole("dialog")
+        expect(within(dialog).getByText(modalTitle)).toBeInTheDocument()
+        expect(within(dialog).getByText(alertTitle)).toBeInTheDocument()
+        expect(within(dialog).getByText(modalBody)).toBeInTheDocument()
+        expect(within(dialog).getByRole("button", { name: "Update my answer" })).toBeInTheDocument()
+        expect(
+          within(dialog).getByRole("button", { name: "Return to listings" })
+        ).toBeInTheDocument()
+      })
+
+      it("closes the modal when the applicant chooses to update their answer", async () => {
+        const { getByTestId, getByText, findByRole, queryByRole } = renderWithSenior62StopLight()
+
+        fireEvent.change(getByTestId("app-primary-first-name"), { target: { value: "Jane" } })
+        fireEvent.change(getByTestId("app-primary-last-name"), { target: { value: "Doe" } })
+        fireEvent.change(getByTestId("dob-field-month"), { target: { value: "01" } })
+        fireEvent.change(getByTestId("dob-field-day"), { target: { value: "15" } })
+        fireEvent.change(getByTestId("dob-field-year"), { target: { value: "1990" } })
+        fireEvent.change(getByTestId("app-primary-email"), {
+          target: { value: "jane@example.com" },
+        })
+        fireEvent.click(getByText("Next"))
+
+        const dialog = await findByRole("dialog")
+        fireEvent.click(within(dialog).getByRole("button", { name: "Update my answer" }))
+
+        await waitFor(() => expect(queryByRole("dialog")).not.toBeInTheDocument())
+        expect(getByTestId("dob-field-year")).toBeInTheDocument()
       })
     })
   })
