@@ -6371,6 +6371,9 @@ export interface ListingNeighborhoodAmenitiesCreate {
 /** ListingCreate */
 export interface ListingCreate {
   /**  */
+  sendListingOpportunityEmail?: boolean
+
+  /**  */
   accessibility?: string
 
   /**  */
@@ -6759,6 +6762,9 @@ export interface ListingUpdateStatus {
 
   /**  */
   jurisdictions: IdDTO
+
+  /**  */
+  sendListingOpportunityEmail?: boolean
 }
 
 /** UnitAmiChartOverrideUpdate */
@@ -7255,6 +7261,10 @@ export interface ListingNeighborhoodAmenitiesUpdate {
 
 /** ListingUpdate */
 export interface ListingUpdate {
+  /**  */
+  sendListingOpportunityEmail?: boolean
+
+
   /**  */
   id: string
 

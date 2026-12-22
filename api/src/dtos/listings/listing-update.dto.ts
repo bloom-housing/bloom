@@ -2,7 +2,12 @@ import { AddressUpdate } from '../addresses/address-update.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { ApplicationMethodUpdate } from '../application-methods/application-method-update.dto';
-import { Validate, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  Validate,
+  ValidateNested,
+} from 'class-validator';
 import { AssetCreate } from '../assets/asset-create.dto';
 import { Expose, Type } from 'class-transformer';
 import { IdDTO } from '../shared/id.dto';
@@ -68,6 +73,12 @@ export class ListingUpdate extends OmitType(Listing, [
   'updatedAt',
   'urlSlug',
 ]) {
+  @Expose()
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
+  @IsBoolean({ groups: [ValidationsGroupsEnum.default] })
+  @ApiPropertyOptional()
+  sendListingOpportunityEmail?: boolean;
+
   @Expose()
   @ValidateListingPublish('listingMultiselectQuestions', {
     groups: [ValidationsGroupsEnum.default],

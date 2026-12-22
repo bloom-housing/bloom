@@ -1,8 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Expose, Type } from 'class-transformer';
 import { IdDTO } from '../shared/id.dto';
 import { IdOnlyDTO } from '../shared/id-only.dto';
-import { IsDefined, IsEnum, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsDefined,
+  IsEnum,
+  IsOptional,
+  ValidateNested,
+} from 'class-validator';
 import { ListingsStatusEnum } from '@prisma/client';
 import { ValidateListingPublish } from '../../decorators/validate-listing-publish.decorator';
 import { ValidationsGroupsEnum } from '../../enums/shared/validation-groups-enum';
@@ -25,4 +31,10 @@ export class ListingUpdateStatus extends IdOnlyDTO {
   @Type(() => IdDTO)
   @ApiProperty({ type: IdDTO })
   jurisdictions: IdDTO;
+
+  @Expose()
+  @IsOptional({ groups: [ValidationsGroupsEnum.default] })
+  @IsBoolean({ groups: [ValidationsGroupsEnum.default] })
+  @ApiPropertyOptional()
+  sendListingOpportunityEmail?: boolean;
 }

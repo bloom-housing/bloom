@@ -1,14 +1,17 @@
-import React from "react"
+import React, { useEffect, useState } from "react"
 import { t } from "@bloom-housing/ui-components"
 import { Button, Dialog } from "@bloom-housing/ui-seeds"
 import { getValidFutureScheduledDate } from "../../helpers"
+import SendListingOpportunityEmailField from "./SendListingOpportunityEmailField"
 
 type AdminListingApprovalDialogProps = {
   isOpen: boolean
   onClose: () => void
-  onConfirm: () => void | Promise<void>
+  onConfirm: (sendListingOpportunityEmail?: boolean) => void | Promise<void>
   scheduledPublishAt?: Date | string | null
   publishesToClosed?: boolean
+  enableAutopublish?: boolean
+  enableListingOpportunity?: boolean
 }
 
 const AdminListingApprovalDialog = ({
@@ -17,8 +20,21 @@ const AdminListingApprovalDialog = ({
   onConfirm,
   scheduledPublishAt,
   publishesToClosed,
+  enableAutopublish = true,
+  enableListingOpportunity,
 }: AdminListingApprovalDialogProps) => {
+  const [sendEmail, setSendEmail] = useState(true)
+
+  // Reset to the default (checked) every time the dialog is opened
+  useEffect(() => {
+    if (isOpen) setSendEmail(true)
+  }, [isOpen])
+
   const getAdminListingApprovalModalBody = (): string => {
+    if (!enableAutopublish) {
+      return t("listings.publishThisListing")
+    }
+
     const scheduledAtDate = getValidFutureScheduledDate(scheduledPublishAt)
 
     if (scheduledAtDate) {
@@ -48,6 +64,9 @@ const AdminListingApprovalDialog = ({
       </Dialog.Header>
       <Dialog.Content id="admin-listing-approval-dialog-content">
         {getAdminListingApprovalModalBody()}
+        {enableListingOpportunity && (
+          <SendListingOpportunityEmailField checked={sendEmail} onChange={setSendEmail} />
+        )}
       </Dialog.Content>
       <Dialog.Footer>
         <Button
@@ -55,7 +74,7 @@ const AdminListingApprovalDialog = ({
           type="button"
           variant="success"
           size="sm"
-          onClick={onConfirm}
+          onClick={() => onConfirm(enableListingOpportunity ? sendEmail : undefined)}
         >
           {t("listings.approval.approve")}
         </Button>

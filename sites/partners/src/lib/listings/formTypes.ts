@@ -27,6 +27,7 @@ export type FormListing = Omit<
   Listing,
   "countyCode" | "listingFeatures" | "listingUtilities" | "parkType"
 > & {
+  sendListingOpportunityEmail?: boolean
   applicationDueDateField?: {
     month: string
     day: string

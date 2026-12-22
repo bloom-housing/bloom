@@ -1579,6 +1579,8 @@ export class ListingService implements OnModuleInit {
       listingFeaturesConfiguration,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       publishesToClosed,
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      sendListingOpportunityEmail,
       ...listingData
     } = dto;
 
@@ -1942,6 +1944,7 @@ export class ListingService implements OnModuleInit {
       );
       await this.sendListingPublishNotification(mappedListing);
       if (
+        dto.sendListingOpportunityEmail !== false &&
         doJurisdictionHaveFeatureFlagSet(
           rawJurisdiction as unknown as Jurisdiction,
           FeatureFlagEnum.enableListingOpportunity,
@@ -2335,6 +2338,7 @@ export class ListingService implements OnModuleInit {
       listingFeaturesConfiguration,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       publishesToClosed,
+      sendListingOpportunityEmail,
       ...incomingDto
     } = dto;
     const storedListing = await this.findOrThrow(
@@ -3133,6 +3137,7 @@ export class ListingService implements OnModuleInit {
         useComingSoon ? 'comingSoon' : 'standard',
       );
       if (
+        sendListingOpportunityEmail !== false &&
         doJurisdictionHaveFeatureFlagSet(
           rawJurisdiction as unknown as Jurisdiction,
           FeatureFlagEnum.enableListingOpportunity,
@@ -4057,6 +4062,7 @@ export class ListingService implements OnModuleInit {
         useComingSoon ? 'comingSoon' : 'standard',
       );
       if (
+        dto.sendListingOpportunityEmail !== false &&
         doJurisdictionHaveFeatureFlagSet(
           rawJurisdiction as unknown as Jurisdiction,
           FeatureFlagEnum.enableListingOpportunity,
