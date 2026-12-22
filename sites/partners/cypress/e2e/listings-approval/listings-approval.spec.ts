@@ -54,6 +54,10 @@ describe("Listings approval feature", () => {
     cy.getByID("listingsExitButton").click()
     cy.getByID("saveBeforeExitConfirm").click()
     cy.getByID("approveAndPublishButton").click()
+    // The jurisdiction has enableListingOpportunity, so a confirmation dialog with the
+    // "Send promotional email?" checkbox (checked by default) is shown before publishing
+    cy.getByID("sendListingOpportunityEmail").should("be.checked")
+    cy.getByID("adminListingApprovalButtonConfirm").click()
     cy.findAndOpenListing(uniqueListingNameEdited)
     cy.getByID("listing-status-active").should("be.visible")
     cy.signOutApi()
