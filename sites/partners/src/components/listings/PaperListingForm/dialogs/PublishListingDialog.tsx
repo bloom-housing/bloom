@@ -83,7 +83,7 @@ const PublishListingDialog = ({
                 : publishesToClosed
                 ? ListingsStatusEnum.closed
                 : ListingsStatusEnum.active,
-              enableListingOpportunity ? { sendListingOpportunityEmail: sendEmail } : undefined
+              ...(enableListingOpportunity ? [{ sendListingOpportunityEmail: sendEmail }] : [])
             )
           }}
           size="sm"

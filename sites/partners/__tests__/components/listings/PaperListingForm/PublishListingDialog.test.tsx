@@ -213,3 +213,57 @@ describe("PublishListingDialog", () => {
     })
   })
 })
+
+describe("PublishListingDialog send promotional email checkbox", () => {
+  beforeAll(() => {
+    mockNextRouter()
+  })
+
+  it("does not render the checkbox when enableListingOpportunity is off", () => {
+    render(
+      <PublishListingDialog isOpen={true} setOpen={jest.fn()} submitFormWithStatus={jest.fn()} />
+    )
+    expect(screen.queryByLabelText("Send promotional email?")).not.toBeInTheDocument()
+  })
+
+  it("renders the checkbox checked by default and submits sendListingOpportunityEmail true", async () => {
+    const submit = jest.fn()
+    render(
+      <PublishListingDialog
+        isOpen={true}
+        setOpen={jest.fn()}
+        submitFormWithStatus={submit}
+        enableListingOpportunity={true}
+      />
+    )
+    expect(screen.getByLabelText("Send promotional email?")).toBeChecked()
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }))
+    expect(submit).toHaveBeenCalledWith("redirect", ListingsStatusEnum.active, {
+      sendListingOpportunityEmail: true,
+    })
+  })
+
+  it("submits sendListingOpportunityEmail false when unchecked", async () => {
+    const submit = jest.fn()
+    render(
+      <PublishListingDialog
+        isOpen={true}
+        setOpen={jest.fn()}
+        submitFormWithStatus={submit}
+        enableListingOpportunity={true}
+      />
+    )
+    await userEvent.click(screen.getByLabelText("Send promotional email?"))
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }))
+    expect(submit).toHaveBeenCalledWith("redirect", ListingsStatusEnum.active, {
+      sendListingOpportunityEmail: false,
+    })
+  })
+
+  it("does not pass the flag when enableListingOpportunity is off", async () => {
+    const submit = jest.fn()
+    render(<PublishListingDialog isOpen={true} setOpen={jest.fn()} submitFormWithStatus={submit} />)
+    await userEvent.click(screen.getByRole("button", { name: "Publish" }))
+    expect(submit).toHaveBeenCalledWith("redirect", ListingsStatusEnum.active)
+  })
+})

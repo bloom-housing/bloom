@@ -175,7 +175,7 @@ const ListingFormActions = ({
           submitFormWithStatus(
             "redirect",
             ListingsStatusEnum.active,
-            sendListingOpportunityEmail !== undefined ? { sendListingOpportunityEmail } : undefined
+            ...(sendListingOpportunityEmail !== undefined ? [{ sendListingOpportunityEmail }] : [])
           )
         } else {
           // If not in edit mode, we only update the listing status so use the alternative update method
