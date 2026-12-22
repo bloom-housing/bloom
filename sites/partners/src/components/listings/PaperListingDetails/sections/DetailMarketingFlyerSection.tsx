@@ -1,8 +1,8 @@
 import React from "react"
+import { getUrlForPdf } from "@bloom-housing/shared-helpers"
+import { Asset, Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { t, MinimalTable, TableThumbnail } from "@bloom-housing/ui-components"
 import { FieldValue, Grid } from "@bloom-housing/ui-seeds"
-import { cloudinaryUrlFromId } from "@bloom-housing/shared-helpers"
-import { Listing } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 
 type DetailMarketingFlyerSectionProps = {
   listing: Listing | null
@@ -11,16 +11,16 @@ type DetailMarketingFlyerSectionProps = {
 
 const PreviewMarketingFlyer = ({
   label,
-  fileId,
+  file,
   url,
 }: {
   label: string
-  fileId?: string
+  file?: Asset
   url?: string
 }) => {
   let content = null
 
-  if (fileId) {
+  if (file && file.fileId) {
     content = (
       <MinimalTable
         headers={{ preview: "t.preview", fileName: "t.fileName" }}
@@ -29,12 +29,12 @@ const PreviewMarketingFlyer = ({
             preview: {
               content: (
                 <TableThumbnail>
-                  <img alt="PDF preview" src={cloudinaryUrlFromId(fileId)} />
+                  <img alt="PDF preview" src={getUrlForPdf(file)} />
                 </TableThumbnail>
               ),
             },
             fileName: {
-              content: `${fileId.split("/").slice(-1).join()}.pdf`,
+              content: `${file.fileId.split("/").slice(-1).join()}.pdf`,
             },
           },
         ]}
@@ -85,12 +85,12 @@ const DetailMarketingFlyerSection = ({
     <>
       <PreviewMarketingFlyer
         label={t("listings.marketingFlyer.title")}
-        fileId={listing.listingsMarketingFlyerFile?.fileId}
+        file={listing.listingsMarketingFlyerFile}
         url={listing.marketingFlyer}
       />
       <PreviewMarketingFlyer
         label={t("listings.marketingFlyer.accessibleTitle")}
-        fileId={listing.listingsAccessibleMarketingFlyerFile?.fileId}
+        file={listing.listingsAccessibleMarketingFlyerFile}
         url={listing.accessibleMarketingFlyer}
       />
     </>

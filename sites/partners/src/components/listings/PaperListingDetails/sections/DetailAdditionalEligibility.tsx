@@ -1,7 +1,7 @@
 import React, { useContext } from "react"
 import { t, MinimalTable, TableThumbnail } from "@bloom-housing/ui-components"
 import { FieldValue, Grid } from "@bloom-housing/ui-seeds"
-import { cloudinaryUrlFromId, AuthContext } from "@bloom-housing/shared-helpers"
+import { AuthContext, getUrlForPdf } from "@bloom-housing/shared-helpers"
 import { FeatureFlagEnum } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import { ListingContext } from "../../ListingContext"
 import { getDetailFieldString } from "./helpers"
@@ -67,9 +67,7 @@ const DetailAdditionalEligibility = () => {
                             <TableThumbnail>
                               <img
                                 alt="PDF preview"
-                                src={cloudinaryUrlFromId(
-                                  listing.listingsBuildingSelectionCriteriaFile.fileId
-                                )}
+                                src={getUrlForPdf(listing.listingsBuildingSelectionCriteriaFile)}
                               />
                             </TableThumbnail>
                           ),

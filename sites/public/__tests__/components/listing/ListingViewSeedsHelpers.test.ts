@@ -722,6 +722,7 @@ describe("ListingViewSeedsHelpers", () => {
         listingsMarketingFlyerFile: {
           id: "1",
           fileId: "test-file-id",
+          label: "cloudinaryPDF",
         } as Asset,
       }
 
@@ -881,13 +882,14 @@ describe("ListingViewSeedsHelpers", () => {
     afterAll(() => {
       process.env = oldEnv
     })
-    it("should return link when listingsBuildingSelectionCriteriaFile exists", () => {
+    it("should return link when listingsBuildingSelectionCriteriaFile exists with cloudinary", () => {
       process.env.CLOUDINARY_CLOUD_NAME = "exygy"
       const mockListing: Listing = {
         ...listing,
         listingsBuildingSelectionCriteriaFile: {
           id: "1",
           fileId: "test-file-id",
+          label: "cloudinaryPDF",
         } as Asset,
       }
 

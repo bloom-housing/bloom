@@ -13,8 +13,8 @@ import {
 import { t } from "@bloom-housing/ui-components"
 import {
   AuthContext,
+  getUrlForPdf,
   MessageContext,
-  pdfUrlFromListingEvents,
   ResponseException,
 } from "@bloom-housing/shared-helpers"
 import { Card, Heading } from "@bloom-housing/ui-seeds"
@@ -254,11 +254,7 @@ export const ListingViewSeeds = ({ listing, jurisdiction, profile, preview }: Li
     <>
       <LotteryResults
         listingStatus={listing.status}
-        lotteryResultsPdfUrl={pdfUrlFromListingEvents(
-          [lotteryResultsEvent],
-          ListingEventsTypeEnum.lotteryResults,
-          process.env.cloudinaryCloudName
-        )}
+        lotteryResultsPdfUrl={getUrlForPdf(lotteryResultsEvent?.assets)}
         lotteryResultsEvent={lotteryResultsEvent}
       />
       <Apply listing={listing} preview={preview} setShowDownloadModal={setShowDownloadModal} />

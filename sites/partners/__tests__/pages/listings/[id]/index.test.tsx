@@ -770,7 +770,7 @@ describe("listing data", () => {
         expect(screen.queryByText("File name")).not.toBeInTheDocument()
       })
 
-      it("should display selection criteria file", async () => {
+      it("should display selection criteria file with cloudinary", async () => {
         render(
           <ListingContext.Provider
             value={{
@@ -780,7 +780,7 @@ describe("listing data", () => {
                 createdAt: new Date(),
                 updatedAt: new Date(),
                 fileId: "example_file",
-                label: "Test label",
+                label: "cloudinaryPDF",
               },
             }}
           >

@@ -1,5 +1,7 @@
 import React, { useState } from "react"
 import { useForm } from "react-hook-form"
+import { CLOUDINARY_PDF_LABEL, getUrlForPdf, S3_PDF_LABEL } from "@bloom-housing/shared-helpers"
+import { Asset } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import {
   t,
   Dropzone,
@@ -11,9 +13,8 @@ import {
   Form,
 } from "@bloom-housing/ui-components"
 import { Button, Card, Drawer, Grid, Heading } from "@bloom-housing/ui-seeds"
-import { cloudinaryUrlFromId } from "@bloom-housing/shared-helpers"
-import { fileUploader } from "../../../../lib/helpers"
 import styles from "../ListingForm.module.scss"
+import { fileUploader } from "../../../../lib/helpers"
 
 type FileUploadData = {
   id: string
@@ -45,7 +46,7 @@ const initializeFileData = (
   if (attachType === "upload" && file?.fileId) {
     return {
       id: file.fileId,
-      url: cloudinaryUrlFromId(file.fileId),
+      url: getUrlForPdf(file as unknown as Asset),
     }
   }
   return EMPTY_FILE_UPLOAD_DATA
@@ -208,7 +209,10 @@ const MarketingFlyer = ({ currentData, onSubmit }: MarketingFlyerProps) => {
         ? {
             content: (
               <TableThumbnail>
-                <img src={cloudinaryUrlFromId(fileId)} alt={label} />
+                <img
+                  src={getUrlForPdf({ fileId: fileId, label: label } as unknown as Asset)}
+                  alt={label}
+                />
               </TableThumbnail>
             ),
           }
@@ -340,7 +344,10 @@ const MarketingFlyer = ({ currentData, onSubmit }: MarketingFlyerProps) => {
       return {
         url: "",
         file: newFileUploadData.id
-          ? { fileId: newFileUploadData.id, label: "cloudinaryPDF" }
+          ? {
+              fileId: newFileUploadData.id,
+              label: process.env.useS3FileStorage === "TRUE" ? S3_PDF_LABEL : CLOUDINARY_PDF_LABEL,
+            }
           : existingFile || EMPTY_FILE,
       }
     }

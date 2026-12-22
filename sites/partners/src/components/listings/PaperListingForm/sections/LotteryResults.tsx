@@ -7,7 +7,7 @@ import {
   TableThumbnail,
   StandardTableData,
 } from "@bloom-housing/ui-components"
-import { cloudinaryUrlFromId } from "@bloom-housing/shared-helpers"
+import { CLOUDINARY_PDF_LABEL, getUrlForPdf, S3_PDF_LABEL } from "@bloom-housing/shared-helpers"
 import {
   ListingEvent,
   ListingEventCreate,
@@ -43,7 +43,7 @@ const LotteryResults = (props: LotteryResultsProps) => {
   useEffect(() => {
     if (uploadedPDF) {
       setFileUploadData({
-        url: cloudinaryUrlFromId(uploadedPDF.file?.fileId || uploadedPDF.assets?.fileId),
+        url: getUrlForPdf(uploadedPDF.assets),
         id: uploadedPDF.id,
       })
       // Don't allow a new one to be uploaded if one already exists so setting progress to 100%
@@ -76,7 +76,7 @@ const LotteryResults = (props: LotteryResultsProps) => {
         startTime: new Date(),
         assets: {
           fileId: fileUploadData.id,
-          label: "cloudinaryPDF",
+          label: process.env.useS3FileStorage === "TRUE" ? S3_PDF_LABEL : CLOUDINARY_PDF_LABEL,
         },
       }
       updatedEvents.push(newEvent as ListingEvent)
