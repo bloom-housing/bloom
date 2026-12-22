@@ -37,9 +37,9 @@ import {
   UnitTables,
   getSummariesTable,
   IMAGE_FALLBACK_URL,
-  pdfUrlFromListingEvents,
   AuthContext,
   Map,
+  getUrlForPdf,
 } from "@bloom-housing/shared-helpers"
 import { Card, Heading as SeedsHeading } from "@bloom-housing/ui-seeds"
 import dayjs from "dayjs"
@@ -722,11 +722,7 @@ export const ListingView = (props: ListingProps) => {
         <div className="mx-4">
           <DownloadLotteryResults
             resultsDate={dayjs(lotteryResults?.startTime).format("MMMM D, YYYY")}
-            pdfURL={pdfUrlFromListingEvents(
-              [lotteryResults],
-              ListingEventsTypeEnum.lotteryResults,
-              process.env.cloudinaryCloudName
-            )}
+            pdfURL={getUrlForPdf(lotteryResults?.assets)}
             buttonText={t("listings.lotteryResults.downloadResults")}
           />
           {!applicationsClosed && getWaitlist()}
@@ -892,11 +888,7 @@ export const ListingView = (props: ListingProps) => {
               />
               <DownloadLotteryResults
                 resultsDate={dayjs(lotteryResults?.startTime).format("MMMM D, YYYY")}
-                pdfURL={pdfUrlFromListingEvents(
-                  [lotteryResults],
-                  ListingEventsTypeEnum.lotteryResults,
-                  process.env.cloudinaryCloudName
-                )}
+                pdfURL={getUrlForPdf(lotteryResults?.assets)}
                 buttonText={t("listings.lotteryResults.downloadResults")}
               />
               {openHouseEvents && (

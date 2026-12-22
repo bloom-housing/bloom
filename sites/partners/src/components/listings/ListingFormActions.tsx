@@ -12,7 +12,7 @@ import AdminListingApprovalDialog from "./PaperListingForm/dialogs/AdminListingA
 import UnapproveListingDialog from "./PaperListingForm/dialogs/UnapproveListingDialog"
 import PublishScheduledListingDialog from "./PaperListingForm/dialogs/PublishScheduledListingDialog"
 import SaveScheduledListingDialog from "./PaperListingForm/dialogs/SaveScheduledListingDialog"
-import { pdfUrlFromListingEvents, AuthContext, MessageContext } from "@bloom-housing/shared-helpers"
+import { AuthContext, MessageContext, getUrlForPdf } from "@bloom-housing/shared-helpers"
 import {
   FeatureFlagEnum,
   ListingEventsTypeEnum,
@@ -523,15 +523,13 @@ const ListingFormActions = ({
       }
     }
     //lottery button for listing detail view
-    const viewlotteryResultsButton = () => {
-      if (
-        listing.listingEvents?.find((event) => event.type === ListingEventsTypeEnum.lotteryResults)
-      ) {
-        const eventUrl = pdfUrlFromListingEvents(
-          listing?.listingEvents,
-          ListingEventsTypeEnum.lotteryResults,
-          process.env.cloudinaryCloudName
-        )
+    const viewLotteryResultsButton = () => {
+      const lotteryResults = listing.listingEvents?.find(
+        (event) => event.type === ListingEventsTypeEnum.lotteryResults
+      )
+
+      if (lotteryResults) {
+        const eventUrl = getUrlForPdf(lotteryResults.assets)
         elements.push(viewPostedResultsButton(eventUrl))
       }
     }
@@ -678,7 +676,7 @@ const ListingFormActions = ({
       }
       if (isListingCopier) elements.push(copyButton)
       elements.push(previewButton)
-      viewlotteryResultsButton()
+      viewLotteryResultsButton()
     }
     //closed listing, edit view
     else if (listing.status === ListingsStatusEnum.closed && type === ListingFormActionsType.edit) {

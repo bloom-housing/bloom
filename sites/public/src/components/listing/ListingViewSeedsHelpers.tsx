@@ -30,6 +30,7 @@ import {
 import {
   allListingFeatures,
   cloudinaryPdfFromId,
+  getUrlForPdf,
   ListingFeaturesValues,
   listingParkingTypes,
   listingUtilities,
@@ -98,10 +99,7 @@ export const getPaperApplications = (applicationMethods: ApplicationMethod[]) =>
         return {
           fileURL: paperApp?.assets?.fileId?.includes("https")
             ? paperApp?.assets?.fileId
-            : cloudinaryPdfFromId(
-                paperApp?.assets?.fileId || "",
-                process.env.cloudinaryCloudName || ""
-              ),
+            : cloudinaryPdfFromId(paperApp?.assets?.fileId || ""),
           languageString: t(`languages.${paperApp.language}`),
         }
       }) ?? null
@@ -482,12 +480,7 @@ export const getBuildingSelectionCriteria = (listing: Listing) => {
   if (listing.listingsBuildingSelectionCriteriaFile) {
     return (
       <div className={"seeds-m-bs-content"}>
-        <Link
-          href={cloudinaryPdfFromId(
-            listing.listingsBuildingSelectionCriteriaFile.fileId,
-            process.env.cloudinaryCloudName
-          )}
-        >
+        <Link href={getUrlForPdf(listing.listingsBuildingSelectionCriteriaFile)}>
           {t("listings.moreBuildingSelectionCriteria")}
         </Link>
       </div>
@@ -789,7 +782,7 @@ export const getMarketingFlyers = (
 
   const getFlyerUrl = (file?: Asset, url?: string) => {
     if (file?.fileId) {
-      return cloudinaryPdfFromId(file.fileId, process.env.cloudinaryCloudName)
+      return getUrlForPdf(file)
     }
     return url
   }

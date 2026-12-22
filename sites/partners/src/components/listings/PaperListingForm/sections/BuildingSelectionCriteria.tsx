@@ -10,7 +10,7 @@ import {
   StandardTableData,
 } from "@bloom-housing/ui-components"
 import { Button, Card, Drawer, Grid, Heading } from "@bloom-housing/ui-seeds"
-import { cloudinaryUrlFromId } from "@bloom-housing/shared-helpers"
+import { CLOUDINARY_PDF_LABEL, getUrlForPdf, S3_PDF_LABEL } from "@bloom-housing/shared-helpers"
 import { fileUploader } from "../../../../lib/helpers"
 import styles from "../ListingForm.module.scss"
 
@@ -53,7 +53,7 @@ const BuildingSelectionCriteria = () => {
   const savePDF = () => {
     setValue("listingsBuildingSelectionCriteriaFile", {
       fileId: fileUploadData.id,
-      label: "cloudinaryPDF",
+      label: process.env.useS3FileStorage === "TRUE" ? S3_PDF_LABEL : CLOUDINARY_PDF_LABEL,
     })
     deleteURL()
   }
@@ -108,14 +108,14 @@ const BuildingSelectionCriteria = () => {
     Show the specified criteria in the listing form if its present
   */
   const criteriaTableRows: StandardTableData = []
-  if (listingCriteriaFile?.fileId && listingCriteriaFile.fileId != "") {
-    const listingPhotoUrl = cloudinaryUrlFromId(listingCriteriaFile.fileId)
+  if (listingCriteriaFile?.fileId && listingCriteriaFile.fileId !== "") {
+    const listingPdfUrl = getUrlForPdf(listingCriteriaFile)
 
     criteriaTableRows.push({
       preview: {
         content: (
           <TableThumbnail>
-            <img src={listingPhotoUrl} alt={"Upload preview"} />
+            <img alt="Upload preview" src={listingPdfUrl} />
           </TableThumbnail>
         ),
       },
@@ -150,7 +150,7 @@ const BuildingSelectionCriteria = () => {
         ),
       },
     })
-  } else if (listingCriteriaURL && listingCriteriaURL != "") {
+  } else if (listingCriteriaURL && listingCriteriaURL !== "") {
     criteriaTableHeaders = {
       fileName: "t.url",
       actions: criteriaTableHeaders.actions,
