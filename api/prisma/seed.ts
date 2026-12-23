@@ -1,11 +1,10 @@
 import { parseArgs } from 'node:util';
 import { env } from 'node:process';
 import { PrismaService } from '../src/services/prisma.service';
-import { jurisdictionFactory } from './seed-helpers/jurisdiction-factory';
+import { readSeedConfig } from './seed-config';
+import { productionSeed } from './seed-production';
 import { stagingSeed } from './seed-staging';
 import { devSeeding } from './seed-dev';
-import { unitTypeFactoryAll } from './seed-helpers/unit-type-factory';
-import { reservedCommunityTypeFactoryAll } from './seed-helpers/reserved-community-type-factory';
 
 const options: { [name: string]: { type: 'string' | 'boolean' } } = {
   environment: { type: 'string' },
@@ -15,39 +14,47 @@ const options: { [name: string]: { type: 'string' | 'boolean' } } = {
 
 const prisma = new PrismaService();
 async function main() {
-  const {
-    values: { environment, jurisdictionName, asRegion },
-  } = parseArgs({ options });
-  const publicSiteBaseURL = env.DBSEED_PUBLIC_SITE_BASE_URL;
-  const seedJurisdiction = env.DBSEED_JURISDICTION;
-  const seedJurisdictionName = env.DBSEED_JURISDICTION_NAME ?? jurisdictionName;
+  const { values } = parseArgs({ options });
+  // Validate everything before touching the database, so bad settings fail fast.
+  const config = readSeedConfig(env, {
+    environment: values.environment as string,
+    jurisdictionName: values.jurisdictionName as string,
+    asRegion: values.asRegion as boolean,
+  });
+  console.log(
+    `Seeding a ${config.environment} database${
+      config.jurisdictionName ? ` for "${config.jurisdictionName}"` : ''
+    }.`,
+  );
 
-  switch (environment) {
+  switch (config.environment) {
     case 'production':
-      // Setting up a production database we would just need the bare minimum such as jurisdiction
-      const jurisdictionId = await prisma.jurisdictions.create({
-        data: jurisdictionFactory(jurisdictionName as string, {
-          publicSiteBaseURL: publicSiteBaseURL,
-        }),
+      // A real jurisdiction: lookup tables, the jurisdiction and its first admin. No sample data.
+      await productionSeed(prisma, {
+        jurisdictionName: config.jurisdictionName,
+        publicSiteBaseURL: config.publicSiteBaseURL,
+        languages: config.languages,
+        emailFromAddress: config.emailFromAddress,
+        featureFlags: config.featureFlags,
+        adminEmail: config.adminEmail,
+        adminPassword: config.adminPassword,
       });
-      await unitTypeFactoryAll(prisma);
-      await reservedCommunityTypeFactoryAll(jurisdictionId.id, prisma);
       break;
     case 'staging':
       // Staging setup should have realistic looking data with a preset list of listings
       // along with all of the required tables (ami, users, etc)
-      stagingSeed(prisma, {
-        jurisdictionName: seedJurisdictionName as string,
-        publicSiteBaseURL: publicSiteBaseURL,
-        asRegion: asRegion as boolean,
-        jurisdiction: seedJurisdiction,
+      await stagingSeed(prisma, {
+        jurisdictionName: config.jurisdictionName,
+        publicSiteBaseURL: config.publicSiteBaseURL,
+        asRegion: config.asRegion,
+        jurisdiction: config.stagingTemplate,
       });
       break;
     case 'development':
     default:
       // Development is less realistic data, but can be more experimental and also should
       // be partially randomized so we cover all bases
-      devSeeding(prisma, jurisdictionName as string);
+      await devSeeding(prisma, config.jurisdictionName);
       break;
   }
 }
