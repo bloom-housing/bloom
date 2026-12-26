@@ -15,39 +15,40 @@ import {
 } from "../src/lib/applications/AppSubmissionContext"
 import ApplicationConductor from "../src/lib/applications/ApplicationConductor"
 
-const AllTheProviders: FC<{ children: React.ReactNode }> = ({ children }) => {
-  const conductor = new ApplicationConductor({}, {})
-  const applicationConfig = retrieveApplicationConfig(conductor.listing, [])
-  conductor.config = applicationConfig
+// Declared at module scope so rerender() keeps the same component type and doesn't remount the tree.
+const ToastProvider = (props: { children: React.ReactNode }) => {
+  const { toastMessagesRef } = React.useContext(MessageContext)
+  return (
+    <MessageProvider>
+      {toastMessagesRef.current?.map((toastMessage) => (
+        <Toast {...toastMessage.props} testId="toast-alert" key={toastMessage.timestamp}>
+          {toastMessage.message}
+        </Toast>
+      ))}
+      {props.children}
+    </MessageProvider>
+  )
+}
 
-  const ToastProvider = (props) => {
-    const { toastMessagesRef } = React.useContext(MessageContext)
-    return (
-      <MessageProvider>
-        {toastMessagesRef.current?.map((toastMessage) => (
-          <Toast {...toastMessage.props} testId="toast-alert" key={toastMessage.timestamp}>
-            {toastMessage.message}
-          </Toast>
-        ))}
-        {props.children}
-      </MessageProvider>
-    )
-  }
+const AllTheProviders: FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [appSubmission] = React.useState(() => {
+    const conductor = new ApplicationConductor({}, {})
+    conductor.config = retrieveApplicationConfig(conductor.listing, [])
+    return {
+      conductor: conductor,
+      application: JSON.parse(JSON.stringify(blankApplication)),
+      listing: {} as Listing,
+      syncApplication: () => {
+        return
+      },
+      syncListing: () => {
+        return
+      },
+    }
+  })
 
   return (
-    <AppSubmissionContext.Provider
-      value={{
-        conductor: conductor,
-        application: JSON.parse(JSON.stringify(blankApplication)),
-        listing: {} as Listing,
-        syncApplication: () => {
-          return
-        },
-        syncListing: () => {
-          return
-        },
-      }}
-    >
+    <AppSubmissionContext.Provider value={appSubmission}>
       <ConfigProvider apiUrl={"http://localhost:3100"}>
         <AuthProvider>
           <ToastProvider>{children}</ToastProvider>
