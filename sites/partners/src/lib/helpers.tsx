@@ -18,7 +18,6 @@ import {
   Application,
   AssetsService,
   IncomePeriodEnum,
-  UserRole,
 } from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import * as styles from "../components/listings/PaperListingForm/ListingForm.module.scss"
 
@@ -204,7 +203,8 @@ export const fileUploader = async ({
   contentDisposition,
 }: FileUploaderParams) => {
   const onUploadProgress = (p: AxiosProgressEvent) => {
-    setProgressValue(parseInt(((p.loaded / p.total) * 100).toFixed(0), 10))
+    const percent = parseInt(((p.loaded / p.total) * 100).toFixed(0), 10)
+    setProgressValue(Number.isFinite(percent) ? Math.max(3, percent) : 3)
   }
 
   const assetsService = new AssetsService()

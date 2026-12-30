@@ -13,6 +13,7 @@ import {
   AppSubmissionContext,
   retrieveApplicationConfig,
 } from "../../../../src/lib/applications/AppSubmissionContext"
+import { stopLightRules } from "../../../../src/lib/applications/stopLights/stopLightRules"
 import ApplicationAda from "../../../../src/pages/applications/household/ada"
 
 window.scrollTo = jest.fn()
@@ -30,13 +31,21 @@ const alternateAdaFeatures = [
   ApplicationAccessibilityFeatureEnum.other,
 ]
 
-const renderWithConfiguredAdaFeatures = (adaFeatures: ApplicationAccessibilityFeatureEnum[]) => {
+const accessibleWaitlistRule = stopLightRules.find(
+  (rule) => rule.key === "accessibleUnitWaitlistOnly"
+)
+
+const renderWithConfiguredAdaFeatures = (
+  adaFeatures: ApplicationAccessibilityFeatureEnum[],
+  options: { listing?: Listing; enabledStopLightRuleKeys?: string[] } = {}
+) => {
   const conductor = new ApplicationConductor({}, {})
   const applicationConfig = retrieveApplicationConfig(conductor.listing, [])
   conductor.config = {
     ...conductor.config,
     ...applicationConfig,
     visibleApplicationAccessibilityFeatures: adaFeatures,
+    enabledStopLightRuleKeys: options.enabledStopLightRuleKeys ?? [],
   }
 
   return render(
@@ -44,7 +53,7 @@ const renderWithConfiguredAdaFeatures = (adaFeatures: ApplicationAccessibilityFe
       value={{
         conductor,
         application: JSON.parse(JSON.stringify(blankApplication)),
-        listing: {} as Listing,
+        listing: options.listing ?? ({} as Listing),
         syncApplication: () => {
           return
         },
@@ -124,6 +133,42 @@ describe("applications pages", () => {
         expect(getByTestId(`app-ada-${feature}`)).not.toBeChecked()
       })
       expect(getByTestId("app-ada-none")).toBeChecked()
+    })
+
+    describe("accessible unit waitlist stop light banner", () => {
+      const renderWithWaitlistListing = (accessibleUnitWaitlistOnly: boolean) =>
+        renderWithConfiguredAdaFeatures(configuredAdaFeatures, {
+          listing: { accessibleUnitWaitlistOnly } as Listing,
+          enabledStopLightRuleKeys: ["accessibleUnitWaitlistOnly"],
+        })
+
+      it("should not show the banner when the listing is not accessible waitlist only", () => {
+        const { getByTestId, queryByText } = renderWithWaitlistListing(false)
+
+        fireEvent.focusOut(getByTestId(`app-ada-${configuredAdaFeatures[0]}`))
+
+        expect(queryByText(t(accessibleWaitlistRule.alertTitle))).not.toBeInTheDocument()
+      })
+
+      it("should not show the banner when an accessibility option is selected", async () => {
+        const { getByTestId, queryByText } = renderWithWaitlistListing(true)
+        const mobility = getByTestId(`app-ada-${configuredAdaFeatures[0]}`)
+
+        fireEvent.click(mobility)
+        await waitFor(() => expect(mobility).toBeChecked())
+        fireEvent.focusOut(mobility)
+
+        expect(queryByText(t(accessibleWaitlistRule.alertTitle))).not.toBeInTheDocument()
+      })
+
+      it("should show the banner when no accessibility option is selected", async () => {
+        const { getByTestId, findByText } = renderWithWaitlistListing(true)
+
+        fireEvent.focusOut(getByTestId(`app-ada-${configuredAdaFeatures[0]}`))
+
+        expect(await findByText(t(accessibleWaitlistRule.alertTitle))).toBeInTheDocument()
+        expect(await findByText(t(accessibleWaitlistRule.body))).toBeInTheDocument()
+      })
     })
   })
 })

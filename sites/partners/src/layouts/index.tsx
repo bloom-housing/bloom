@@ -55,6 +55,12 @@ const Layout = (props) => {
       })
     }
 
+    if (profile?.userRoles?.isSuperAdmin) {
+      menuLinks.push({
+        title: t("nav.admin"),
+        href: "/admin",
+      })
+    }
     menuLinks.push({
       title: t("nav.signOut"),
       onClick: async () => {

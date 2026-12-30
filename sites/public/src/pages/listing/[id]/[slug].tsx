@@ -108,9 +108,10 @@ export const getStaticProps: GetStaticProps = async (context: {
       },
     })
   } catch (e) {
-    return { notFound: true, revalidate: Number(process.env.cacheRevalidate) }
+    return { notFound: true, revalidate: Number(process.env.listingCacheRevalidate) }
   }
   const shared = fetchSharedPageProps(context.locale)
+  shared.catch(() => undefined)
 
   if (response.data.externalURL) {
     try {
@@ -122,7 +123,7 @@ export const getStaticProps: GetStaticProps = async (context: {
       response.data.externalURL = response.data.jurisdiction.publicUrl
     } catch (e) {
       console.error(`Error fetching external listing data: ${e}`)
-      return { notFound: true, revalidate: Number(process.env.cacheRevalidate) }
+      return { notFound: true, revalidate: Number(process.env.listingCacheRevalidate) }
     }
   }
 
@@ -131,6 +132,6 @@ export const getStaticProps: GetStaticProps = async (context: {
       listing: response.data,
       ...(await shared),
     },
-    revalidate: Number(process.env.cacheRevalidate),
+    revalidate: Number(process.env.listingCacheRevalidate),
   }
 }
