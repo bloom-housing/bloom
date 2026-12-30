@@ -69,6 +69,7 @@ const PER_REQUEST = [
   "account/application/[id]/lottery-results",
   "account/edit",
   "account/notifications",
+  "account/validate-phone",
   "complete-advocate-account",
   "create-advocate-account",
   "listings",

@@ -4,7 +4,12 @@ import { rest } from "msw"
 import userEvent from "@testing-library/user-event"
 import { addTranslation } from "@bloom-housing/ui-components"
 import { user } from "@bloom-housing/shared-helpers/__tests__/testHelpers"
+import {
+  FeatureFlag,
+  FeatureFlagEnum,
+} from "@bloom-housing/shared-helpers/src/types/backend-swagger"
 import CreateAccount from "../../src/pages/create-account"
+import { JurisdictionFeatureFlagsContext } from "../../src/lib/JurisdictionFeatureFlagsContext"
 import { fireEvent, mockNextRouter, render, waitFor, screen } from "../testUtils"
 
 jest.mock("@bloom-housing/shared-helpers", () => {
@@ -160,6 +165,68 @@ describe("Create Account Page", () => {
 
       expect(screen.queryByText("Must not be more than 64 characters.")).not.toBeInTheDocument()
       expect(screen.queryByText("The passwords do not match")).not.toBeInTheDocument()
+    })
+
+    describe("email or mobile number validation", () => {
+      const renderWithSms = () =>
+        render(
+          <JurisdictionFeatureFlagsContext.Provider
+            value={[{ name: FeatureFlagEnum.enableSmsAccounts, active: true } as FeatureFlag]}
+          >
+            <CreateAccount />
+          </JurisdictionFeatureFlagsContext.Provider>
+        )
+
+      it("should not show the mobile number checkbox when SMS accounts are disabled", () => {
+        render(<CreateAccount />)
+
+        expect(screen.queryByTestId("use-phone-number-checkbox")).not.toBeInTheDocument()
+      })
+
+      it("should show the regular email error when the mobile number is not used", async () => {
+        renderWithSms()
+
+        expect(
+          screen.getByRole("checkbox", { name: "Use my mobile number instead" })
+        ).toBeInTheDocument()
+        await userEvent.click(screen.getByRole("button", { name: /create account/i }))
+
+        expect(screen.getByText("Please enter a valid email address")).toBeInTheDocument()
+        expect(
+          screen.queryByText("Enter your email address or mobile number to continue")
+        ).not.toBeInTheDocument()
+      })
+
+      it("should show the email or mobile number error when neither is given", async () => {
+        renderWithSms()
+
+        await userEvent.click(
+          screen.getByRole("checkbox", { name: "Use my mobile number instead" })
+        )
+        await userEvent.click(screen.getByRole("button", { name: /create account/i }))
+
+        expect(
+          await screen.findAllByText("Enter your email address or mobile number to continue")
+        ).toHaveLength(2)
+        expect(screen.getByRole("textbox", { name: /email/i })).toBeInvalid()
+        expect(screen.queryByText("Please enter a valid email address")).not.toBeInTheDocument()
+      })
+
+      it("should not show an email error when only the mobile number is given", async () => {
+        renderWithSms()
+
+        await userEvent.click(
+          screen.getByRole("checkbox", { name: "Use my mobile number instead" })
+        )
+        await userEvent.type(screen.getByRole("textbox", { name: /mobile number/i }), "5555555555")
+        await userEvent.click(screen.getByRole("button", { name: /create account/i }))
+
+        expect(await screen.findByText("Please enter a first name")).toBeInTheDocument()
+        expect(
+          screen.queryByText("Enter your email address or mobile number to continue")
+        ).not.toBeInTheDocument()
+        expect(screen.queryByText("Please enter a valid email address")).not.toBeInTheDocument()
+      })
     })
 
     it("show max character limit error for string fields", async () => {

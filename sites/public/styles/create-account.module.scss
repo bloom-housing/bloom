@@ -12,3 +12,13 @@
 .footer-card-section {
   background-color: var(--seeds-color-primary-lighter);
 }
+
+.contact-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--seeds-s6);
+}
+
+.phone-number-checkbox {
+  margin-block-end: var(--seeds-spacer-content);
+}
